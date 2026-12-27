@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ChartCard, Decision } from '../types'
+import { chartCode } from '../lib/challenge'
 import { makeDealer } from '../lib/generator'
 import { drawRealCard, loadRealWindows, loadedRealWindows } from '../lib/realCards'
 import { analyze, type Breakdown } from '../lib/analyze'
@@ -21,6 +22,7 @@ export interface Review {
   card: ChartCard
   breakdown: Breakdown
   settled: boolean // has the P&L been added to the balance yet?
+  again: boolean // a friend's chart you've already played, so it doesn't count a second time
   balanceBefore: number // your balance when you made the call
   markup: ChartMarkup | null // what you drew on the setup chart
   markupReview: MarkupReview | null // how it was graded (null if you drew nothing)
@@ -105,6 +107,7 @@ export function useGame() {
       card,
       breakdown: analyze(card, decision, plan, stake),
       settled: false,
+      again: !!card.challenge && !!card.origin && history.some((h) => h.chart === chartCode(card.origin!)),
       balanceBefore: balance,
       markup: markupReview ? markup : null,
       markupReview,
@@ -134,6 +137,7 @@ export function useGame() {
   // The replay finished: now the result counts. Guarded so it only happens once.
   function settle() {
     if (!review || review.settled) return
+    if (review.again) return setReview({ ...review, settled: true })
     const { card, breakdown: b, markupReview: m } = review
     const balanceAfter = Math.round((balance + b.pnl) * 100) / 100
     const record: TradeRecord = {
@@ -154,6 +158,7 @@ export function useGame() {
       balanceAfter,
       patterns: b.findings.map((f) => f.name),
       at: Date.now(),
+      ...(card.origin && { chart: chartCode(card.origin) }),
     }
     setReview({ ...review, settled: true })
     setBalance(balanceAfter)
@@ -166,6 +171,17 @@ export function useGame() {
     setReview(null)
   }
 
+  // A friend sent a chart: it goes on top of the deck, and the cards that were
+  // there wait underneath.
+  function playChallenge(card: ChartCard) {
+    next()
+    setPending(null)
+    setDeck((cards) => [
+      { ...card, id: `${card.id}-sent-${Date.now().toString(36)}`, number: cards[0].number },
+      ...cards.map((c) => ({ ...c, number: c.number + 1 })),
+    ])
+  }
+
   // Start over: $10,000, no history.
   function reset() {
     setBalance(STARTING_BALANCE)
@@ -175,7 +191,7 @@ export function useGame() {
     setDeck(freshDeck(0))
   }
 
-  return { balance, history, deck, pending, review, decide, enterTrade, cancelTrade, settle, next, reset }
+  return { balance, history, deck, pending, review, decide, enterTrade, cancelTrade, settle, next, playChallenge, reset }
 }
 
 export type Game = ReturnType<typeof useGame>

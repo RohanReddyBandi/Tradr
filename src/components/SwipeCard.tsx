@@ -10,6 +10,7 @@ import {
   type PanInfo,
 } from 'motion/react'
 import type { ChartCard, Decision } from '../types'
+import { Avatar } from './Avatar'
 import { CandleChart } from './CandleChart'
 import { DifficultyBadge } from './DifficultyBadge'
 
@@ -137,10 +138,17 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
       }`}
     >
       <div className="flex items-center justify-between px-5 pt-5">
-        <span className="text-[13px] text-soft">
-          Card {card.number} · Daily · {card.candles.length} candles
-        </span>
-        <span className="rounded-full border border-neutral-800 px-3 py-1 text-xs text-soft">Ticker hidden</span>
+        {card.challenge ? (
+          <span className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium">
+            <Avatar id={card.challenge.avatar} size={26} />
+            <span className="truncate">{card.challenge.name}&rsquo;s chart</span>
+          </span>
+        ) : (
+          <span className="text-[13px] text-soft">
+            Card {card.number} · Daily · {card.candles.length} candles
+          </span>
+        )}
+        <span className="shrink-0 rounded-full border border-neutral-800 px-3 py-1 text-xs text-soft">Ticker hidden</span>
       </div>
 
       <div className="min-h-0 flex-1 px-3 pt-3">

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
-import { LearnIcon, LogoIcon, StatsIcon, SwipeIcon } from './icons'
+import { BRAND } from '../brand'
+import { LearnIcon, LogoIcon, ProfileIcon, SwipeIcon } from './icons'
 import { formatMoney } from '../format'
 
-export type Tab = 'swipe' | 'learn' | 'stats'
+export type Tab = 'swipe' | 'learn' | 'profile'
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'swipe', label: 'Swipe', icon: <SwipeIcon /> },
   { id: 'learn', label: 'Learn', icon: <LearnIcon /> },
-  { id: 'stats', label: 'Stats', icon: <StatsIcon /> },
+  { id: 'profile', label: 'Profile', icon: <ProfileIcon /> },
 ]
 
 interface Props {
@@ -42,7 +43,7 @@ export function TopBar({ active, onChange, balance }: Props & { balance: number 
     <header className="hidden h-16 shrink-0 items-center border-b border-edge px-10 lg:flex">
       <div className="flex items-center gap-2.5">
         <LogoIcon />
-        <span className="text-[22px] leading-none font-bold tracking-tight">Tradr</span>
+        <span className="text-[22px] leading-none font-bold tracking-tight">{BRAND.name}</span>
       </div>
       <nav className="ml-12 flex h-full gap-8">
         {TABS.map((tab) => (

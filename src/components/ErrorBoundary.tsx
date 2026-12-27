@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { BRAND } from '../brand'
 
 interface State {
   failed: boolean
@@ -28,7 +29,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <main className="mx-auto flex h-dvh max-w-md flex-col justify-center gap-4 px-6">
         <h1 className="text-[24px] font-bold tracking-tight">Something went wrong</h1>
-        <p className="text-[15px] leading-relaxed text-soft">Tradr hit an error it couldn&rsquo;t recover from. Reloading usually fixes it.</p>
+        <p className="text-[15px] leading-relaxed text-soft">{BRAND.name} hit an error it couldn&rsquo;t recover from. Reloading usually fixes it.</p>
         <button type="button" onClick={() => location.reload()} className="h-12 rounded-2xl bg-up text-[16px] font-semibold text-black">
           Reload
         </button>

@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { Review } from '../game/useGame'
+import type { ProfileState } from '../game/useProfile'
 import { GRADE_LABEL, isGoodGrade, type Breakdown } from '../lib/analyze'
 import { FUTURE_CANDLES } from '../lib/generator'
 import { CandleChart } from '../components/CandleChart'
 import { Markup } from '../components/Markup'
 import { DifficultyBadge } from '../components/DifficultyBadge'
+import { ShareIcon } from '../components/icons'
+import { ShareFailed } from '../components/ShareFailed'
 import { findEntry } from '../lib/library'
 import { COLORS } from '../theme'
 import { dateRange, formatMoney, formatSignedMoney, formatSignedPercent } from '../format'
@@ -14,9 +17,14 @@ import { EXITS_FOCUS } from '../lib/exits'
 import { riskAndReward, sign, type TradePlan, type TradeResult } from '../lib/trade'
 import type { Candle, Finding } from '../types'
 import { MarkupReviewCard } from './MarkupReviewCard'
+import { VersusCard } from './VersusCard'
+
+// The share sheet brings the video maker with it, so it's only downloaded when it's opened.
+const ShareTrade = lazy(() => import('../components/ShareSheet').catch(() => ({ default: ShareFailed })))
 
 interface Props {
   review: Review
+  you: ProfileState
   onSettle: () => void // the replay finished
   onNext: () => void
   onLearn: (patternName: string) => void // open a pattern in the Learn tab
@@ -25,9 +33,10 @@ interface Props {
 const FIRST_CANDLE_DELAY = 450 // ms pause before the replay starts
 const CANDLE_DELAY = 70 // ms between replayed candles
 
-export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
+export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props) {
   const { card, breakdown: b } = review
   const reduceMotion = useReducedMotion()
+  const [sharing, setSharing] = useState(false)
   const allCandles = useMemo(() => [...card.candles, ...card.future], [card])
   const entryIndex = card.candles.length - 1
 
@@ -63,6 +72,7 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (!['Enter', ' ', 'ArrowRight'].includes(event.key)) return
+      if (document.querySelector('[aria-modal="true"]')) return // typing in the share sheet, say
       event.preventDefault()
       if (done) onNext()
       else setShown(allCandles.length) // first press skips to the end of the replay
@@ -116,7 +126,7 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
               <span className="text-[11px] tracking-[0.08em] uppercase">Breakdown</span>
               <span className="flex items-center gap-3">
                 <DifficultyBadge difficulty={card.difficulty} />
-                Card {card.number}
+                {card.challenge ? `${card.challenge.name}’s chart` : `Card ${card.number}`}
               </span>
             </div>
             <h1 className="mt-2 text-[28px] leading-[1.1] font-bold tracking-tight text-balance lg:text-[38px]">
@@ -137,7 +147,15 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
             )}
           </div>
 
-          <ResultCard b={b} movePct={movePct} live={live} liveMissed={liveMissed} balanceBefore={review.balanceBefore} />
+          <ResultCard
+            b={b}
+            movePct={movePct}
+            live={live}
+            liveMissed={liveMissed}
+            balanceBefore={review.balanceBefore}
+            again={review.again}
+            onShare={done && card.origin ? () => setSharing(true) : undefined}
+          />
 
           <div
             className="relative h-[320px] rounded-3xl border border-edge bg-card px-2 pt-3 pb-2 lg:min-h-[360px] lg:flex-1"
@@ -184,6 +202,12 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
               animate="shown"
               variants={{ shown: { transition: { staggerChildren: 0.08 } } }}
             >
+              {card.challenge && (
+                <Reveal>
+                  <VersusCard call={b.decision} r={b.result ? b.result.r : null} them={card.challenge} profile={you.profile} />
+                </Reveal>
+              )}
+
               <Reveal>
                 <div className="grid grid-cols-2 gap-3">
                   <GradeTile b={b} />
@@ -302,18 +326,27 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
               </Reveal>
 
               <Reveal>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
+                  {card.origin && (
+                    <button
+                      onClick={() => setSharing(true)}
+                      className="flex h-14 flex-1 items-center justify-center gap-2.5 rounded-2xl border border-neutral-800 bg-card px-4 text-[17px] font-semibold text-neutral-100 transition-colors hover:border-neutral-600"
+                    >
+                      <ShareIcon size={20} />
+                      Share
+                    </button>
+                  )}
                   {lesson && (
                     <button
                       onClick={() => onLearn(lesson.name)}
-                      className="h-14 flex-1 rounded-2xl border border-neutral-800 bg-card px-4 text-[17px] font-semibold text-neutral-100 transition-colors hover:border-neutral-600"
+                      className="h-14 flex-1 rounded-2xl border border-neutral-800 bg-card px-4 text-[17px] font-semibold whitespace-nowrap text-neutral-100 transition-colors hover:border-neutral-600"
                     >
                       Learn this pattern
                     </button>
                   )}
                   <button
                     onClick={onNext}
-                    className="flex h-14 flex-1 items-center justify-center gap-3 rounded-2xl bg-up text-lg font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
+                    className="flex h-14 basis-full items-center justify-center gap-3 rounded-2xl bg-up text-lg font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
                   >
                     Next card
                     <kbd className="hidden rounded-md border border-black/20 px-1.5 py-0.5 font-mono text-xs font-medium lg:inline">Enter</kbd>
@@ -324,6 +357,11 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
           )}
         </aside>
       </div>
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareTrade card={card} breakdown={b} profile={you.profile} onProfile={you.setProfile} onClose={() => setSharing(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }
@@ -445,13 +483,32 @@ interface ResultProps {
   live: Live | null
   liveMissed: Live | null
   balanceBefore: number
+  again: boolean
+  onShare?: () => void
 }
 
-function ResultCard({ b, movePct, live, liveMissed, balanceBefore }: ResultProps) {
+// Small, in the corner of the result: where you'd look right after a good trade.
+function ShareButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Share this trade"
+      className="absolute top-2.5 right-2.5 grid size-11 place-items-center rounded-full text-soft transition-colors hover:bg-neutral-900 hover:text-white"
+    >
+      <ShareIcon />
+    </button>
+  )
+}
+
+const PlayedBefore = () => <p className="mt-3 text-[13px] text-muted">You&rsquo;ve played this chart before, so it doesn&rsquo;t change your balance or stats.</p>
+
+function ResultCard({ b, movePct, live, liveMissed, balanceBefore, again, onShare }: ResultProps) {
   // Skipped: show how far price moved, and what trading the setup would have done.
   if (!b.plan || !b.result || !live) {
     return (
-      <div className="rounded-3xl border border-edge bg-card px-5 py-4">
+      <div className="relative rounded-3xl border border-edge bg-card px-5 py-4">
+        {onShare && <ShareButton onClick={onShare} />}
         <div className="text-[13px] font-medium text-soft">You skipped</div>
         <div className="mt-2 font-mono text-[40px] leading-none font-medium text-soft tabular-nums">$0.00</div>
         <div className="mt-3 text-[13px] text-muted">
@@ -463,6 +520,7 @@ function ResultCard({ b, movePct, live, liveMissed, balanceBefore }: ResultProps
             </>
           )}
         </div>
+        {again && <PlayedBefore />}
       </div>
     )
   }
@@ -473,13 +531,15 @@ function ResultCard({ b, movePct, live, liveMissed, balanceBefore }: ResultProps
   const verdict = !live.closed ? 'So far' : live.pnl > 0.004 ? 'You made' : live.pnl < -0.004 ? 'You lost' : 'You broke even'
   const amount = live.closed ? formatMoney(Math.abs(live.pnl)) : formatSignedMoney(live.pnl)
   return (
-    <div className="rounded-3xl border border-edge bg-card px-5 py-4">
+    <div className="relative rounded-3xl border border-edge bg-card px-5 py-4">
+      {onShare && <ShareButton onClick={onShare} />}
       <div className={`text-[13px] font-medium ${live.closed ? tone : 'text-soft'}`}>{verdict}</div>
       <div className={`mt-2 font-mono text-[40px] leading-none font-medium tabular-nums ${tone}`}>{amount}</div>
       <div className="mt-3 text-[13px] text-muted">
         {live.closed ? exitLine(b.result) : 'In the trade'} · {side} · {formatMoney(b.plan.size)} position
       </div>
-      {live.closed && <MoneyMath plan={b.plan} result={b.result} balanceBefore={balanceBefore} />}
+      {live.closed && !again && <MoneyMath plan={b.plan} result={b.result} balanceBefore={balanceBefore} />}
+      {again && <PlayedBefore />}
     </div>
   )
 }

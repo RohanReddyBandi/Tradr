@@ -24,6 +24,7 @@ export interface TradeRecord {
   balanceAfter: number
   patterns: string[] // names of the patterns on the chart, for tracking what you get right
   at: number // when, in milliseconds since 1970
+  chart?: string // which chart it was (see chartCode in challenge.ts); missing on older ones
 }
 
 export interface PatternRecord {

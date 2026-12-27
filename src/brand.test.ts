@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import vercel from '../vercel.json'
+import { BRAND } from './brand'
+
+const pages = import.meta.glob<string>('../*.html', { query: '?raw', import: 'default', eager: true })
+const manifest = Object.values(import.meta.glob<string>('../public/manifest.webmanifest', { query: '?raw', import: 'default', eager: true }))[0]
+
+// A few files can't import the name and address, so check they still match.
+describe('the name and address', () => {
+  it('are the same on every web page', () => {
+    for (const file of ['index', 'c', 'p']) {
+      const html = pages[`../${file}.html`]
+      expect(html, file).toContain(`og:site_name" content="${BRAND.name}"`)
+      const addresses = [...html.matchAll(/https:\/\/[^/"]+/g)].map((m) => m[0])
+      expect(new Set(addresses), file).toEqual(new Set([BRAND.site]))
+      const title = html.match(/<title>(.*)<\/title>/)![1]
+      expect(html, file).toContain(`og:title" content="${title}"`)
+    }
+  })
+
+  it('give the front page the title the app goes back to', () => {
+    expect(pages['../index.html']).toContain(`<title>${BRAND.title}</title>`)
+  })
+
+  it('are in the web app manifest', () => {
+    expect(JSON.parse(manifest)).toMatchObject({ name: BRAND.name, short_name: BRAND.name, description: BRAND.tagline })
+  })
+
+  it('only allow links that have a page to open', () => {
+    for (const r of vercel.rewrites) expect(Object.keys(pages), r.source).toContain(`..${r.destination}`)
+  })
+})

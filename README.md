@@ -4,10 +4,13 @@ A Tinder-style trading practice game. Swipe right to buy, left to sell, up to sk
 then watch the next 30 days play out and get a breakdown of whether your call made
 sense. Fake money only.
 
-A **Learn** tab teaches every pattern, charts labelled the way traders mark them up, and
+A **Learn** tab teaches every pattern, charts labeled the way traders mark them up, and
 tests you on realistic charts where you call the trend, name the pattern, draw its lines,
 read the signal candle, and make the call. It also teaches where a stop loss and take
 profit go, with a drill to practice placing them (see "Learn" below).
+
+Any finished trade can be sent to a friend as a challenge on the same chart, or shared as
+a video or picture (see "Sharing").
 
 ## Run it
 
@@ -48,6 +51,9 @@ site has real charts on the swipe cards and in Learn's **Real-world charts** too
   Saved data is checked field by field when it's read back, so a damaged record is
   dropped instead of breaking a page, and if anything does crash, a fallback screen
   offers a reload (or clearing the saved data).
+- Shared links can be edited by anyone, so every part of one is checked against what the
+  app itself could have written, and names go through a filter before they're shown.
+  Visits are counted without the part of the address that holds somebody's name.
 - API keys live only in `.env.local`, which Git ignores (as are all `.env` files).
 
 ## Controls
@@ -88,6 +94,41 @@ Anything you draw on the trade setup chart gets graded in the Breakdown, in its 
   the signal at the decision point, the card points it out.
 - **The chart pattern** is right if it's the one the chart was built with (or the
   scanner finds it, pointing the same way), and "close" if it's the same kind of pattern.
+
+## Sharing
+
+The share button on a finished trade opens a preview of it, your name and picture, and:
+
+- **Challenge a friend** sends a link to the same chart. They make their own call before
+  seeing yours, then both results are compared: who did better for the risk they took
+  (R), with a skip counting as 0. A chart you've already played doesn't count twice.
+- **Video** makes a short vertical MP4 of the trade (under 15 seconds), in the browser, with
+  sound.
+- **Picture** saves its last frame.
+
+**Profile** has your name, picture, balance and stats, and shares the same three ways.
+
+There's still no server: the link itself holds the chart and the result
+(`/c/g1-m-flag-u-60-21-1z141z3~b21~3~Rohan`), or a snapshot of the profile (`/p/…`).
+Charts are generated from that code, so `GENERATOR_VERSION` in `lib/generator.ts` has to
+go up whenever a change would redraw them; `lib/challenge.test.ts` fails if it's
+forgotten, and older links then say the chart has changed instead of showing a wrong one.
+
+## Videos for TikTok and Reels
+
+The same code that draws players' trade videos makes the official ones: guess-the-move
+quizzes on real stocks, how to spot a pattern, and which-one-is-it.
+
+```bash
+npm run videos                             # the whole line-up, into social/
+npm run videos -- guess:AAPL:2013-01-23    # just one
+npm run studio                             # pick any chart or pattern, preview it, save it
+npm run art                                # app icons and link preview pictures
+```
+
+Each video is a function that draws one moment of a 1080 × 1920 canvas (`src/reel/`), so
+the preview, the picture and the MP4 always match. The scripts use the Chrome that's
+already on your computer. Finished videos stay out of the repo.
 
 ## Difficulty
 
@@ -142,7 +183,7 @@ Learn is all about the patterns, in one place:
   textured like real charts: uneven candles, the odd one against the move, wandering
   flat stretches and varied wicks, with the pattern's turning points kept exact so the
   detector still finds it. Tap one to study it:
-  - the labelled example, with **Play it out** to watch a typical move to the target
+  - the labeled example, with **Play it out** to watch a typical move to the target
   - **How to spot it**: a short checklist, in the order you'd check it, written to match
     what the detector tests (`lib/spotting.ts`)
   - what it means, the trap that catches people, and how traders usually act on it
@@ -163,7 +204,7 @@ Learn is all about the patterns, in one place:
   A run doesn't repeat a chart until it has used them all, and the famous moves come up
   a little more often.
 - **Stop loss & take profit**: a lesson on placing exits (`lib/exits.ts`):
-  - a labelled example: the stop just past the swing low, the target just short of
+  - a labeled example: the stop just past the swing low, the target just short of
     resistance, drawn as risk and reward boxes, with **Play it out**
   - where each one goes and why, risk : reward, and the trap of moving your stop
   - **Why the ratio matters**: pick a ratio and a win rate and watch 100 trades play
@@ -191,7 +232,7 @@ Each scenario is read the way a trader reads a chart, one question at a time
 4. **The signal candle**: name the candles in the box, with a close-up that keeps the
    candles' real proportions (as many recent candles as that allows, not a few stretched flat)
 5. **Your call**: buy, sell, or skip. Then the next 30 days play out, and the chart is
-   labelled in full. Your own lines are only shown on the lines question, next to the
+   labeled in full. Your own lines are only shown on the lines question, next to the
    real ones, so the finished chart is just the answer.
 
 Until you make your call, the chart's price range fits only the candles you can see, so
@@ -202,9 +243,10 @@ marker or another label.
 
 ## Saving
 
-Your balance and history are saved in this browser (localStorage), so they survive a
-reload. Reset on the Stats page starts over at $10,000. Learn progress (mastery, scenarios,
-the exits drill, and what you've built and drawn) is saved separately and isn't cleared by Reset.
+Your balance, history, name and picture are saved in this browser (localStorage), so they
+survive a reload. **Start over** at the bottom of Profile goes back to $10,000. Learn
+progress (mastery, scenarios, the exits drill, and what you've built and drawn) is saved
+separately and isn't cleared by it.
 
 ## Build status
 
@@ -217,8 +259,9 @@ the exits drill, and what you've built and drawn) is saved separately and isn't 
 7. ✅ Real historical data: public-domain daily prices (2000 to 2018) for 45 well-known companies: 235 windows, 16 of them famous one-day moves, mixed in with generated charts and used for Learn's real-world charts
 8. ✅ Build a candlestick and draw a chart pattern yourself, on each pattern's page
 9. ✅ Chart markup on the trade setup screen (trendlines, levels, named candles and patterns), graded in the Breakdown
-10. ✅ Learn tab: a study page for every pattern in a labelled textbook chart style, and real-world scenario practice to master each one
+10. ✅ Learn tab: a study page for every pattern in a labeled textbook chart style, and real-world scenario practice to master each one
 11. ✅ Stop loss and take profit lesson and drill; the trade setup starts both levels far out so you place them yourself
+12. ✅ Sharing: challenge links, trade videos and pictures, a profile to share, and a video maker for social posts
 
 ## How a card works
 
@@ -242,7 +285,7 @@ the exits drill, and what you've built and drawn) is saved separately and isn't 
    - signal candles drawn with random proportions, so two hammers aren't identical
    Lengths, backstories, and styles are dealt from shuffled bags as well. A few setups
    only read correctly in some looks (a climax must be the fastest move on the chart),
-   so each setup has limits, found by checking the scanner still recognises it. That's
+   so each setup has limits, found by checking the scanner still recognizes it. That's
    about 190,000 combinations of setup, direction, length, backstory, style, and signal
    before any of the randomness inside each one.
 3. Bearish charts are the bullish ones flipped upside down, so every pattern is only
@@ -288,16 +331,22 @@ the exits drill, and what you've built and drawn) is saved separately and isn't 
 | `src/lib/riskReview.ts` | Grades your stop and target placement |
 | `src/lib/bestLevels.ts` | The best stop and target in hindsight, and how accurate yours were |
 | `src/lib/analyze.ts` | Grades a decision and writes the Breakdown text |
-| `src/lib/stats.ts` | Works out the Stats page numbers from your history |
+| `src/lib/stats.ts` | Works out the Profile page numbers from your history |
 | `src/lib/realCards.ts` | Turns saved real price windows into cards |
 | `scripts/fetch-real-charts.mjs` | Downloads the real price history (`npm run fetch-charts`) |
 | `src/lib/library.ts`, `src/lib/examples.ts` | The Learn tab's pattern list and example charts |
-| `src/pages/StatsPage.tsx`, `src/components/EquityChart.tsx` | Stats page and the equity curve |
+| `src/pages/ProfilePage.tsx`, `src/components/EquityChart.tsx` | Your profile: name, stats and the equity curve |
+| `src/brand.ts` | The app's name and address |
+| `src/lib/challenge.ts`, `src/lib/profileLink.ts` | What's inside a challenge link and a profile link |
+| `src/components/InviteSheet.tsx`, `src/pages/VersusCard.tsx`, `src/pages/ProfileView.tsx` | What a friend sees when they open one, and who did better |
+| `src/components/ShareSheet.tsx`, `src/lib/share.ts` | The share sheet, and handing things to the phone's share menu |
+| `src/reel/` | Everything that draws the videos and pictures, their sound, and MP4 export |
+| `src/studio/`, `scripts/make-videos.mjs`, `scripts/make-art.mjs` | The video maker for official posts, and the icons |
 | `src/pages/LearnPage.tsx`, `src/pages/learn/` | Learn tab: the pattern library, pattern pages, and scenarios |
 | `src/pages/learn/BuildEditor.tsx`, `src/pages/learn/DrawPad.tsx` | Build a candlestick, or draw a chart pattern, yourself |
 | `src/lib/spotting.ts`, `src/lib/patternStudy.ts` | Each pattern's spotting checklist, and its examples and look-alikes |
 | `src/lib/scenarios.ts`, `src/pages/learn/ScenarioPractice.tsx` | Real-world practice: realistic and real charts, the questions, and grading |
-| `src/lib/annotate.ts`, `src/components/AnnotatedChart.tsx` | The Learn chart style: labelled support, resistance, swing points, targets, volume |
+| `src/lib/annotate.ts`, `src/components/AnnotatedChart.tsx` | The Learn chart style: labeled support, resistance, swing points, targets, volume |
 | `src/pages/learn/PatternDetail.tsx` | A pattern's study page |
 | `src/game/useLearn.ts` | Pattern mastery, scenario and exits-drill scores, saved in the browser |
 | `src/lib/exits.ts`, `src/pages/learn/Exit*.tsx` | The stop loss and take profit lesson, its charts, and the drill |

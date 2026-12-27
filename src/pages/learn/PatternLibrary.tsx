@@ -32,7 +32,7 @@ const BIAS_STYLE: Record<Bias, string> = {
   neutral: 'border-neutral-700 text-soft',
 }
 
-// Every pattern Tradr knows, as cards to filter and search. Tap one to study
+// Every pattern the app knows, as cards to filter and search. Tap one to study
 // it: examples, look-alikes that aren't it, and a drill to master it.
 export function PatternLibrary({ intro, history, focus, practice, scenarios, exits, onRunDone, onMixed, onExits, realTickers, onReal }: Props) {
   const focused = focus ? findEntry(focus) : undefined

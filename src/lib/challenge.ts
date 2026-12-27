@@ -26,21 +26,24 @@ const letterFor = (map: Record<string, string>, value: string) => Object.keys(ma
 // encodeURIComponent leaves "~" alone, but here it separates the parts.
 const packName = (name: string) => encodeURIComponent(tidyName(name)).replace(/~/g, '%7E')
 
+// Which chart it is, in a few characters: "g1-m-flag-u-60-21-1z141z3" or "r-NFLX-20110801".
+export function chartCode(origin: CardOrigin): string {
+  if (origin.kind === 'real') return `r-${origin.ticker}-${origin.from.replaceAll('-', '')}`
+  const { ticket, look } = origin
+  return [
+    `g${GENERATOR_VERSION}`,
+    letterFor(DIFFICULTY, origin.difficulty),
+    ticket.key,
+    letterFor(BIAS, ticket.bias),
+    look.length,
+    `${BACKSTORIES.indexOf(look.backstory)}${CANDLE_STYLES.indexOf(look.style)}`,
+    origin.seed.toString(36),
+  ].join('-')
+}
+
 export function encodeChallenge({ origin, from }: Challenge): string {
-  const chart =
-    origin.kind === 'real'
-      ? `r-${origin.ticker}-${origin.from.replaceAll('-', '')}`
-      : [
-          `g${GENERATOR_VERSION}`,
-          letterFor(DIFFICULTY, origin.difficulty),
-          origin.ticket.key,
-          letterFor(BIAS, origin.ticket.bias),
-          origin.look.length,
-          `${BACKSTORIES.indexOf(origin.look.backstory)}${CANDLE_STYLES.indexOf(origin.look.style)}`,
-          origin.seed.toString(36),
-        ].join('-')
   const result = `${letterFor(CALL, from.call)}${from.r === null ? '' : Math.round(from.r * 10)}`
-  return [chart, result, from.avatar, packName(from.name)].join('~')
+  return [chartCode(origin), result, from.avatar, packName(from.name)].join('~')
 }
 
 export const challengeLink = (challenge: Challenge) => `${BRAND.site}/c/${encodeChallenge(challenge)}`

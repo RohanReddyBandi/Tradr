@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react'
 import type { Decision } from '../types'
+import { BRAND } from '../brand'
 import { STARTING_BALANCE, type Game } from '../game/useGame'
+import type { ProfileState } from '../game/useProfile'
 import { SwipeCard, type SwipeCardHandle } from '../components/SwipeCard'
 import { SessionPanel } from '../components/SessionPanel'
 import { LogoIcon } from '../components/icons'
@@ -19,11 +21,12 @@ const KEY_TO_DECISION: Record<string, Decision> = {
 // or sell, and the Breakdown once the trade has played out.
 interface Props {
   game: Game
+  you: ProfileState
   onLearn: (patternName: string) => void
   onHowItWorks: () => void // show the walkthrough again
 }
 
-export function SwipePage({ game, onLearn, onHowItWorks }: Props) {
+export function SwipePage({ game, you, onLearn, onHowItWorks }: Props) {
   return (
     <AnimatePresence mode="wait" initial={false}>
       {game.pending ? (
@@ -46,7 +49,7 @@ export function SwipePage({ game, onLearn, onHowItWorks }: Props) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
         >
-          <BreakdownView review={game.review} onSettle={game.settle} onNext={game.next} onLearn={onLearn} />
+          <BreakdownView review={game.review} you={you} onSettle={game.settle} onNext={game.next} onLearn={onLearn} />
         </motion.div>
       ) : (
         <motion.div key="deck" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
@@ -89,7 +92,7 @@ function Deck({ game, onHowItWorks }: { game: Game; onHowItWorks: () => void }) 
         <header className="flex items-center justify-between px-6 pt-6 pb-4 lg:hidden">
           <div className="flex items-center gap-2.5">
             <LogoIcon />
-            <span className="text-[26px] leading-none font-bold tracking-tight">Tradr</span>
+            <span className="text-[26px] leading-none font-bold tracking-tight">{BRAND.name}</span>
           </div>
           <div className="text-right">
             <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Paper balance</div>

@@ -1,15 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MotionConfig } from 'motion/react'
-import { Analytics } from '@vercel/analytics/react'
+import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react'
+import { BRAND } from './brand'
+import { InviteSheet } from './components/InviteSheet'
 import { TabBar, TopBar, type Tab } from './components/TabBar'
-import { SwipePage } from './pages/SwipePage'
-import { LearnPage } from './pages/LearnPage'
-import { StatsPage } from './pages/StatsPage'
-import { useGame } from './game/useGame'
-import { usePractice } from './game/usePractice'
-import { useLearn } from './game/useLearn'
-import { walkthroughSeen } from './game/walkthrough'
 import { Walkthrough } from './components/Walkthrough'
+import { useGame } from './game/useGame'
+import { forgetLink, useInvite } from './game/useInvite'
+import { useLearn } from './game/useLearn'
+import { usePractice } from './game/usePractice'
+import { useProfile } from './game/useProfile'
+import { walkthroughSeen } from './game/walkthrough'
+import { decodeProfile, profileInPath } from './lib/profileLink'
+import { LearnPage } from './pages/LearnPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { ProfileView } from './pages/ProfileView'
+import { SwipePage } from './pages/SwipePage'
+
+// Shared links have people's names in them, so visits are counted without them.
+const withoutNames = (event: BeforeSendEvent) => ({ ...event, url: event.url.replace(/\/([cp])\/[^?#]+/, '/$1/link') })
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('swipe')
@@ -17,8 +26,13 @@ export default function App() {
   const game = useGame()
   const practice = usePractice()
   const learn = useLearn()
-  // New players get a short walkthrough on their first visit to the deck.
-  const [showIntro, setShowIntro] = useState(() => game.history.length === 0 && !walkthroughSeen())
+  const you = useProfile()
+  // Arriving from a link: a chart a friend sent, or somebody's profile.
+  const { invite, close: closeInvite } = useInvite()
+  const [visiting, setVisiting] = useState(() => profileInPath(location.pathname))
+  // New players get a short walkthrough on their first visit to the deck
+  // (unless a friend's chart is waiting; that comes with its own few words).
+  const [showIntro, setShowIntro] = useState(() => game.history.length === 0 && !walkthroughSeen() && !invite)
 
   function changeTab(next: Tab) {
     setLearnFocus(null)
@@ -30,6 +44,23 @@ export default function App() {
     setTab('learn')
   }
 
+  function leaveLink() {
+    forgetLink()
+    document.title = BRAND.title
+  }
+
+  function startChallenge() {
+    if (invite?.state !== 'ready') return
+    game.playChallenge(invite.card)
+    closeInvite()
+    setTab('swipe')
+  }
+
+  // Once the friend's chart has played out, the link has done its job.
+  const challengeDone = !!game.review?.card.challenge && game.review.settled
+  useEffect(() => {
+    if (challengeDone) leaveLink()
+  }, [challengeDone])
 
   return (
     // reducedMotion="user": if the device asks for less motion, skip the
@@ -42,19 +73,39 @@ export default function App() {
             Desktop: the full width, laid out by each page. */}
         <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col md:max-w-lg md:border-x md:border-edge lg:max-w-none lg:border-x-0">
           <main className="min-h-0 flex-1">
-            {tab === 'swipe' && <SwipePage game={game} onLearn={openLearn} onHowItWorks={() => setShowIntro(true)} />}
+            {tab === 'swipe' && <SwipePage game={game} you={you} onLearn={openLearn} onHowItWorks={() => setShowIntro(true)} />}
             {/* The key makes Learn start fresh (and open the pattern) each time it opens on one. */}
             {tab === 'learn' && <LearnPage key={learnFocus ?? 'all'} history={game.history} focus={learnFocus} practice={practice} learn={learn} />}
-            {tab === 'stats' && <StatsPage game={game} practice={practice.progress} learn={learn.progress} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
+            {tab === 'profile' && <ProfilePage game={game} you={you} practice={practice.progress} learn={learn.progress} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
           </main>
           {/* The trade setup is a focused step with its own back button, so the phone tabs step aside. */}
           {!(tab === 'swipe' && game.pending) && <TabBar active={tab} onChange={changeTab} />}
         </div>
       </div>
-      {tab === 'swipe' && showIntro && !game.pending && !game.review && <Walkthrough onDone={() => setShowIntro(false)} />}
+      {invite ? (
+        <InviteSheet
+          invite={invite}
+          firstTime={game.history.length === 0}
+          onStart={startChallenge}
+          onClose={() => {
+            closeInvite()
+            leaveLink()
+          }}
+        />
+      ) : visiting !== null ? (
+        <ProfileView
+          profile={decodeProfile(visiting)}
+          onPlay={() => {
+            setVisiting(null)
+            leaveLink()
+          }}
+        />
+      ) : (
+        tab === 'swipe' && showIntro && !game.pending && !game.review && <Walkthrough onDone={() => setShowIntro(false)} />
+      )}
       {/* Vercel Web Analytics: counts visits (no cookies) once it's switched on in
           the Vercel dashboard. It does nothing when running locally. */}
-      <Analytics />
+      <Analytics beforeSend={withoutNames} />
     </MotionConfig>
   )
 }

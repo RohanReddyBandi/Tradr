@@ -30,14 +30,20 @@ export function LearnIcon() {
   )
 }
 
-export function StatsIcon() {
+export function ProfileIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-      <line x1="3.5" y1="20" x2="20.5" y2="20" />
-      <line x1="6.5" y1="17" x2="6.5" y2="11" />
-      <line x1="10.5" y1="17" x2="10.5" y2="5" />
-      <line x1="14.5" y1="17" x2="14.5" y2="13" />
-      <line x1="18.5" y1="17" x2="18.5" y2="10" />
+      <circle cx="12" cy="8.2" r="4" />
+      <path d="M4.5 20c.9-3.6 3.9-5.4 7.5-5.4s6.6 1.8 7.5 5.4" />
+    </svg>
+  )
+}
+
+export function ShareIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 15V3.5M7.8 7.5L12 3.3l4.2 4.2" />
+      <path d="M7 11H5.5v9.5h13V11H17" />
     </svg>
   )
 }

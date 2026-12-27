@@ -1,15 +1,23 @@
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { STARTING_BALANCE, type Game } from '../game/useGame'
+import type { ProfileState } from '../game/useProfile'
 import type { PracticeProgress } from '../game/usePractice'
 import { masteredKeys, type LearnProgress } from '../game/useLearn'
 import { computeStats } from '../lib/stats'
 import { DRAWABLE, PRACTICE_CANDLES } from '../lib/practice'
 import { LIBRARY, findEntry } from '../lib/library'
 import { EquityChart } from '../components/EquityChart'
+import { ProfileRow } from '../components/ProfileRow'
+import { ShareFailed } from '../components/ShareFailed'
+import { ShareIcon } from '../components/icons'
 import { formatMoney, formatR, formatSignedMoney, formatSignedPercent } from '../format'
+
+// The share sheet brings the video maker with it, so it's only downloaded when it's opened.
+const ShareProfile = lazy(() => import('../components/ShareProfile').catch(() => ({ default: ShareFailed })))
 
 interface Props {
   game: Game
+  you: ProfileState
   practice: PracticeProgress
   learn: LearnProgress
   onPlay: () => void // go to the Swipe tab
@@ -21,40 +29,29 @@ const percent = (share: number | null) => (share === null ? '—' : `${Math.roun
 // Bar color for "how often you get it right": red, amber, then green.
 const scoreColor = (share: number) => (share < 0.4 ? 'bg-down' : share < 0.7 ? 'bg-amber' : 'bg-up')
 
-export function StatsPage({ game, practice, learn, onPlay, onLearn }: Props) {
+// Your name and picture, how you're doing, and what you share.
+export function ProfilePage({ game, you, practice, learn, onPlay, onLearn }: Props) {
   const stats = computeStats(game.history, STARTING_BALANCE)
   const change = ((game.balance - STARTING_BALANCE) / STARTING_BALANCE) * 100
-  const [confirmingReset, setConfirmingReset] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-md px-4 pt-6 pb-12 md:max-w-lg lg:max-w-[1240px] lg:px-10 lg:py-8">
-        <header className="flex items-center justify-between gap-4">
-          <h1 className="text-[28px] leading-tight font-bold tracking-tight">Stats</h1>
-          {!confirmingReset ? (
-            <button
-              onClick={() => setConfirmingReset(true)}
-              className="h-11 rounded-xl border border-neutral-800 px-4 text-[15px] text-soft transition-colors hover:border-neutral-600 hover:text-white"
-            >
-              Reset
-            </button>
-          ) : (
-            <div className="flex items-center gap-2" role="group" aria-label="Confirm reset">
-              <span className="hidden text-sm text-soft sm:inline">Start over at $10,000 and clear your history?</span>
-              <button onClick={() => setConfirmingReset(false)} className="h-11 rounded-xl px-3 text-[15px] text-soft hover:text-white">
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  game.reset()
-                  setConfirmingReset(false)
-                }}
-                className="h-11 rounded-xl border border-down/40 bg-down/10 px-4 text-[15px] font-medium text-down hover:bg-down/20"
-              >
-                Reset everything
-              </button>
-            </div>
-          )}
+        <header className="flex items-start gap-3">
+          <h1 className="sr-only">Profile</h1>
+          <div className="min-w-0 flex-1 lg:max-w-md">
+            <ProfileRow profile={you.profile} onChange={you.setProfile} size={64} title />
+          </div>
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            aria-label="Share your profile"
+            className="mt-2.5 flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-neutral-800 text-[15px] text-soft transition-colors hover:border-neutral-600 hover:text-white sm:px-4 lg:ml-auto"
+          >
+            <ShareIcon size={19} />
+            <span className="hidden sm:inline">Share</span>
+          </button>
         </header>
 
         <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
@@ -209,7 +206,9 @@ export function StatsPage({ game, practice, learn, onPlay, onLearn }: Props) {
           </section>
         </div>
 
-        <p className="mt-10 text-xs text-muted">
+        <StartOver onReset={game.reset} />
+
+        <p className="mt-8 text-xs text-muted">
           Charts by{' '}
           <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline hover:text-soft">
             TradingView Lightweight Charts™
@@ -221,6 +220,41 @@ export function StatsPage({ game, practice, learn, onPlay, onLearn }: Props) {
           (public domain), 2000 to 2018.
         </p>
       </div>
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareProfile stats={stats} balance={game.balance} mastered={masteredKeys(learn).length} profile={you.profile} onProfile={you.setProfile} onClose={() => setSharing(false)} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
+
+// Back to $10,000 and no history, with a second tap to be sure.
+function StartOver({ onReset }: { onReset: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <div className="mt-12 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-edge pt-6">
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Confirm starting over">
+          <span className="mr-1 text-[15px] text-soft">Go back to $10,000 and clear your history?</span>
+          <button
+            onClick={() => {
+              onReset()
+              setConfirming(false)
+            }}
+            className="h-11 rounded-xl border border-down/40 bg-down/10 px-4 text-[15px] font-medium text-down hover:bg-down/20"
+          >
+            Start over
+          </button>
+          <button onClick={() => setConfirming(false)} className="h-11 rounded-xl px-3 text-[15px] text-soft hover:text-white">
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button onClick={() => setConfirming(true)} className="-ml-3 h-11 rounded-xl px-3 text-[15px] text-muted transition-colors hover:text-white">
+          Start over at $10,000
+        </button>
+      )}
     </div>
   )
 }

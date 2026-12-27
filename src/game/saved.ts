@@ -37,6 +37,7 @@ export function isTradeRecord(value: unknown): value is TradeRecord {
     (markup === undefined || markup === null || (typeof markup === 'object' && isNumber(markup.right) && isNumber(markup.total))) &&
     isNumber(r.balanceAfter) &&
     isTextList(r.patterns) &&
-    isNumber(r.at)
+    isNumber(r.at) &&
+    (r.chart === undefined || isText(r.chart))
   )
 }

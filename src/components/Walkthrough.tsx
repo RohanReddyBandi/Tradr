@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { BRAND } from '../brand'
 import { Sheet } from './Sheet'
 import { COLORS } from '../theme'
 import { markWalkthroughSeen } from '../game/walkthrough'
 
-// The first time you open Tradr: three short steps on how a card works, with
+// The first time you open the app: three short steps on how a card works, with
 // a small drawing for each. It comes back from "How it works" under the deck.
 
 interface Step {
@@ -62,7 +63,7 @@ export function Walkthrough({ onDone }: { onDone: () => void }) {
     <Sheet
       title={
         <div>
-          <div className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">How Tradr works</div>
+          <div className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">How {BRAND.name} works</div>
           <div className="mt-1.5 flex gap-1.5" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
             {STEPS.map((_, k) => (
               <span key={k} className={`h-1 w-6 rounded-full transition-colors ${k <= index ? 'bg-up' : 'bg-neutral-800'}`} />
