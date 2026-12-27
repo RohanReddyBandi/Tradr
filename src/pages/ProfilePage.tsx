@@ -15,6 +15,9 @@ import { formatMoney, formatR, formatSignedMoney, formatSignedPercent } from '..
 // The share sheet brings the video maker with it, so it's only downloaded when it's opened.
 const ShareProfile = lazy(() => import('../components/ShareProfile').catch(() => ({ default: ShareFailed })))
 
+// Only the phone app can send reminders.
+const ReminderRow = __IN_APP__ ? lazy(() => import('../native/ReminderRow')) : null
+
 interface Props {
   game: Game
   you: ProfileState
@@ -205,6 +208,12 @@ export function ProfilePage({ game, you, practice, learn, onPlay, onLearn }: Pro
             </Section>
           </section>
         </div>
+
+        {ReminderRow && (
+          <Suspense fallback={null}>
+            <ReminderRow />
+          </Suspense>
+        )}
 
         <StartOver onReset={game.reset} />
 

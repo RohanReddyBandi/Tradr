@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Candle, ChartPoint } from '../types'
 import type { Projector } from './CandleChart'
 import type { Drawing } from '../lib/userMarkup'
-import { entryByKey } from '../lib/library'
+import { candleTags, priceTagWidth, type DrawingStatus } from '../lib/drawingTags'
 import { COLORS, MONO_FONT } from '../theme'
 
 // Your own drawings on a chart: trendlines, levels, and named candles, in
@@ -20,7 +20,7 @@ interface ShapesProps {
   x: (index: number) => number
   y: (price: number) => number
   width: number
-  status?: (k: number) => 'good' | 'bad' | null // graded drawings get a tick or a cross
+  status?: DrawingStatus // graded drawings get a tick or a cross
   extendTo?: number // carry trendlines on, dashed, to this candle position (the replay)
   focus?: number | null // one drawing to highlight; the rest fade
   opacity?: number
@@ -30,20 +30,7 @@ interface ShapesProps {
 export function DrawingShapes({ drawings, candles, x, y, width, status, extendTo, focus = null, opacity = 1, color: pen = COLORS.pen }: ShapesProps) {
   const slot = Math.abs(x(1) - x(0))
   const fade = (k: number) => (focus !== null && focus !== k ? 0.2 : 1) * opacity
-
-  // Candle tags sit above their candle, stacked when they'd overlap.
-  const placed: { left: number; right: number; lane: number }[] = []
-  const tags = drawings.flatMap((d, k) => {
-    if (d.kind !== 'candle' || !candles[d.index]) return []
-    const mark = status?.(k)
-    const text = `${mark === 'good' ? '✓ ' : mark === 'bad' ? '✗ ' : ''}${entryByKey(d.key)?.name ?? d.key}`
-    const w = text.length * 6.2 + 14
-    const left = Math.min(Math.max(x(d.index) - w / 2, 2), width - w - 2)
-    let lane = 0
-    while (placed.some((p) => p.lane === lane && left < p.right + 4 && left + w > p.left - 4)) lane++
-    placed.push({ left, right: left + w, lane })
-    return [{ k, d, text, w, left, lane, mark }]
-  })
+  const tags = candleTags(drawings, candles, x, y, width, status)
 
   return (
     <g>
@@ -51,7 +38,7 @@ export function DrawingShapes({ drawings, candles, x, y, width, status, extendTo
         if (d.kind === 'level') {
           const py = y(d.price)
           const label = d.price.toFixed(2)
-          const w = label.length * 6.6 + 10
+          const w = priceTagWidth(d.price)
           return (
             <g key={k} opacity={fade(k) * (status?.(k) === 'bad' ? 0.5 : 1)}>
               <line x1={0} y1={py} x2={width} y2={py} stroke={pen} strokeWidth={1.5} strokeDasharray="7 4" />
@@ -104,13 +91,11 @@ export function DrawingShapes({ drawings, candles, x, y, width, status, extendTo
           />
         )
       })}
-      {tags.map(({ k, d, text, w, left, lane, mark }) => {
-        if (d.kind !== 'candle') return null
-        const bottom = y(candles[d.index].high) - 8 - lane * 21
+      {tags.map(({ k, index, text, w, left, bottom, mark }) => {
         const color = mark === 'good' ? COLORS.up : mark === 'bad' ? COLORS.down : pen
         return (
           <g key={`tag-${k}`} opacity={fade(k)}>
-            <line x1={x(d.index)} y1={bottom} x2={x(d.index)} y2={y(candles[d.index].high) - 4} stroke={color} strokeOpacity={0.6} />
+            <line x1={x(index)} y1={bottom} x2={x(index)} y2={y(candles[index].high) - 4} stroke={color} strokeOpacity={0.6} />
             <rect x={left} y={bottom - 18} width={w} height={18} rx={5} fill={COLORS.base} stroke={color} strokeOpacity={0.7} />
             <text x={left + w / 2} y={bottom - 5} textAnchor="middle" fontSize={11} fontWeight={500} fill={color}>
               {text}

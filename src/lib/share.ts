@@ -21,6 +21,7 @@ export async function copyText(text: string): Promise<Shared> {
 }
 
 export async function shareLink({ text, url }: { text: string; url: string }): Promise<Shared> {
+  if (__IN_APP__) return (await import('../native/share')).shareLink({ text, url })
   if (!hasShareMenu()) return copyText(url)
   try {
     await navigator.share({ text, url })
@@ -33,6 +34,7 @@ export async function shareLink({ text, url }: { text: string; url: string }): P
 // Just the file, with no words alongside: some apps (Instagram is one) only
 // offer themselves when a picture or video is all there is.
 export async function shareFile(blob: Blob, name: string): Promise<Shared> {
+  if (__IN_APP__) return (await import('../native/share')).shareFile(blob, name)
   const file = new File([blob], name, { type: blob.type })
   if (hasShareMenu() && navigator.canShare?.({ files: [file] })) {
     try {

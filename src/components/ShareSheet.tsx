@@ -101,7 +101,8 @@ export function ShareSheet({ title, reel, preview, file, video = false, link, pr
   return (
     <Sheet title={<div className="text-[17px] font-semibold tracking-tight">{title}</div>} onClose={onClose}>
       <div className="flex flex-col gap-5 sm:flex-row sm:gap-6">
-        <ReelPreview reel={reel} label={preview} className="mx-auto h-[clamp(160px,calc(100dvh-500px),360px)] rounded-2xl border border-edge sm:mx-0 sm:h-[344px]" />
+        {/* On phones the preview takes what's left of the sheet (88% of the screen) after the 400px of everything else. */}
+        <ReelPreview reel={reel} label={preview} className="mx-auto h-[clamp(150px,calc(88dvh-400px-max(20px,env(safe-area-inset-bottom))),360px)] rounded-2xl border border-edge sm:mx-0 sm:h-[344px]" />
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <ProfileRow profile={profile} onChange={onProfile} />
           {link && (

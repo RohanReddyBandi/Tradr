@@ -21,7 +21,7 @@ const STEPS: Step[] = [
       <>
         Each card is a daily chart, from a real stock or generated. Swipe <b className="text-up">right to buy</b> if you think it&rsquo;s heading up,{' '}
         <b className="text-down">left to sell</b> if it&rsquo;s heading down, and <b className="text-white">up to skip</b> when there&rsquo;s no clear
-        setup. The buttons and arrow keys work too.
+        setup. The buttons <span className="pointer-coarse:hidden">and arrow keys </span>work too.
       </>
     ),
     picture: <CallPicture />,
@@ -142,19 +142,18 @@ function CallPicture() {
   const y = (v: number) => 128 - (v - 40) * 4.2
   return picture(
     <>
-      <rect x={92} y={10} width={136} height={120} rx={14} fill="#0b0b0b" stroke="#2a2a2a" />
-      <Candles x0={106} step={6.4} y={(v) => y(v) + 4} />
+      <rect x={92} y={24} width={136} height={112} rx={14} fill="#0b0b0b" stroke="#2a2a2a" />
+      <Candles x0={106} step={6.4} y={(v) => y(v) + 10} />
       <g fontFamily="inherit" fontSize={13} fontWeight={600}>
-        <text x={18} y={76} fill={COLORS.down}>
+        <text x={18} y={84} fill={COLORS.down}>
           ← Sell
         </text>
-        <text x={302} y={76} textAnchor="end" fill={COLORS.up}>
+        <text x={302} y={84} textAnchor="end" fill={COLORS.up}>
           Buy →
         </text>
       </g>
-      <path d="M160 6 l-5 6 h10 z" fill="#d9d9d9" />
-      <text x={174} y={13} fontSize={11} fill="#b5b5b5">
-        Skip
+      <text x={160} y={14} textAnchor="middle" fontSize={13} fontWeight={600} fill="#d9d9d9">
+        ↑ Skip
       </text>
     </>,
     'A chart card: swipe left to sell, right to buy, up to skip',

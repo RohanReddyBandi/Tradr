@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { MotionConfig } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react'
 import { BRAND } from './brand'
 import { InviteSheet } from './components/InviteSheet'
@@ -28,11 +28,30 @@ export default function App() {
   const learn = useLearn()
   const you = useProfile()
   // Arriving from a link: a chart a friend sent, or somebody's profile.
-  const { invite, close: closeInvite } = useInvite()
+  const { invite, open: openInvite, close: closeInvite } = useInvite()
   const [visiting, setVisiting] = useState(() => profileInPath(location.pathname))
   // New players get a short walkthrough on their first visit to the deck
   // (unless a friend's chart is waiting; that comes with its own few words).
   const [showIntro, setShowIntro] = useState(() => game.history.length === 0 && !walkthroughSeen() && !invite)
+
+  // In the phone app, those links arrive while it's running too.
+  const followLink = useRef((path: string) => {
+    const profile = profileInPath(path)
+    if (profile !== null) setVisiting(profile)
+    else openInvite(path)
+  })
+  useEffect(() => {
+    if (!__IN_APP__) return
+    let stop: (() => void) | null = null
+    let gone = false
+    void import('./native/start').then((phone) => {
+      if (!gone) stop = phone.onLink(followLink.current)
+    })
+    return () => {
+      gone = true
+      stop?.()
+    }
+  }, [])
 
   function changeTab(next: Tab) {
     setLearnFocus(null)
@@ -66,7 +85,7 @@ export default function App() {
     // reducedMotion="user": if the device asks for less motion, skip the
     // sliding and scaling animations.
     <MotionConfig reducedMotion="user">
-      <div className="flex h-dvh flex-col">
+      <div className="flex h-[calc(100dvh-var(--keyboard,0px))] flex-col pt-[env(safe-area-inset-top)]">
         <TopBar active={tab} onChange={changeTab} balance={game.balance} />
 
         {/* Phones: one column. Tablets: a slightly wider column with edges.
@@ -78,8 +97,20 @@ export default function App() {
             {tab === 'learn' && <LearnPage key={learnFocus ?? 'all'} history={game.history} focus={learnFocus} practice={practice} learn={learn} />}
             {tab === 'profile' && <ProfilePage game={game} you={you} practice={practice.progress} learn={learn.progress} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
           </main>
-          {/* The trade setup is a focused step with its own back button, so the phone tabs step aside. */}
-          {!(tab === 'swipe' && game.pending) && <TabBar active={tab} onChange={changeTab} />}
+          {/* The trade setup is a focused step with its own back button, so the phone tabs step
+              aside. They wait for the screen before it to fade, so it doesn't jump. */}
+          <AnimatePresence initial={false}>
+            {!(tab === 'swipe' && game.pending) && (
+              <motion.div
+                className="shrink-0 overflow-hidden lg:hidden"
+                initial={{ height: 0 }}
+                animate={{ height: 'auto', transition: { delay: 0.25, duration: 0 } }}
+                exit={{ height: 0, transition: { delay: 0.15, duration: 0 } }}
+              >
+                <TabBar active={tab} onChange={changeTab} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
       {invite ? (
@@ -104,8 +135,9 @@ export default function App() {
         tab === 'swipe' && showIntro && !game.pending && !game.review && <Walkthrough onDone={() => setShowIntro(false)} />
       )}
       {/* Vercel Web Analytics: counts visits (no cookies) once it's switched on in
-          the Vercel dashboard. It does nothing when running locally. */}
-      <Analytics beforeSend={withoutNames} />
+          the Vercel dashboard. It does nothing when running locally, and the
+          phone app doesn't have it. */}
+      {!__IN_APP__ && <Analytics beforeSend={withoutNames} />}
     </MotionConfig>
   )
 }

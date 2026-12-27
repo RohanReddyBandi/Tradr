@@ -39,6 +39,30 @@ Tradr is a static site (no server), deployed on [Vercel](https://vercel.com):
 Once `src/data/historicalCharts.json` is in the repo (see "Real charts"), the deployed
 site has real charts on the swipe cards and in Learn's **Real-world charts** too.
 
+## iPhone app
+
+The same code as the site, wrapped with [Capacitor](https://capacitorjs.com). Everything is
+inside the app, so the charts and lessons work offline. It needs iOS 17 or later, and a Mac
+with Xcode to build it:
+
+```bash
+npm run app                    # puts the latest code into the Xcode project
+open ios/App/App.xcodeproj     # then pick a phone and press Run
+```
+
+What's different from the site:
+
+- a small tap you can feel when a card is far enough to count, and when a result comes in
+- links, videos and pictures go to the iPhone's own share menu
+- challenge and profile links open in the app when it's installed
+  (`public/.well-known/apple-app-site-association` is what tells the iPhone they can)
+- an optional daily reminder, off until it's switched on in Profile, and skipped on days
+  you've already played
+- a second copy of your saves, because iOS can clear a web view's storage
+
+App-only code is in `src/native/`. It's behind `__IN_APP__`, which only `npm run app` sets,
+so the site never downloads it, and the app never counts visits.
+
 ## Security
 
 - The site sends security headers (set in `vercel.json`): a content security policy
@@ -262,6 +286,7 @@ separately and isn't cleared by it.
 10. ✅ Learn tab: a study page for every pattern in a labeled textbook chart style, and real-world scenario practice to master each one
 11. ✅ Stop loss and take profit lesson and drill; the trade setup starts both levels far out so you place them yourself
 12. ✅ Sharing: challenge links, trade videos and pictures, a profile to share, and a video maker for social posts
+13. ✅ iPhone app
 
 ## How a card works
 
@@ -319,6 +344,7 @@ separately and isn't cleared by it.
 | `src/components/SwipeCard.tsx` | One draggable card and the swipe physics |
 | `src/components/CandleChart.tsx` | The black candlestick chart (TradingView Lightweight Charts) |
 | `src/components/Markup.tsx` | Lines, boxes, and labels drawn on top of the chart |
+| `src/lib/labels.ts` | Finds room for those labels, so they never cover each other |
 | `src/components/TradeLines.tsx` | The draggable stop loss and take profit lines |
 | `src/lib/candlePatterns.ts` | Detectors for 44 candlestick patterns |
 | `src/lib/pivots.ts` | Finds swing highs and lows (a "zigzag") |
@@ -342,6 +368,8 @@ separately and isn't cleared by it.
 | `src/components/ShareSheet.tsx`, `src/lib/share.ts` | The share sheet, and handing things to the phone's share menu |
 | `src/reel/` | Everything that draws the videos and pictures, their sound, and MP4 export |
 | `src/studio/`, `scripts/make-videos.mjs`, `scripts/make-art.mjs` | The video maker for official posts, and the icons |
+| `src/native/`, `src/device.ts`, `src/lib/reminders.ts` | What only the iPhone app does: share menu, haptics, reminders, links, saves |
+| `capacitor.config.ts`, `ios/` | The iPhone app's settings and its Xcode project |
 | `src/pages/LearnPage.tsx`, `src/pages/learn/` | Learn tab: the pattern library, pattern pages, and scenarios |
 | `src/pages/learn/BuildEditor.tsx`, `src/pages/learn/DrawPad.tsx` | Build a candlestick, or draw a chart pattern, yourself |
 | `src/lib/spotting.ts`, `src/lib/patternStudy.ts` | Each pattern's spotting checklist, and its examples and look-alikes |

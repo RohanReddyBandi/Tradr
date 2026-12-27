@@ -35,9 +35,9 @@ export function Sheet({ title, onClose, children }: Props) {
   }, [])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-6">
+    <div className="fixed inset-x-0 top-0 bottom-[var(--keyboard,0px)] z-50 flex items-end justify-center pt-[env(safe-area-inset-top)] lg:items-center lg:p-6">
       <motion.div
-        className="absolute inset-0 bg-black/70"
+        className="fixed inset-0 bg-black/70"
         onClick={onClose}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -49,7 +49,7 @@ export function Sheet({ title, onClose, children }: Props) {
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className="relative flex max-h-[82dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-edge bg-card outline-none lg:max-h-[80vh] lg:rounded-3xl"
+        className="relative flex max-h-[min(88dvh,100%)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-edge bg-card outline-none lg:max-h-[80vh] lg:rounded-3xl"
         initial={{ y: 32, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 420, damping: 36 }}
@@ -67,7 +67,7 @@ export function Sheet({ title, onClose, children }: Props) {
             </svg>
           </button>
         </div>
-        <div className="overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        <div className="overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] typing:pb-5">{children}</div>
       </motion.div>
     </div>
   )

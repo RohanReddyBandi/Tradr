@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Candle, Shape } from '../../types'
+import { buzz } from '../../device'
 import { entryByKey } from '../../lib/library'
 import { SPOT } from '../../lib/spotting'
 import { annotate, type Note } from '../../lib/annotate'
@@ -103,8 +104,10 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
   function answer(patch: Answers) {
     const next = { ...answers, ...patch }
     setAnswers(next)
+    const { parts, total } = scoreScenario(s, next)
+    const mine = parts.find((p) => p.step in patch)
+    if (mine) buzz(mine.points >= 0.5 ? 'good' : 'bad')
     if (patch.call) {
-      const total = scoreScenario(s, next).total
       setScores((xs) => [...xs, total])
       onScenarioDone?.(total)
     }

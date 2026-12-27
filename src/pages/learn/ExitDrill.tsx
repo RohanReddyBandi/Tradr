@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { buzz } from '../../device'
 import { annotate, illustrativeVolume } from '../../lib/annotate'
 import { EXIT_ROUNDS, exitRange, gradeExits, makeExitChart, outcomeWords, type ExitGrade } from '../../lib/exits'
 import { averageTrueRange, openingPlan, simulateTrade, type TradePlan } from '../../lib/trade'
@@ -140,6 +141,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
   function check() {
     const g = gradeExits(candles, plan)
     setGrade(g)
+    buzz(g.total >= 0.5 ? 'good' : 'bad')
     onChecked(g.total)
   }
 
@@ -251,7 +253,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
                 >
                   Check my exits
                 </button>
-                {!moved && <p className="mt-2 text-[13px] text-muted">Tip: the lines can also be moved with the arrow keys once focused.</p>}
+                {!moved && <p className="mt-2 text-[13px] text-muted pointer-coarse:hidden">Tip: the lines can also be moved with the arrow keys once focused.</p>}
               </>
             ) : (
               <>

@@ -31,9 +31,29 @@ const sharedLinks: Plugin = {
   configurePreviewServer: (server) => void server.middlewares.use(followRewrites),
 }
 
+// The phone app (npm run app) is this same site, packed inside it. It has no
+// use for link previews, web icons or the pages shared links open, and it takes
+// its security rules from a tag, since there's no server to send them.
+const phoneApp: Plugin = {
+  name: 'phone-app',
+  transformIndexHtml(html) {
+    const rules = securityHeaders['Content-Security-Policy'].replace("; frame-ancestors 'none'", '') // not allowed in a tag
+    return html
+      .split('\n')
+      .filter((line) => !/property="og:|name="twitter:|rel="(canonical|icon|apple-touch-icon|manifest)"/.test(line))
+      .join('\n')
+      .replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${rules}" />`)
+  },
+}
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), sharedLinks],
-  preview: { headers: securityHeaders },
-  build: { rolldownOptions: { input: ['index.html', 'c.html', 'p.html'] } },
+export default defineConfig(({ mode }) => {
+  const app = mode === 'app'
+  return {
+    plugins: [react(), tailwindcss(), app ? phoneApp : sharedLinks],
+    define: { __IN_APP__: JSON.stringify(app) },
+    preview: { headers: securityHeaders },
+    publicDir: app ? false : 'public',
+    build: app ? { outDir: 'dist-app', target: 'safari17' } : { rolldownOptions: { input: ['index.html', 'c.html', 'p.html'] } },
+  }
 })

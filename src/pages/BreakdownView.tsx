@@ -9,6 +9,7 @@ import { Markup } from '../components/Markup'
 import { DifficultyBadge } from '../components/DifficultyBadge'
 import { ShareIcon } from '../components/icons'
 import { ShareFailed } from '../components/ShareFailed'
+import { buzz } from '../device'
 import { findEntry } from '../lib/library'
 import { COLORS } from '../theme'
 import { dateRange, formatMoney, formatSignedMoney, formatSignedPercent } from '../format'
@@ -67,6 +68,10 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
   useEffect(() => {
     if (done) onSettle()
   }, [done, onSettle])
+  const won = b.result && b.result.pnl > 0
+  useEffect(() => {
+    if (done && !review.settled && won !== null) buzz(won ? 'good' : 'bad')
+  }, [done, review.settled, won])
 
   // Enter, Space, or → moves on once the replay is done.
   useEffect(() => {

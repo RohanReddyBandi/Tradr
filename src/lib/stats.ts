@@ -92,7 +92,7 @@ export function computeStats(history: TradeRecord[], startingBalance: number) {
     skippedWinners: skips.filter((r) => (r.missedPnl ?? 0) > 0).length,
     difficulty,
     // Worst first: lowest share correct, then most often seen.
-    patternsMissed: [...patterns.values()].sort((a, b) => a.correct / a.seen - b.correct / b.seen || b.seen - a.seen),
+    patternsMissed: [...patterns.values()].filter((p) => p.correct < p.seen).sort((a, b) => a.correct / a.seen - b.correct / b.seen || b.seen - a.seen),
     patterns,
   }
 }

@@ -372,7 +372,7 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
             </div>
 
             {/* Pushes the button to the bottom; on phones it sticks there while you scroll. */}
-            <div className="sticky bottom-0 mt-auto bg-base pb-4 lg:static lg:mt-0 lg:pb-0">
+            <div className="sticky bottom-0 mt-auto bg-base pb-[max(1rem,env(safe-area-inset-bottom))] typing:pb-4 lg:static lg:mt-0 lg:pb-0">
               <p aria-live="polite" className="min-h-6 pb-1 text-sm text-amber">
                 {problem}
               </p>

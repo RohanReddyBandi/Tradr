@@ -95,16 +95,22 @@ export const ART: Art[] = [
       words(ctx, 'See how\nI trade', 'My calls, my reads and my paper balance.')
     },
   },
-  // The iPhone app's icon and the picture behind its launch screen.
+  // The iPhone app's icon, and the candles on its launch screen.
   { file: 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', width: 1024, height: 1024, draw: (ctx) => mark(ctx, 1024, 0.8) },
+  { file: 'ios/App/App/Assets.xcassets/LaunchMark.imageset/LaunchMark@3x.png', width: 360, height: 360, draw: (ctx) => mark(ctx, 360, 1) },
 ]
 
-export async function makeArt(k: number): Promise<{ file: string; data: string }> {
+// One picture's pixels, for the script to save.
+export async function makeArt(k: number): Promise<{ file: string; width: number; height: number; pixels: string }> {
   await loadFonts()
   const { file, width, height, draw } = ART[k]
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  draw(canvas.getContext('2d', { alpha: false }) as Ctx)
-  return { file, data: canvas.toDataURL('image/png').split(',')[1] }
+  const ctx = canvas.getContext('2d', { alpha: false }) as Ctx
+  draw(ctx)
+  const { data } = ctx.getImageData(0, 0, width, height)
+  let text = ''
+  for (let i = 0; i < data.length; i += 0x8000) text += String.fromCharCode(...data.subarray(i, i + 0x8000))
+  return { file, width, height, pixels: btoa(text) }
 }

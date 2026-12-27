@@ -10,6 +10,7 @@ import {
   type PanInfo,
 } from 'motion/react'
 import type { ChartCard, Decision } from '../types'
+import { buzz } from '../device'
 import { Avatar } from './Avatar'
 import { CandleChart } from './CandleChart'
 import { DifficultyBadge } from './DifficultyBadge'
@@ -58,7 +59,7 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
     const distance = Math.max(Math.abs(x.get()), -y.get())
     const amount = Math.min(1, Math.max(0, distance / SWIPE_DISTANCE))
     progress?.set(amount)
-    if (amount >= 1 && !pastThreshold.current) navigator.vibrate?.(8)
+    if (amount >= 1 && !pastThreshold.current && !leaving.current) buzz('ready')
     pastThreshold.current = amount >= 1
   }
   useMotionValueEvent(x, 'change', trackProgress)
@@ -69,6 +70,7 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
   async function throwCard(decision: Decision, velocity = { x: 0, y: 0 }) {
     if (leaving.current) return
     leaving.current = true
+    buzz('made')
 
     // Head in the swipe's direction, bent a little toward how you actually flicked.
     let dirX = decision === 'buy' ? 1 : decision === 'sell' ? -1 : 0

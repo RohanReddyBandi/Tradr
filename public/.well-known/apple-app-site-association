@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["B5526BNTDG.com.rohanreddybandi.tradr"],
+        "components": [
+          { "/": "/c/*", "comment": "A chart a friend sent" },
+          { "/": "/p/*", "comment": "Somebody's profile" }
+        ]
+      }
+    ]
+  }
+}

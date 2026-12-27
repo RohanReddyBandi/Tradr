@@ -19,7 +19,7 @@ interface Props {
 // Phones and tablets: tabs along the bottom, where thumbs reach.
 export function TabBar({ active, onChange }: Props) {
   return (
-    <nav className="flex border-t border-edge bg-base pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav className="flex border-t border-edge bg-base pb-[env(safe-area-inset-bottom)] lg:hidden typing:hidden">
       {TABS.map((tab) => (
         <button
           key={tab.id}

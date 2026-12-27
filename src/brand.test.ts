@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import capacitor from '../capacitor.config'
 import vercel from '../vercel.json'
+import info from '../ios/App/App/Info.plist?raw'
+import entitlements from '../ios/App/App/App.entitlements?raw'
+import association from '../public/.well-known/apple-app-site-association?raw'
+import manifest from '../public/manifest.webmanifest?raw'
 import { BRAND } from './brand'
 
 const pages = import.meta.glob<string>('../*.html', { query: '?raw', import: 'default', eager: true })
-const manifest = Object.values(import.meta.glob<string>('../public/manifest.webmanifest', { query: '?raw', import: 'default', eager: true }))[0]
 
 // A few files can't import the name and address, so check they still match.
 describe('the name and address', () => {
@@ -28,5 +32,15 @@ describe('the name and address', () => {
 
   it('only allow links that have a page to open', () => {
     for (const r of vercel.rewrites) expect(Object.keys(pages), r.source).toContain(`..${r.destination}`)
+  })
+
+  it('are the same in the phone app, which opens the site’s shared links', () => {
+    expect(capacitor.appName).toBe(BRAND.name)
+    expect(info).toContain(`<string>${BRAND.name}</string>`)
+    expect(entitlements).toContain(`<string>applinks:${new URL(BRAND.site).host}</string>`)
+    const { applinks } = JSON.parse(association)
+    expect(applinks.details[0].appIDs).toEqual([expect.stringMatching(new RegExp(`^\\w{10}\\.${capacitor.appId}$`))])
+    // Every link with its own page on the site opens in the app too.
+    expect(applinks.details[0].components.map((c: Record<string, string>) => c['/'])).toEqual(vercel.rewrites.map((r) => r.source.replace(':code', '*')))
   })
 })

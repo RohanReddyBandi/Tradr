@@ -3,6 +3,8 @@ import type { Candle, Finding, Shape } from '../types'
 import { COLORS } from '../theme'
 import type { Projector } from './CandleChart'
 import { DrawingShapes } from './DrawingLayer'
+import { drawingLabels, type DrawingStatus } from '../lib/drawingTags'
+import { placeLabels, textWidth, type Box, type Label } from '../lib/labels'
 import type { Drawing } from '../lib/userMarkup'
 
 interface Props {
@@ -19,13 +21,14 @@ interface Props {
   best: { stop: number; target: number } | null // where they should have gone, in hindsight (shown once the replay is done)
   exit: { index: number; price: number } | null // where the trade closed (candle index, price)
   mine: Drawing[] | null // what you drew on the setup chart
-  mineStatus?: (k: number) => 'good' | 'bad' | null // how each drawing was graded (once the replay is done)
+  mineStatus?: DrawingStatus // how each drawing was graded (once the replay is done)
   mineFocus: number | null // a drawing to highlight
 }
 
 // Everything drawn on top of the Breakdown chart: the replay zone, entry and
 // exit markers, and the pattern markup (grey for chart patterns, yellow for
-// candlestick patterns).
+// candlestick patterns). The lines go where the prices are; the words go
+// wherever there's room beside them (lib/labels.ts).
 export function Markup({
   project,
   candles,
@@ -55,13 +58,49 @@ export function Markup({
   const exited = exit && shownCount - 1 >= exit.index
   const marker = exited ? { index: exit.index, price: exit.price } : replaying ? { index: shownCount - 1, price: latest.close } : null
 
-  // The candles outlined in yellow. Dot labels that land on them move aside.
-  const boxes = findings.flatMap((f) => f.shapes.filter((s): s is CandleBoxShape => s.kind === 'candles'))
-
   // Chart patterns draw first, then candlestick patterns, one after another.
   const drawDelay = (k: number) => 0.15 + k * 0.35
   const dim = (f: Finding) => (activeId && activeId !== f.id ? 0.15 : 1)
   const activeScan = showFindings ? scanned.find((f) => f.id === activeId) : undefined
+  const drawn = showFindings ? [...findings, ...(activeScan ? [activeScan] : [])] : []
+
+  // Your stop and target, and where the best ones were in hindsight.
+  const yours = levels
+    ? [
+        { key: 'TP', y: y(levels.target), color: COLORS.up },
+        { key: 'SL', y: y(levels.stop), color: COLORS.down },
+      ]
+    : []
+  const hindsight = showFindings && best ? [bestLevel('TP', best.target, COLORS.up), bestLevel('SL', best.stop, COLORS.down)] : []
+  function bestLevel(name: string, price: number, color: string) {
+    // The price goes in the tag when there's room for it. (It's also in the list under the chart.)
+    const full = `Best ${name} ${price.toFixed(2)}`
+    const tag = divider + 8 + tagWidth(full) < width ? full : `Best ${name}`
+    return { key: `best ${name}`, tag, y: y(price), color }
+  }
+
+  const status = showFindings ? mineStatus : undefined
+  const at = placeLabels(
+    [
+      ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)),
+      ...drawn.filter((f) => f.type === 'candle').flatMap((f) => nameLabel(f, x, y, candles, divider)),
+      ...drawn.filter((f) => f.type === 'chart').flatMap((f) => nameLabel(f, x, y, candles, divider)),
+      ...yours.map((l) => endLabel(l.key, l.y, width)),
+      ...drawn.flatMap((f) => f.shapes.flatMap((shape, s) => shapeLabel(`${f.id} ${s}`, shape, x, y, candles))),
+    ],
+    {
+      width,
+      height,
+      taken: [
+        { x: divider + 8, y: 6, width: textWidth('Replay', 11), height: 13 },
+        around(x(entryIndex), y(entry.close), 7),
+        ...(marker ? [around(x(marker.index), y(marker.price), 7)] : []),
+        ...drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'candles' ? [outlineAndArrow(s, f, x, y, candles)] : s.kind === 'dot' ? [around(x(s.at.index), y(s.at.price), 5)] : []))),
+        ...(mine ? drawingLabels(mine, candles, x, y, width, status) : []),
+      ],
+      candles: candles.slice(0, shownCount).map((c, i) => ({ x: x(i - 0.35), y: y(c.high), width: x(i + 0.35) - x(i - 0.35), height: y(c.low) - y(c.high) })),
+    },
+  )
 
   return (
     <>
@@ -74,23 +113,25 @@ export function Markup({
           Replay
         </text>
 
-        {showFindings &&
-          findings.map((f, k) => (
-            <g key={f.id} opacity={dim(f)} style={{ transition: 'opacity 200ms' }}>
-              {f.shapes.map((shape, s) => (
-                <ShapeView key={s} shape={shape} finding={f} x={x} y={y} candles={candles} boxes={boxes} delay={drawDelay(k)} />
-              ))}
-            </g>
-          ))}
-
-        {/* A scanner result, in dashed white so it's clearly not the built-in markup. */}
-        {activeScan && (
-          <g key={activeScan.id}>
-            {activeScan.shapes.map((shape, s) => (
-              <ShapeView key={s} shape={shape} finding={activeScan} x={x} y={y} candles={candles} boxes={boxes} delay={0} scan />
+        {/* A scanner result is in dashed white, so it's clearly not the built-in markup. */}
+        {drawn.map((f, k) => (
+          <g key={f.id} opacity={dim(f)} style={{ transition: 'opacity 200ms' }}>
+            {f.shapes.map((shape, s) => (
+              <ShapeView
+                key={s}
+                shape={shape}
+                finding={f}
+                x={x}
+                y={y}
+                candles={candles}
+                label={at.get(`${f.id} ${s}`)}
+                name={at.get(f.id)}
+                delay={f === activeScan ? 0 : drawDelay(k)}
+                scan={f === activeScan}
+              />
             ))}
           </g>
-        )}
+        ))}
 
         {/* Your own lines and named candles, in the pen color. Trendlines carry on into the replay. */}
         {mine && (
@@ -100,7 +141,7 @@ export function Markup({
             x={x}
             y={y}
             width={width}
-            status={showFindings ? mineStatus : undefined}
+            status={status}
             extendTo={shownCount - 1}
             focus={mineFocus}
             opacity={activeId ? 0.3 : 1}
@@ -108,34 +149,9 @@ export function Markup({
         )}
 
         {/* Your stop loss and take profit, across the replay zone. */}
-        {levels &&
-          [
-            { price: levels.target, color: COLORS.up, tag: 'TP' },
-            { price: levels.stop, color: COLORS.down, tag: 'SL' },
-          ].map((l) => (
-            <g key={l.tag} opacity={0.75}>
-              <line x1={divider} y1={y(l.price)} x2={width} y2={y(l.price)} stroke={l.color} strokeWidth={1.25} strokeDasharray="3 4" />
-              <text x={width - 6} y={y(l.price) - 5} textAnchor="end" fill={l.color} fontSize={10.5} fontWeight={600}>
-                {l.tag}
-              </text>
-            </g>
-          ))}
-
-        {/* The best stop and target, in hindsight: dotted, labelled at the left of the replay zone. */}
-        {showFindings &&
-          best &&
-          [
-            { price: best.target, color: COLORS.up, tag: `Best TP ${best.target.toFixed(2)}` },
-            { price: best.stop, color: COLORS.down, tag: `Best SL ${best.stop.toFixed(2)}` },
-          ].map((l) => (
-            <motion.g key={l.tag} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 0.3 }}>
-              <line x1={divider} y1={y(l.price)} x2={width} y2={y(l.price)} stroke={l.color} strokeWidth={1.75} strokeDasharray="1 4" strokeLinecap="round" />
-              <rect x={divider + 6} y={y(l.price) - 9} width={l.tag.length * 6 + 12} height={18} rx={5} fill={COLORS.base} stroke={l.color} strokeOpacity={0.5} />
-              <text x={divider + 12} y={y(l.price) + 4} fill={l.color} fontSize={10.5} fontWeight={600}>
-                {l.tag}
-              </text>
-            </motion.g>
-          ))}
+        {yours.map((l) => (
+          <line key={l.key} x1={divider} y1={l.y} x2={width} y2={l.y} stroke={l.color} strokeWidth={1.25} strokeDasharray="3 4" opacity={0.75} />
+        ))}
 
         {/* Where you got in, and where you got out (or where the replay has got to). */}
         {marker && (
@@ -146,58 +162,127 @@ export function Markup({
         )}
         <line x1={x(entryIndex)} y1={y(entry.close)} x2={x(entryIndex) + 22} y2={y(entry.close)} stroke="#e8e8e8" strokeWidth={1.5} />
         <circle cx={x(entryIndex)} cy={y(entry.close)} r={5} fill={COLORS.card} stroke="#e8e8e8" strokeWidth={2} />
+
+        {yours.map((l) => {
+          const box = at.get(l.key)
+          return box && <Words key={l.key} box={box} text={l.key} color={l.color} weight={600} opacity={0.85} />
+        })}
+
+        {/* The best stop and target, in hindsight: dotted, with their tags at the left of the replay zone. */}
+        {hindsight.map((h) => {
+          const box = at.get(h.key)
+          return (
+            <motion.g key={h.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 0.3 }}>
+              <line x1={divider} y1={h.y} x2={width} y2={h.y} stroke={h.color} strokeWidth={1.75} strokeDasharray="1 4" strokeLinecap="round" />
+              {box && (
+                <>
+                  <rect {...box} rx={5} fill={COLORS.base} stroke={h.color} strokeOpacity={0.5} />
+                  <text x={box.x + 6} y={box.y + 13} fill={h.color} fontSize={10.5} fontWeight={600}>
+                    {h.tag}
+                  </text>
+                </>
+              )}
+            </motion.g>
+          )
+        })}
       </svg>
 
       {/* Name tags. HTML instead of SVG so they size themselves to the text. */}
-      {showFindings &&
-        [...findings, ...(activeScan ? [activeScan] : [])].map((f, k) => {
-          const tag = tagPosition(f, x, y, candles)
-          if (!tag) return null
-          const isCandle = f.type === 'candle'
-          return (
-            <motion.div
-              key={f.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: dim(f) }}
-              transition={{ delay: drawDelay(k) + 0.3, duration: 0.25 }}
-              className="pointer-events-none absolute rounded-md border bg-base/85 px-1.5 py-0.5 text-[11px] leading-tight font-medium whitespace-nowrap"
-              style={{
-                left: Math.min(Math.max(tag.x, 8), width - 8),
-                top: tag.y,
-                transform: `translate(${tag.x < 70 ? '0' : tag.x > width - 70 ? '-100%' : '-50%'}, ${tag.above ? '-100%' : '0'})`,
-                color: isCandle ? COLORS.marker : '#d4d4d4',
-                borderColor: isCandle ? `${COLORS.marker}66` : '#3a3a3a',
-              }}
-            >
-              {f.name}
-            </motion.div>
-          )
-        })}
+      {drawn.map((f, k) => {
+        const box = at.get(f.id)
+        if (!box) return null
+        const isCandle = f.type === 'candle'
+        return (
+          <motion.div
+            key={f.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: dim(f) }}
+            transition={{ delay: drawDelay(k) + 0.3, duration: 0.25 }}
+            className="pointer-events-none absolute -translate-x-1/2 rounded-md border bg-base/85 px-1.5 py-0.5 text-[11px] leading-tight font-medium whitespace-nowrap"
+            style={{
+              left: box.x + box.width / 2,
+              top: box.y,
+              color: isCandle ? COLORS.marker : '#d4d4d4',
+              borderColor: isCandle ? `${COLORS.marker}66` : '#3a3a3a',
+            }}
+          >
+            {f.name}
+          </motion.div>
+        )
+      })}
     </>
   )
 }
 
-// Where a finding's name tag goes. Candlestick patterns get their tag on the
-// side the arrow points from: below the box for bullish, above for bearish.
-function tagPosition(f: Finding, x: (i: number) => number, y: (p: number) => number, candles: Candle[]) {
-  if (f.type === 'candle') {
-    const box = f.shapes[0]
-    if (box.kind !== 'candles') return null
-    const { top, bottom } = candleBox(box, y, candles)
-    const center = (x(box.fromIndex) + x(box.toIndex)) / 2
-    return f.bias === 'bullish'
-      ? { x: center, y: bottom + ARROW_LENGTH + 4, above: false }
-      : { x: center, y: top - ARROW_LENGTH - 4, above: true }
-  }
-  if (!f.labelAt) return null
-  return { x: x(f.labelAt.index), y: y(f.labelAt.price), above: true }
-}
-
 const ARROW_LENGTH = 18
+const TAG_HEIGHT = 20
+const TEXT = 10.5 // font size of the small words on the chart
 
 type CandleBoxShape = Extract<Shape, { kind: 'candles' }>
+type Scale = (value: number) => number
 
-function candleBox(box: CandleBoxShape, y: (p: number) => number, candles: Candle[]) {
+const tagWidth = (text: string) => text.length * 6 + 12
+const around = (cx: number, cy: number, r: number): Box => ({ x: cx - r, y: cy - r, width: r * 2, height: r * 2 })
+
+// "Best SL 201.47", on its line at the left of the replay zone, or just above or below it.
+function bestLabel(key: string, tag: string, lineY: number, divider: number): Label {
+  const size = { width: tagWidth(tag), height: 18 }
+  return { key, spots: [0, -11, 11, -21, 21, -30, 30].map((shift) => ({ x: divider + 6, y: lineY - 9 + shift, ...size })) }
+}
+
+// "SL" and "TP": at the right end of their lines, above or below.
+function endLabel(key: string, lineY: number, width: number): Label {
+  const size = { width: 16, height: 11 }
+  return { key, spots: [-15, 4].map((shift) => ({ x: width - 6 - size.width, y: lineY + shift, ...size })) }
+}
+
+// A pattern's name. Candlestick patterns get theirs on the side the arrow
+// points from: below the box for bullish, above for bearish.
+function nameLabel(f: Finding, x: Scale, y: Scale, candles: Candle[], divider: number): Label[] {
+  const size = { width: f.name.length * 6.1 + 14, height: TAG_HEIGHT }
+  const box = f.shapes[0]
+  let center: number, tops: number[]
+  if (f.type === 'candle' && box?.kind === 'candles') {
+    const { top, bottom } = candleBox(box, y, candles)
+    center = (x(box.fromIndex) + x(box.toIndex)) / 2
+    const [under, over] = [bottom + ARROW_LENGTH + 4, top - ARROW_LENGTH - 4 - TAG_HEIGHT]
+    tops = f.bias === 'bullish' ? [under, under + 14, under + 28] : [over, over - 14, over - 28]
+  } else if (f.labelAt) {
+    center = x(f.labelAt.index)
+    const over = y(f.labelAt.price) - TAG_HEIGHT
+    tops = [over, over - 14, over - 28, over + 28, over + 42, over - 42]
+  } else return []
+  // Centered if possible, or slid left to stay out of the replay zone, or to the right.
+  const lefts = [center - size.width / 2, Math.min(center - 12, divider - 5) - size.width + 12, center - 12]
+  return [{ key: f.id, spots: tops.flatMap((top) => lefts.map((left) => ({ x: left, y: top, ...size }))) }]
+}
+
+// The small words on a pattern's lines and turning points.
+function shapeLabel(key: string, shape: Shape, x: Scale, y: Scale, candles: Candle[]): Label[] {
+  if (shape.kind === 'candles' || shape.kind === 'curve' || !shape.label) return []
+  const size = { width: textWidth(shape.label, TEXT), height: 12 }
+  if (shape.kind === 'dot') {
+    const [cx, cy] = [x(shape.at.index), y(shape.at.price)]
+    const middle = cx - size.width / 2
+    const [over, under] = [cy - 20, cy + 8]
+    const near = shape.place === 'above' ? [over, over - 13, under] : [under, under + 13, over]
+    return [{ key, spots: [...near.map((top) => ({ x: middle, y: top, ...size })), { x: cx - 9 - size.width, y: cy - 6, ...size }, { x: cx + 9, y: cy - 6, ...size }] }]
+  }
+  if (shape.kind === 'line') {
+    const [x1, y1, x2, y2] = [x(shape.from.index), y(shape.from.price), x(shape.to.index), y(shape.to.price)]
+    const beside = (share: number) => ({ x: x1 + (x2 - x1) * share, y: y1 + (y2 - y1) * share })
+    return [{ key, optional: true, spots: [0, 0.5, 0.25].flatMap((share) => [{ x: beside(share).x + 6, y: beside(share).y - 16, ...size }, { x: beside(share).x - size.width - 6, y: beside(share).y - 6, ...size }, { x: beside(share).x + 8, y: beside(share).y + 5, ...size }]) }]
+  }
+  // A level's words go on the side the candles aren't: under a floor, over a ceiling.
+  const [x1, x2, lineY] = [x(shape.fromIndex), x(shape.toIndex), y(shape.price)]
+  const along = candles.slice(Math.max(0, Math.ceil(shape.fromIndex)), Math.floor(shape.toIndex) + 1)
+  const floor = along.filter((c) => c.close > shape.price).length > along.length / 2
+  const sides = floor ? [lineY + 4, lineY - 15] : [lineY - 15, lineY + 4]
+  const lefts = [x1 + 4, x1 - size.width - 4, (x1 + x2 - size.width) / 2, x2 - size.width - 4]
+  return [{ key, optional: true, spots: sides.flatMap((top) => lefts.map((left) => ({ x: left, y: left < x1 ? lineY - 6 : top, ...size }))) }]
+}
+
+function candleBox(box: CandleBoxShape, y: Scale, candles: Candle[]) {
   const slice = candles.slice(box.fromIndex, box.toIndex + 1)
   return {
     top: y(Math.max(...slice.map((c) => c.high))) - 6,
@@ -205,19 +290,47 @@ function candleBox(box: CandleBoxShape, y: (p: number) => number, candles: Candl
   }
 }
 
+function outlineAndArrow(shape: CandleBoxShape, f: Finding, x: Scale, y: Scale, candles: Candle[]): Box {
+  const { top, bottom } = candleBox(shape, y, candles)
+  const left = x(shape.fromIndex - 0.5) - 2
+  return { x: left, y: f.bias === 'bullish' ? top : top - ARROW_LENGTH, width: x(shape.toIndex + 0.5) + 2 - left, height: bottom - top + ARROW_LENGTH }
+}
+
+// Small words on the chart, with a dark edge so they read over candles.
+function Words({ box, text, color, weight = 400, opacity }: { box: Box; text: string; color: string; weight?: number; opacity?: number }) {
+  return (
+    <text
+      x={box.x + box.width / 2}
+      y={box.y + 9.5}
+      textAnchor="middle"
+      fill={color}
+      fontSize={TEXT}
+      fontWeight={weight}
+      opacity={opacity}
+      stroke={COLORS.card}
+      strokeWidth={3}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+    >
+      {text}
+    </text>
+  )
+}
+
 interface ShapeProps {
   shape: Shape
   finding: Finding
-  x: (index: number) => number
-  y: (price: number) => number
+  x: Scale
+  y: Scale
   candles: Candle[]
-  boxes: CandleBoxShape[]
+  label?: Box // where this shape's own words go
+  name?: Box // where the pattern's name tag is
   delay: number
   scan?: boolean // a scanner result rather than the built-in markup
 }
 
 // One shape, drawn in with a quick pen stroke.
-function ShapeView({ shape, finding, x, y, candles, boxes, delay, scan }: ShapeProps) {
+function ShapeView({ shape, finding, x, y, candles, label, name, delay, scan }: ShapeProps) {
   // Solid lines are drawn in like a pen stroke. The pen effect works by
   // animating the line's dash pattern, which would wipe out a dashed style,
   // so dashed shapes (levels, scanner results) fade in instead.
@@ -228,47 +341,37 @@ function ShapeView({ shape, finding, x, y, candles, boxes, delay, scan }: ShapeP
   const chalk = scan
     ? { stroke: '#ececec', strokeLinecap: 'round' as const, fill: 'none', strokeDasharray: '6 5' }
     : { stroke: COLORS.chalk, strokeLinecap: 'round' as const, fill: 'none' }
+  const words = (text: string | undefined, color: string) =>
+    text && label ? (
+      <motion.g {...fadeIn}>
+        <Words box={label} text={text} color={color} />
+      </motion.g>
+    ) : null
 
   switch (shape.kind) {
-    case 'line': {
-      const [x1, y1, x2, y2] = [x(shape.from.index), y(shape.from.price), x(shape.to.index), y(shape.to.price)]
+    case 'line':
       return (
         <g>
-          <motion.line x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={2.5} opacity={0.85} {...chalk} {...draw} />
-          {/* Labels go at the left end: the right end is where the signal candles are. */}
-          {shape.label && <motion.text x={x1 + 4} y={y1 - 8} fill={COLORS.chalk} fontSize={10.5} {...fadeIn}>{shape.label}</motion.text>}
+          <motion.line x1={x(shape.from.index)} y1={y(shape.from.price)} x2={x(shape.to.index)} y2={y(shape.to.price)} strokeWidth={2.5} opacity={0.85} {...chalk} {...draw} />
+          {words(shape.label, COLORS.chalk)}
         </g>
       )
-    }
     case 'level': {
-      const [x1, x2, py] = [x(shape.fromIndex), x(shape.toIndex), y(shape.price)]
+      const lineY = y(shape.price)
       return (
         <g>
-          <motion.line x1={x1} y1={py} x2={x2} y2={py} strokeWidth={1.5} {...chalk} strokeDasharray="7 5" {...fadeLine} />
-          {shape.label && <motion.text x={x1 + 4} y={py - 6} fill={COLORS.chalk} fontSize={10.5} {...fadeIn}>{shape.label}</motion.text>}
+          <motion.line x1={x(shape.fromIndex)} y1={lineY} x2={x(shape.toIndex)} y2={lineY} strokeWidth={1.5} {...chalk} strokeDasharray="7 5" {...fadeLine} />
+          {words(shape.label, COLORS.chalk)}
         </g>
       )
     }
-    case 'dot': {
-      const [cx, cy] = [x(shape.at.index), y(shape.at.price)]
-      // Normally the label sits above or below the dot. If the dot is on a
-      // yellow-boxed candle, that spot is taken by the box's tag, so the
-      // label goes to the left of the box instead.
-      const box = boxes.find((b) => shape.at.index >= b.fromIndex - 1 && shape.at.index <= b.toIndex + 1)
-      const label = box
-        ? { x: x(box.fromIndex - 0.5) - 8, y: cy + 4, anchor: 'end' as const }
-        : { x: cx, y: shape.place === 'above' ? cy - 10 : cy + 18, anchor: 'middle' as const }
+    case 'dot':
       return (
-        <motion.g {...fadeIn}>
-          <circle cx={cx} cy={cy} r={4} fill={COLORS.card} stroke={COLORS.chalk} strokeWidth={1.75} />
-          {shape.label && (
-            <text x={label.x} y={label.y} textAnchor={label.anchor} fill="#cfcfcf" fontSize={10.5} fontWeight={500}>
-              {shape.label}
-            </text>
-          )}
-        </motion.g>
+        <g>
+          <motion.circle cx={x(shape.at.index)} cy={y(shape.at.price)} r={4} fill={COLORS.card} stroke={COLORS.chalk} strokeWidth={1.75} {...fadeIn} />
+          {words(shape.label, '#cfcfcf')}
+        </g>
       )
-    }
     case 'curve': {
       const d = shape.points.map((p, k) => `${k === 0 ? 'M' : 'L'} ${x(p.index)} ${y(p.price)}`).join(' ')
       return <motion.path d={d} strokeWidth={2.5} strokeLinejoin="round" opacity={0.85} {...chalk} {...draw} />
@@ -278,10 +381,10 @@ function ShapeView({ shape, finding, x, y, candles, boxes, delay, scan }: ShapeP
       const left = x(shape.fromIndex - 0.5) - 2
       const right = x(shape.toIndex + 0.5) + 2
       const center = (left + right) / 2
-      // The arrow comes from the tag toward the box.
+      // The arrow comes from the name tag toward the box, however far away the tag ended up.
       const bullish = finding.bias === 'bullish'
       const tip = bullish ? bottom + 2 : top - 2
-      const tail = bullish ? bottom + ARROW_LENGTH : top - ARROW_LENGTH
+      const tail = bullish ? Math.max(bottom + ARROW_LENGTH, name ? name.y - 4 : 0) : Math.min(top - ARROW_LENGTH, name ? name.y + name.height + 4 : Infinity)
       const head = bullish ? 5 : -5
       return (
         <g>
