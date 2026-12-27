@@ -96,6 +96,7 @@ export function makeRealCard(w: RealWindow, number: number): ChartCard {
     id: `real-${w.ticker}-${w.from}-${number}`,
     number,
     source: 'real',
+    origin: { kind: 'real', ticker: w.ticker, from: w.from },
     difficulty,
     difficultyNotes,
     candles,

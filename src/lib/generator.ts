@@ -1,4 +1,4 @@
-import type { Bias, Candle, ChartCard, Difficulty, Finding, Shape } from '../types'
+import type { Bias, Candle, CardOrigin, ChartCard, Difficulty, Finding, Shape } from '../types'
 import { makeRng, type Rng } from './random'
 import { SETUPS, type Blueprint, type SetupRecipe, type Waypoint } from './setups'
 import { averageTrueRange } from './trade'
@@ -290,6 +290,12 @@ function pickSignal(rng: Rng, options: SignalKey[], difficulty: Difficulty): Sig
 // Flip a signal candle upside down (they're built around 0, so this is a sign flip).
 const flipBar = (b: Bar): Bar => ({ open: -b.open, close: -b.close, high: -b.low, low: -b.high })
 
+// Links to a chart carry the numbers it was made from, so the same numbers have
+// to keep making the same chart. If a change here (or in setups.ts, variety.ts
+// or signalCandles.ts) alters what a seed gives, raise this: old links then say
+// so, instead of quietly showing a different chart. challenge.test.ts checks.
+export const GENERATOR_VERSION = 1
+
 // `difficulty` and `ticket` can be forced (the dealer and tests do); otherwise
 // they're picked at random.
 export function generateCard(
@@ -391,12 +397,18 @@ export function generateCard(
   const baseCandles = bars.map((b, i) => ({ ...b, time: START_TIME + i * DAY }))
   const counts = { ...blueprint.counts, signal: signal.length, decoy: decoy ? 1 : 0 }
   const name = bias === 'bearish' ? recipe.names.bearish : recipe.names.bullish
+  // A dealt card can be made again from what went in (see CardOrigin).
+  const origin: CardOrigin | undefined =
+    forcedDifficulty && ticket && look.length && look.backstory && look.style && !look.signal
+      ? { kind: 'generated', seed, difficulty: forcedDifficulty, ticket, look: { length: look.length, backstory: look.backstory, style: look.style } }
+      : undefined
   const prices = Object.fromEntries(Object.entries(blueprint.prices).map(([k, v]) => [k, price(v)]))
 
   return {
     id: `card-${number}-${seed}`,
     number,
     source: 'generated',
+    origin,
     difficulty,
     difficultyNotes: difficulty === 'hard' ? hardNotes(recipe.key, name, signalKey, decoy) : [],
     candles: bars.map(toCandle),

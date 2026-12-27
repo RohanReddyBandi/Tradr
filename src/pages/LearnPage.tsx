@@ -60,7 +60,7 @@ export function LearnPage({ history, focus, practice, learn }: Props) {
                 <>
                   <h1 className="text-[28px] leading-tight font-bold tracking-tight">Learn</h1>
                   <p className="mt-2 mb-6 max-w-2xl text-[15px] leading-relaxed text-soft">
-                    Every pattern Tradr uses, labelled the way traders mark up their charts. Open one to learn what to look for, see real examples
+                    Every pattern Tradr uses, labeled the way traders mark up their charts. Open one to learn what to look for, see real examples
                     next to look-alikes that aren&rsquo;t it, and master it on real-world charts. Then learn where your stop loss and take profit go.
                   </p>
                 </>

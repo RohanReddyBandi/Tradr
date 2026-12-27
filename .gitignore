@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Videos made with `npm run videos` or the studio.
+/social
+
 # Secrets (API keys) never go in the repo.
 .env
 .env.*

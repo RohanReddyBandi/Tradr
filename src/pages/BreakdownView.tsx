@@ -208,7 +208,7 @@ export function BreakdownView({ review, onSettle, onNext, onLearn }: Props) {
                       {activeFinding.meaning}
                     </>
                   ) : (
-                    <span className="text-muted">Tap a pattern to see it on the chart. Grey is the chart pattern, yellow boxes are the exact candles.</span>
+                    <span className="text-muted">Tap a pattern to see it on the chart. Gray is the chart pattern, yellow boxes are the exact candles.</span>
                   )}
                 </p>
               </Reveal>

@@ -52,7 +52,7 @@ export function HeroChart({ entry, example, height }: HeroProps) {
         height={height}
         title={entry.name}
         shadeFrom={shown ? candles.length : undefined}
-        label={`${entry.name}, labelled${shown ? ', then a typical follow-through' : ''}`}
+        label={`${entry.name}, labeled${shown ? ', then a typical follow-through' : ''}`}
       />
       <div className="flex items-center justify-between gap-3 px-2 pt-1">
         <span className="text-[12.5px] text-muted">{target ? 'Target: the pattern’s height, measured from the breakout' : ' '}</span>

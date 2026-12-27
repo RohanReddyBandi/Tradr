@@ -1,3 +1,5 @@
+import type { Backstory, CandleStyle } from './lib/variety'
+
 // One bar of daily price data.
 export interface Candle {
   time: number // seconds since 1970 (UTC); never shown before the trade
@@ -59,12 +61,28 @@ export interface RealInfo {
   to: string // last replayed day
 }
 
+// How to make the same card again. Links that send a friend a chart carry this
+// instead of the chart itself.
+export type CardOrigin =
+  | { kind: 'generated'; seed: number; difficulty: Difficulty; ticket: { key: string; bias: Bias }; look: { length: number; backstory: Backstory; style: CandleStyle } }
+  | { kind: 'real'; ticker: string; from: string }
+
+// Who sent you a chart, and what they did with it (shown once you've played it).
+export interface ChallengeFrom {
+  name: string
+  avatar: number
+  call: Decision
+  r: number | null // how their trade went, in R (null for a skip)
+}
+
 // Everything needed to show one swipe card and grade it afterwards.
 export interface ChartCard {
   id: string
   number: number // shown as "Card 14" in the card header
   source: 'generated' | 'real'
   real?: RealInfo // only for real charts
+  origin?: CardOrigin // how to make it again (cards made for tests and drills don't have one)
+  challenge?: ChallengeFrom // only for charts a friend sent
   difficulty: Difficulty
   difficultyNotes: string[] // for hard cards: what makes them hard
   candles: Candle[] // what you see before deciding

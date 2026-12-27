@@ -347,12 +347,12 @@ export const SPOT: Record<string, string[]> = {
   ],
   morningStar: [
     'A big red candle after a fall',
-    'A small candle below its body (the star), either colour',
+    'A small candle below its body (the star), either color',
     'A green candle closing past the middle of the red one',
   ],
   eveningStar: [
     'A big green candle after a rise',
-    'A small candle above its body (the star), either colour',
+    'A small candle above its body (the star), either color',
     'A red candle closing past the middle of the green one',
   ],
   threeWhiteSoldiers: [
@@ -535,7 +535,7 @@ export const SPOT: Record<string, string[]> = {
     'Wicks of any length',
   ],
   spinningTop: [
-    'A small body, either colour',
+    'A small body, either color',
     'Wicks on both sides, each longer than the body',
     'Neither buyers nor sellers won the day',
   ],
