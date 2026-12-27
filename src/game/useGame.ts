@@ -7,7 +7,7 @@ import { analyze, type Breakdown } from '../lib/analyze'
 import { DEFAULT_POSITION_SHARE, type Direction, type TradePlan } from '../lib/trade'
 import type { TradeRecord } from '../lib/stats'
 import { gradeMarkup, type ChartMarkup, type MarkupReview } from '../lib/userMarkup'
-import { isNumber, isTradeRecord } from './saved'
+import { isNumber, isTradeRecord, readSaved, writeSaved } from './saved'
 
 export const STARTING_BALANCE = 10_000
 
@@ -28,40 +28,28 @@ export interface Review {
   markupReview: MarkupReview | null // how it was graded (null if you drew nothing)
 }
 
-// ---------------------------------------------------------------------------
-// Saving to the browser (localStorage). Only the balance and the history are
-// saved. localStorage can be missing or full (private windows, for example),
-// so every read and write is wrapped in try/catch and the game still works.
-// ---------------------------------------------------------------------------
-
-const STORAGE_KEY = 'tradr:v1'
-
-interface Saved {
+// What's saved: the balance and the history, newest card first.
+export interface SavedGame {
   version: 1
   balance: number
   history: TradeRecord[]
+  startedAt?: number // when you last started over; missing if you never have
 }
 
-function load(): Saved | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const saved = JSON.parse(raw) as Partial<Saved> | null
-    if (saved?.version !== 1 || !isNumber(saved.balance) || !Array.isArray(saved.history)) return null
-    // Keep every record that checks out; a damaged one is dropped, not fatal.
-    return { version: 1, balance: saved.balance, history: saved.history.filter(isTradeRecord) }
-  } catch {
-    return null
-  }
+const STORAGE_KEY = 'tradr:v1'
+
+export const NEW_GAME: SavedGame = { version: 1, balance: STARTING_BALANCE, history: [] }
+
+export function readGame(value: unknown): SavedGame | null {
+  const saved = value as Partial<SavedGame> | null
+  if (saved?.version !== 1 || !isNumber(saved.balance) || !Array.isArray(saved.history)) return null
+  // Keep every record that checks out; a damaged one is dropped, not fatal.
+  const history = saved.history.filter(isTradeRecord)
+  return { version: 1, balance: saved.balance, history, ...(isNumber(saved.startedAt) && { startedAt: saved.startedAt }) }
 }
 
-function save(saved: Saved) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
-  } catch {
-    // Storage is full or blocked: keep playing, just without saving.
-  }
-}
+// How many cards have been played, for numbering the next one.
+const played = ({ history }: SavedGame) => Math.max(history.length, history[0]?.cardNumber ?? 0)
 
 // About a third of the cards are real charts, once those have loaded.
 const REAL_SHARE = 0.35
@@ -80,15 +68,14 @@ const freshDeck = (lastNumber: number) => [1, 2, 3].map((n) => nextCard(lastNumb
 
 // All of the game's state lives here, so switching tabs doesn't lose it.
 export function useGame() {
-  const [saved] = useState(load)
-  const [balance, setBalance] = useState(saved?.balance ?? STARTING_BALANCE)
-  const [history, setHistory] = useState<TradeRecord[]>(saved?.history ?? [])
-  const [deck, setDeck] = useState<ChartCard[]>(() => freshDeck(saved?.history[0]?.cardNumber ?? 0))
+  const [saved, setSaved] = useState(() => readGame(readSaved(STORAGE_KEY)) ?? NEW_GAME)
+  const { balance, history } = saved
+  const [deck, setDeck] = useState<ChartCard[]>(() => freshDeck(played(saved)))
   const [pending, setPending] = useState<PendingTrade | null>(null)
   const [review, setReview] = useState<Review | null>(null)
 
   // Save whenever the balance or history changes.
-  useEffect(() => save({ version: 1, balance, history }), [balance, history])
+  useEffect(() => writeSaved(STORAGE_KEY, saved), [saved])
 
   // Start loading the real charts in the background; later cards can use them.
   useEffect(() => {
@@ -161,8 +148,7 @@ export function useGame() {
       ...(card.origin && { chart: chartCode(card.origin) }),
     }
     setReview({ ...review, settled: true })
-    setBalance(balanceAfter)
-    setHistory((h) => [record, ...h])
+    setSaved((s) => ({ ...s, balance: balanceAfter, history: [record, ...s.history] }))
   }
 
   // Leave the Breakdown and show the next card.
@@ -184,14 +170,20 @@ export function useGame() {
 
   // Start over: $10,000, no history.
   function reset() {
-    setBalance(STARTING_BALANCE)
-    setHistory([])
+    setSaved({ ...NEW_GAME, startedAt: Date.now() })
     setPending(null)
     setReview(null)
     setDeck(freshDeck(0))
   }
 
-  return { balance, history, deck, pending, review, decide, enterTrade, cancelTrade, settle, next, playChallenge, reset }
+  // Your account had newer progress: carry on from that. The cards waiting are
+  // the same ones, numbered on from there.
+  function adopt(game: SavedGame) {
+    setSaved(game)
+    setDeck((cards) => cards.map((c, k) => ({ ...c, number: played(game) + 1 + k })))
+  }
+
+  return { saved, balance, history, deck, pending, review, decide, enterTrade, cancelTrade, settle, next, playChallenge, reset, adopt }
 }
 
 export type Game = ReturnType<typeof useGame>

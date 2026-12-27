@@ -2,7 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/c/:code", "destination": "/c.html" },
-    { "source": "/p/:code", "destination": "/p.html" }
+    { "source": "/p/:code", "destination": "/p.html" },
+    { "source": "/u/:name", "destination": "/p.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/support", "destination": "/support.html" }
   ],
   "headers": [
     {

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react'
+import { usernameInPath } from './accounts/names'
+import { PublicPage } from './accounts/PublicPage'
+import { useAccount } from './accounts/useAccount'
 import { BRAND } from './brand'
 import { InviteSheet } from './components/InviteSheet'
 import { TabBar, TopBar, type Tab } from './components/TabBar'
@@ -18,7 +21,16 @@ import { ProfileView } from './pages/ProfileView'
 import { SwipePage } from './pages/SwipePage'
 
 // Shared links have people's names in them, so visits are counted without them.
-const withoutNames = (event: BeforeSendEvent) => ({ ...event, url: event.url.replace(/\/([cp])\/[^?#]+/, '/$1/link') })
+const withoutNames = (event: BeforeSendEvent) => ({ ...event, url: event.url.replace(/\/([cpu])\/[^?#]+/, '/$1/link') })
+
+// Somebody's profile, from a link to their page or one that carries it all.
+type Visit = { username: string } | { code: string }
+function visitIn(path: string): Visit | null {
+  const username = usernameInPath(path)
+  if (username !== null) return __ACCOUNTS__ ? { username } : { code: '' }
+  const code = profileInPath(path)
+  return code === null ? null : { code }
+}
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('swipe')
@@ -27,17 +39,18 @@ export default function App() {
   const practice = usePractice()
   const learn = useLearn()
   const you = useProfile()
+  const account = useAccount({ game, practice, learn, you })
   // Arriving from a link: a chart a friend sent, or somebody's profile.
   const { invite, open: openInvite, close: closeInvite } = useInvite()
-  const [visiting, setVisiting] = useState(() => profileInPath(location.pathname))
+  const [visiting, setVisiting] = useState(() => visitIn(location.pathname))
   // New players get a short walkthrough on their first visit to the deck
   // (unless a friend's chart is waiting; that comes with its own few words).
   const [showIntro, setShowIntro] = useState(() => game.history.length === 0 && !walkthroughSeen() && !invite)
 
   // In the phone app, those links arrive while it's running too.
   const followLink = useRef((path: string) => {
-    const profile = profileInPath(path)
-    if (profile !== null) setVisiting(profile)
+    const visit = visitIn(path)
+    if (visit) setVisiting(visit)
     else openInvite(path)
   })
   useEffect(() => {
@@ -68,6 +81,11 @@ export default function App() {
     document.title = BRAND.title
   }
 
+  function endVisit() {
+    setVisiting(null)
+    leaveLink()
+  }
+
   function startChallenge() {
     if (invite?.state !== 'ready') return
     game.playChallenge(invite.card)
@@ -95,7 +113,7 @@ export default function App() {
             {tab === 'swipe' && <SwipePage game={game} you={you} onLearn={openLearn} onHowItWorks={() => setShowIntro(true)} />}
             {/* The key makes Learn start fresh (and open the pattern) each time it opens on one. */}
             {tab === 'learn' && <LearnPage key={learnFocus ?? 'all'} history={game.history} focus={learnFocus} practice={practice} learn={learn} />}
-            {tab === 'profile' && <ProfilePage game={game} you={you} practice={practice.progress} learn={learn.progress} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
+            {tab === 'profile' && <ProfilePage game={game} you={you} practice={practice.progress} learn={learn.progress} account={account} onVisit={(username) => setVisiting({ username })} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
           </main>
           {/* The trade setup is a focused step with its own back button, so the phone tabs step
               aside. They wait for the screen before it to fade, so it doesn't jump. */}
@@ -123,14 +141,10 @@ export default function App() {
             leaveLink()
           }}
         />
-      ) : visiting !== null ? (
-        <ProfileView
-          profile={decodeProfile(visiting)}
-          onPlay={() => {
-            setVisiting(null)
-            leaveLink()
-          }}
-        />
+      ) : __ACCOUNTS__ && visiting && 'username' in visiting ? (
+        <PublicPage key={visiting.username} username={visiting.username} onPlay={endVisit} />
+      ) : visiting && 'code' in visiting ? (
+        <ProfileView profile={decodeProfile(visiting.code)} onPlay={endVisit} />
       ) : (
         tab === 'swipe' && showIntro && !game.pending && !game.review && <Walkthrough onDone={() => setShowIntro(false)} />
       )}

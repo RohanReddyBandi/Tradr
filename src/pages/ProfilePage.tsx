@@ -1,8 +1,11 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
+import type { AccountState } from '../accounts/account'
+import { AccountRow } from '../accounts/AccountRow'
 import { STARTING_BALANCE, type Game } from '../game/useGame'
 import type { ProfileState } from '../game/useProfile'
 import type { PracticeProgress } from '../game/usePractice'
 import { masteredKeys, type LearnProgress } from '../game/useLearn'
+import { BRAND } from '../brand'
 import { computeStats } from '../lib/stats'
 import { DRAWABLE, PRACTICE_CANDLES } from '../lib/practice'
 import { LIBRARY, findEntry } from '../lib/library'
@@ -23,6 +26,8 @@ interface Props {
   you: ProfileState
   practice: PracticeProgress
   learn: LearnProgress
+  account: AccountState | null // null when signed out
+  onVisit: (username: string) => void // open somebody's page
   onPlay: () => void // go to the Swipe tab
   onLearn: (patternName: string) => void // open a pattern in the Learn tab
 }
@@ -33,7 +38,7 @@ const percent = (share: number | null) => (share === null ? '—' : `${Math.roun
 const scoreColor = (share: number) => (share < 0.4 ? 'bg-down' : share < 0.7 ? 'bg-amber' : 'bg-up')
 
 // Your name and picture, how you're doing, and what you share.
-export function ProfilePage({ game, you, practice, learn, onPlay, onLearn }: Props) {
+export function ProfilePage({ game, you, practice, learn, account, onVisit, onPlay, onLearn }: Props) {
   const stats = computeStats(game.history, STARTING_BALANCE)
   const change = ((game.balance - STARTING_BALANCE) / STARTING_BALANCE) * 100
   const [sharing, setSharing] = useState(false)
@@ -56,6 +61,12 @@ export function ProfilePage({ game, you, practice, learn, onPlay, onLearn }: Pro
             <span className="hidden sm:inline">Share</span>
           </button>
         </header>
+
+        {__ACCOUNTS__ && (
+          <div className="mt-5 lg:max-w-md">
+            <AccountRow account={account} onVisit={onVisit} />
+          </div>
+        )}
 
         <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
           {/* Left: balance and equity curve. */}
@@ -228,10 +239,17 @@ export function ProfilePage({ game, you, practice, learn, onPlay, onLearn }: Pro
           </a>{' '}
           (public domain), 2000 to 2018.
         </p>
+        <nav aria-label="About Tradr" className="mt-2 -ml-2 flex">
+          {(['support', 'privacy', 'terms'] as const).map((page) => (
+            <a key={page} href={`${__IN_APP__ ? BRAND.site : ''}/${page}`} className="flex h-11 items-center px-2 text-[14px] text-muted transition-colors hover:text-white">
+              {{ support: 'Help', privacy: 'Privacy', terms: 'Terms' }[page]}
+            </a>
+          ))}
+        </nav>
       </div>
       {sharing && (
         <Suspense fallback={null}>
-          <ShareProfile stats={stats} balance={game.balance} mastered={masteredKeys(learn).length} profile={you.profile} onProfile={you.setProfile} onClose={() => setSharing(false)} />
+          <ShareProfile stats={stats} balance={game.balance} mastered={masteredKeys(learn).length} profile={you.profile} onProfile={you.setProfile} username={account?.shared ? account.username : null} onClose={() => setSharing(false)} />
         </Suspense>
       )}
     </div>

@@ -1,6 +1,34 @@
 import type { TradeRecord } from '../lib/stats'
 
-// Checks for data read back from localStorage. Anything there can be damaged
+// Reading and writing what's saved on this device (localStorage). It can be
+// missing or full (private windows, for example), so neither one ever fails:
+// the app just carries on without saving.
+
+export function readSaved(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+export function writeSaved(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Full or blocked.
+  }
+}
+
+export function forgetSaved(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Blocked, so it was never there.
+  }
+}
+
+// Checks for what comes back, from here or from your account. It can be damaged
 // (a full disk, an old version, someone editing it by hand), so each piece is
 // checked before the app trusts it: a bad record is dropped instead of
 // crashing the page that shows it.

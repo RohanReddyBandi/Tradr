@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { PublicProfile } from '../lib/profileLink'
 import { BRAND } from '../brand'
 import { Avatar } from '../components/Avatar'
@@ -8,9 +9,20 @@ import { COLORS } from '../theme'
 const START = 10_000
 const longDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
+const CUT_OFF = { title: 'That link didn’t work', body: 'Part of it may have been cut off. Ask for it again, or play some cards of your own.' }
+
+interface Props {
+  profile: PublicProfile | null
+  username?: string // people with an account
+  waiting?: boolean // it's still on its way
+  trouble?: { title: string; body: string } // why there's nothing to show
+  onPlay: () => void
+  children?: ReactNode // anything to go under the button
+}
+
 // Somebody else's profile, opened from a link they shared. It covers the app
 // until you choose to play.
-export function ProfileView({ profile: p, onPlay }: { profile: PublicProfile | null; onPlay: () => void }) {
+export function ProfileView({ profile: p, username, waiting = false, trouble = CUT_OFF, onPlay, children }: Props) {
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-base">
       <div className="mx-auto flex min-h-full max-w-md flex-col px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -22,7 +34,10 @@ export function ProfileView({ profile: p, onPlay }: { profile: PublicProfile | n
           <main className="mt-10">
             <div className="flex items-center gap-4">
               <Avatar id={p.avatar} size={76} />
-              <h1 className="min-w-0 text-[30px] leading-tight font-bold tracking-tight break-words">{p.name}</h1>
+              <div className="min-w-0">
+                <h1 className="text-[30px] leading-tight font-bold tracking-tight break-words">{p.name}</h1>
+                {username && <p className="mt-0.5 text-[16px] text-muted">@{username}</p>}
+              </div>
             </div>
 
             <p className="mt-8 text-[17px] leading-relaxed text-soft">
@@ -55,15 +70,22 @@ export function ProfileView({ profile: p, onPlay }: { profile: PublicProfile | n
             <p className="mt-4 text-[13px] leading-relaxed text-muted">As of {longDay(p.day)}. Everyone starts with $10,000 of paper money.</p>
           </main>
         ) : (
-          <main className="mt-10">
-            <h1 className="text-[28px] leading-tight font-bold tracking-tight">That link didn&rsquo;t work</h1>
-            <p className="mt-3 text-[16px] leading-relaxed text-soft">Part of it may have been cut off. Ask for it again, or play some cards of your own.</p>
+          <main className="mt-10" aria-busy={waiting}>
+            {waiting ? (
+              <p className="text-[16px] text-muted">Getting the page…</p>
+            ) : (
+              <>
+                <h1 className="text-[28px] leading-tight font-bold tracking-tight">{trouble.title}</h1>
+                <p className="mt-3 text-[16px] leading-relaxed text-soft">{trouble.body}</p>
+              </>
+            )}
           </main>
         )}
         <div className="mt-auto pt-10">
           <button type="button" onClick={onPlay} className="h-14 w-full rounded-2xl bg-up text-[17px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]">
             {p ? 'Think you can do better?' : 'Play'}
           </button>
+          {children}
         </div>
       </div>
     </div>

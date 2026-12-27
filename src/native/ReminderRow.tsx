@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Switch } from '../components/Switch'
 import type { Reminder } from '../lib/reminders'
 import { savedReminder, setReminder } from './reminders'
 
@@ -21,16 +22,7 @@ export default function ReminderRow() {
           <h2 id="reminder" className="text-[16px] font-medium">Daily reminder</h2>
           <p className="mt-0.5 text-[14px] leading-snug text-muted">Skipped on days you&rsquo;ve already played.</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={reminder.on}
-          aria-labelledby="reminder"
-          onClick={() => void change({ ...reminder, on: !reminder.on })}
-          className={`flex h-[31px] w-[51px] shrink-0 rounded-full p-[2px] transition-colors ${reminder.on ? 'justify-end bg-up' : 'justify-start bg-neutral-700'}`}
-        >
-          <span className="size-[27px] rounded-full bg-white" />
-        </button>
+        <Switch on={reminder.on} labelledBy="reminder" onChange={(on) => void change({ ...reminder, on })} />
       </div>
       {reminder.on && (
         <label className="mt-4 flex h-11 items-center justify-between border-t border-edge pt-4 text-[16px]">

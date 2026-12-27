@@ -12,10 +12,10 @@ const pages = import.meta.glob<string>('../*.html', { query: '?raw', import: 'de
 // A few files can't import the name and address, so check they still match.
 describe('the name and address', () => {
   it('are the same on every web page', () => {
-    for (const file of ['index', 'c', 'p']) {
+    for (const file of ['index', 'c', 'p', 'privacy', 'terms', 'support']) {
       const html = pages[`../${file}.html`]
       expect(html, file).toContain(`og:site_name" content="${BRAND.name}"`)
-      const addresses = [...html.matchAll(/https:\/\/[^/"]+/g)].map((m) => m[0])
+      const addresses = [...html.split('<body>')[0].matchAll(/https:\/\/[^/"]+/g)].map((m) => m[0])
       expect(new Set(addresses), file).toEqual(new Set([BRAND.site]))
       const title = html.match(/<title>(.*)<\/title>/)![1]
       expect(html, file).toContain(`og:title" content="${title}"`)
@@ -40,7 +40,8 @@ describe('the name and address', () => {
     expect(entitlements).toContain(`<string>applinks:${new URL(BRAND.site).host}</string>`)
     const { applinks } = JSON.parse(association)
     expect(applinks.details[0].appIDs).toEqual([expect.stringMatching(new RegExp(`^\\w{10}\\.${capacitor.appId}$`))])
-    // Every link with its own page on the site opens in the app too.
-    expect(applinks.details[0].components.map((c: Record<string, string>) => c['/'])).toEqual(vercel.rewrites.map((r) => r.source.replace(':code', '*')))
+    // Every link people share opens in the app too.
+    const shared = vercel.rewrites.filter((r) => r.source.includes(':'))
+    expect(applinks.details[0].components.map((c: Record<string, string>) => c['/'])).toEqual(shared.map((r) => r.source.replace(/:\w+/, '*')))
   })
 })

@@ -18,6 +18,11 @@ const securityHeaders = Object.fromEntries(
     .map((h) => [h.key, h.value.replace('; upgrade-insecure-requests', '')]),
 )
 
+// The Supabase project behind accounts, if there is one (`npm run accounts` sets it).
+// `--mode accounts` uses the pretend one from `npm run accounts-local` instead.
+const project = JSON.parse(readFileSync(new URL('./src/accounts/project.json', import.meta.url), 'utf8')) as { url: string; key: string }
+const LOCAL_PROJECT = { url: 'http://localhost:5190', key: 'sb_publishable_local' }
+
 // "/c/:code" opens c.html, and so on.
 const rewrites = vercel.rewrites.map(({ source, destination }) => ({ match: new RegExp(`^${source.replace(/:\w+/g, '[^/?]+')}/?(\\?.*)?$`), destination }))
 const followRewrites: Connect.NextHandleFunction = (request, _response, next) => {
@@ -46,14 +51,32 @@ const phoneApp: Plugin = {
   },
 }
 
+// The privacy, terms and help pages only describe what's switched on. Anything
+// between <!-- accounts --> and <!-- /accounts --> is left out while there are
+// no accounts, <!-- no accounts --> is the other way round, and the same for ads.
+const describeOnly = (on: Record<string, boolean>): Plugin => ({
+  name: 'describe-only',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) =>
+      Object.entries(on).reduce(
+        (text, [what, yes]) =>
+          [what, `no ${what}`].reduce((t, tag, k) => t.replace(new RegExp(`<!-- ${tag} -->(.*?)<!-- /${tag} -->`, 'gs'), yes === (k === 0) ? '$1' : ''), text),
+        html,
+      ),
+  },
+})
+const PAGES = ['index.html', 'c.html', 'p.html', 'privacy.html', 'terms.html', 'support.html']
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const app = mode === 'app'
+  const accounts = mode === 'accounts' ? LOCAL_PROJECT : project.url ? project : null
   return {
-    plugins: [react(), tailwindcss(), app ? phoneApp : sharedLinks],
-    define: { __IN_APP__: JSON.stringify(app) },
+    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: false }), app ? phoneApp : sharedLinks],
+    define: { __IN_APP__: JSON.stringify(app), __ACCOUNTS__: JSON.stringify(accounts) },
     preview: { headers: securityHeaders },
     publicDir: app ? false : 'public',
-    build: app ? { outDir: 'dist-app', target: 'safari17' } : { rolldownOptions: { input: ['index.html', 'c.html', 'p.html'] } },
+    build: app ? { outDir: 'dist-app', target: 'safari17' } : { rolldownOptions: { input: PAGES } },
   }
 })

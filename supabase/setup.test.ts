@@ -1,0 +1,178 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { openDatabase, setup } from '../scripts/lib/accounts-db.mjs'
+
+// Checks the rules in setup.sql against a real Postgres database: what each
+// person can reach, and everything they can't.
+
+const CARD = '1~3~148~72~4~31~12480~18~0a3f~20261227~Rohan'
+const save = (n: number) => JSON.stringify({ n })
+
+let base: Awaited<ReturnType<typeof openDatabase>>
+let ana: string
+let ben: string
+
+beforeAll(async () => {
+  base = await openDatabase()
+  ana = await base.addUser('ana@example.com')
+  ben = await base.addUser('ben@example.com')
+}, 60_000)
+
+const load = async (who: string, seen = 0) => (await base.as(who, 'select * from load_save($1)', [seen]))[0]
+const store = async (who: string, n: number, seen: number, card = CARD) => (await base.as(who, 'select store_save($1, $2, $3) as rev', [save(n), seen, card]))[0].rev
+const claim = async (who: string, name: string) => (await base.as(who, 'select claim_username($1, $2) as answer', [name, CARD]))[0].answer
+const look = async (name: string, who: string | null = null) => (await base.as(who, 'select public_profile($1) as card', [name]))[0].card
+
+describe('saved progress', () => {
+  it('starts empty, then comes back as it was saved', async () => {
+    expect(await load(ana)).toEqual({ rev: null, data: null, username: null, shared: null })
+    expect(await store(ana, 1, 0)).toBe(1)
+    expect(await load(ana)).toMatchObject({ rev: 1, data: { n: 1 } })
+  })
+
+  it("isn't sent again to a device that already has it", async () => {
+    expect(await load(ana, 1)).toMatchObject({ rev: 1, data: null })
+  })
+
+  it('refuses a save from a device that has fallen behind', async () => {
+    expect(await store(ana, 2, 1)).toBe(2)
+    expect(await store(ana, 99, 1)).toBeNull() // thinks it's still at 1
+    expect(await store(ana, 99, 0)).toBeNull() // thinks there isn't one
+    expect(await load(ana)).toMatchObject({ rev: 2, data: { n: 2 } })
+  })
+
+  it("can't be read or changed by anyone else", async () => {
+    expect(await load(ben)).toMatchObject({ rev: null, data: null })
+    expect(await base.as(ben, 'select * from saves')).toEqual([])
+    expect(await base.as(ben, "update saves set data = '{}' returning rev")).toEqual([])
+    await expect(base.as(ben, "insert into saves (user_id, data) values ($1, '{}')", [ana])).rejects.toThrow(/row-level security/)
+    await expect(base.as(ben, 'delete from saves')).rejects.toThrow(/permission denied/)
+    expect(await load(ana)).toMatchObject({ rev: 2, data: { n: 2 } })
+  })
+
+  it('has a size limit', async () => {
+    await expect(base.as(ana, 'select store_save($1, 2, $2)', [JSON.stringify({ x: 'a'.repeat(1_600_000) }), CARD])).rejects.toThrow(/saves_size/)
+  })
+})
+
+describe('pages', () => {
+  it('belong to whoever takes the name first', async () => {
+    expect(await claim(ana, 'Ana_1')).toBe('ok')
+    expect(await claim(ben, 'ana_1')).toBe('taken')
+    expect(await claim(ben, 'ANA_1')).toBe('taken')
+    expect(await load(ana, 2)).toMatchObject({ username: 'ana_1', shared: true })
+  })
+
+  it.each(['ab', 'a'.repeat(21), 'has space', 'ana-1', 'ána', '123', '___', '', 'admin', 'tradr', 'the_official_one', 'tradr_help', 'support'])('can’t be called "%s"', async (name) => {
+    expect(await claim(ben, name)).toBe('not allowed')
+  })
+
+  it('can be opened by anyone with the name, and follow what was last saved', async () => {
+    expect(await look('ana_1')).toBe(CARD)
+    expect(await look('ANA_1', ben)).toBe(CARD)
+    expect(await look('nobody')).toBeNull()
+    const better = CARD.replace('12480', '13000')
+    expect(await store(ana, 3, 2, better)).toBe(3)
+    expect(await look('ana_1')).toBe(better)
+  })
+
+  it("can't be listed or edited by anyone else", async () => {
+    await expect(base.as(null, 'select * from profiles')).rejects.toThrow(/permission denied/)
+    expect(await base.as(ben, 'select username from profiles')).toEqual([])
+    expect(await base.as(ben, "update profiles set username = 'mine_now' returning username")).toEqual([])
+    expect(await base.as(ben, 'select * from profiles where username like $1', ['%'])).toEqual([])
+  })
+
+  it('only hold a profile code', async () => {
+    for (const card of ['<script>', 'hello', `1~${'a'.repeat(500)}`, '1~a b', '1~a"b']) {
+      await expect(base.as(ana, 'update profiles set card = $1', [card])).rejects.toThrow(/profiles_card/)
+    }
+  })
+
+  it('can be turned off and on by their owner', async () => {
+    await base.as(ben, 'select share_page(false)') // Ben has no page, so this does nothing
+    expect(await look('ana_1')).not.toBeNull()
+    await base.as(ana, 'select share_page(false)')
+    expect(await look('ana_1')).toBeNull()
+    await base.as(ana, 'select share_page(true)')
+    expect(await look('ana_1')).not.toBeNull()
+  })
+
+  it('stay down once Tradr hides them', async () => {
+    await base.db.query("update profiles set hidden = true where username = 'ana_1'")
+    expect(await look('ana_1')).toBeNull()
+    await expect(base.as(ana, 'update profiles set hidden = false')).rejects.toThrow(/permission denied/)
+    await base.as(ana, 'select share_page(true)')
+    expect(await claim(ana, 'ana_2')).toBe('ok')
+    expect(await look('ana_2')).toBeNull()
+    await base.db.query('update profiles set hidden = false')
+    expect(await claim(ana, 'ana_1')).toBe('ok')
+  })
+})
+
+describe('reports', () => {
+  const reports = async () => (await base.db.query('select username, reason, times from reports order by reason')).rows
+
+  it('can come from anyone, and add up on one line', async () => {
+    await base.as(null, "select report_profile('ana_1', 'name')")
+    await base.as(ben, "select report_profile('ANA_1', 'name')")
+    await base.as(null, "select report_profile('ana_1', 'pretending')")
+    await base.as(null, "select report_profile('nobody', 'name')")
+    expect(await reports()).toEqual([
+      { username: 'ana_1', reason: 'name', times: 2 },
+      { username: 'ana_1', reason: 'pretending', times: 1 },
+    ])
+  })
+
+  it("can't carry a message, and can't be read", async () => {
+    await expect(base.as(null, "select report_profile('ana_1', 'some long rant')")).rejects.toThrow(/reports_reason/)
+    await expect(base.as(ana, 'select * from reports')).rejects.toThrow(/permission denied/)
+    await expect(base.as(null, 'select * from reports')).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe('without signing in', () => {
+  it.each(['load_save(0)', "store_save('{}', 0, '1~a')", "claim_username('zoe', '1~a')", 'share_page(true)', 'delete_account()'])('%s is refused', async (call) => {
+    await expect(base.as(null, `select ${call}`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('the tables are closed', async () => {
+    for (const table of ['saves', 'profiles', 'reports', 'auth.users']) await expect(base.as(null, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe('deleting an account', () => {
+  const log = async () => (await base.db.query<{ who: string }>("select payload ->> 'actor_username' as who from auth.audit_log_entries order by 1")).rows.map((r) => r.who)
+  const signedIn = (id: string, email: string) => base.db.query('insert into auth.audit_log_entries (payload) values ($1)', [JSON.stringify({ actor_id: id, actor_username: email, action: 'login' })])
+
+  it('takes everything of theirs with it, and nobody else’s', async () => {
+    await store(ben, 5, 0)
+    await claim(ben, 'ben')
+    await signedIn(ana, 'ana@example.com')
+    await signedIn(ben, 'ben@example.com')
+    await base.as(ana, 'select delete_account()')
+    expect((await base.db.query('select email from auth.users')).rows).toEqual([{ email: 'ben@example.com' }])
+    expect((await base.db.query('select count(*)::int as n from saves')).rows).toEqual([{ n: 1 }])
+    expect((await base.db.query('select * from reports')).rows).toEqual([])
+    expect(await log()).toEqual(['ben@example.com'])
+    expect(await look('ana_1')).toBeNull()
+    expect(await look('ben')).toBe(CARD)
+  })
+
+  it('leaves the old sign-in useless', async () => {
+    await expect(store(ana, 9, 0)).rejects.toThrow(/foreign key/)
+  })
+
+  it('still works if the sign-in log is out of reach', async () => {
+    const cal = await base.addUser('cal@example.com')
+    await base.db.exec('alter table auth.audit_log_entries rename to moved')
+    await base.as(cal, 'select delete_account()')
+    await base.db.exec('alter table auth.moved rename to audit_log_entries')
+    expect((await base.db.query('select email from auth.users')).rows).toEqual([{ email: 'ben@example.com' }])
+  })
+})
+
+it('can be run again without losing anything', async () => {
+  await base.db.exec(setup)
+  expect(await look('ben')).toBe(CARD)
+  await expect(base.as(null, 'select * from saves')).rejects.toThrow(/permission denied/)
+})

@@ -198,7 +198,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
         <aside className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {!done ? (
             <p className="rounded-2xl border border-dashed border-neutral-800 px-4 py-5 text-[15px] leading-relaxed text-muted">
-              The breakdown appears when the replay ends. Tap the chart or press Enter to skip ahead.
+              The breakdown appears when the replay ends. Tap the chart<span className="pointer-coarse:hidden"> or press Enter</span> to skip ahead.
             </p>
           ) : (
             <motion.div

@@ -10,7 +10,10 @@ read the signal candle, and make the call. It also teaches where a stop loss and
 profit go, with a drill to practice placing them (see "Learn" below).
 
 Any finished trade can be sent to a friend as a challenge on the same chart, or shared as
-a video or picture (see "Sharing").
+a video or picture (see "Sharing"). Signing in is optional: it keeps your progress the same
+on every device and gives you a page of your own (see "Accounts").
+
+`LAUNCH.md` lists what's left to do to put it in front of people.
 
 ## Run it
 
@@ -27,7 +30,7 @@ Then open the URL Vite prints (usually http://localhost:5173). Run the tests wit
 
 ## Deploying
 
-Tradr is a static site (no server), deployed on [Vercel](https://vercel.com):
+Tradr is a static site, deployed on [Vercel](https://vercel.com):
 
 1. Sign in to Vercel with GitHub, choose **Add New → Project**, and import this repo.
    Vercel detects Vite; the defaults (`npm run build`, output `dist`) are right.
@@ -71,10 +74,15 @@ so the site never downloads it, and the app never counts visits.
   referrer policy, its files only usable by the site itself, and no camera,
   microphone, location or payment access. `npm run preview` sends the same ones (minus
   the HTTPS-only parts), so a build can be checked locally.
-- There's no server and no accounts: everything you do is saved in your own browser.
-  Saved data is checked field by field when it's read back, so a damaged record is
-  dropped instead of breaking a page, and if anything does crash, a fallback screen
-  offers a reload (or clearing the saved data).
+- Everything you do is saved on your own device. Saved data is checked field by field when
+  it's read back, so a damaged record is dropped instead of breaking a page, and if anything
+  does crash, a fallback screen offers a reload (or clearing the saved data).
+- With accounts on, the database decides who can reach what: you can read and write your own
+  progress and your own page, and nobody else's. There's no way to list people, and email
+  addresses never leave the sign-in system. `supabase/setup.test.ts` checks every one of
+  those rules against a real Postgres database.
+- The site only holds the project's public key. `npm run accounts` refuses a secret one, and
+  a test fails if one ever gets in.
 - Shared links can be edited by anyone, so every part of one is checked against what the
   app itself could have written, and names go through a filter before they're shown.
   Visits are counted without the part of the address that holds somebody's name.
@@ -132,11 +140,36 @@ The share button on a finished trade opens a preview of it, your name and pictur
 
 **Profile** has your name, picture, balance and stats, and shares the same three ways.
 
-There's still no server: the link itself holds the chart and the result
+These need no server: the link itself holds the chart and the result
 (`/c/g1-m-flag-u-60-21-1z141z3~b21~3~Rohan`), or a snapshot of the profile (`/p/…`).
 Charts are generated from that code, so `GENERATOR_VERSION` in `lib/generator.ts` has to
 go up whenever a change would redraw them; `lib/challenge.test.ts` fails if it's
 forgotten, and older links then say the chart has changed instead of showing a wrong one.
+
+## Accounts
+
+Signing in is one emailed code, with no password. It's never needed to play. An account:
+
+- keeps a copy of your progress and puts it on every device you sign in on. Playing on two at
+  once, or offline, is fine: the two are added together, and every card counts once
+- gives you a page at `/u/yourname` that updates as you play, and that you can turn off
+- can be deleted from the same place, with everything in it
+
+Accounts run on a free [Supabase](https://supabase.com) project. Until there is one,
+`src/accounts/project.json` is empty and none of this is in the site or the app.
+
+```bash
+npm run accounts               # connect a project, after checking it's set up safely
+npm run accounts -- off        # turn accounts off again
+npm run accounts-local         # try accounts out on this computer, with no project at all...
+npx vite --mode accounts       # ...in another tab. Sign-in codes are printed in the first one.
+```
+
+`LAUNCH.md` has the steps for making the project.
+
+**Reports.** Anyone can report a page. They show up in Supabase under **Table Editor →
+reports**. To take a page down, find it in **profiles** and set `hidden` to true. To close an
+account, delete the person under **Authentication → Users**.
 
 ## Videos for TikTok and Reels
 
@@ -270,7 +303,8 @@ marker or another label.
 Your balance, history, name and picture are saved in this browser (localStorage), so they
 survive a reload. **Start over** at the bottom of Profile goes back to $10,000. Learn
 progress (mastery, scenarios, the exits drill, and what you've built and drawn) is saved
-separately and isn't cleared by it.
+separately and isn't cleared by it. Signed in, your account keeps a copy of all of it
+(see "Accounts").
 
 ## Build status
 
@@ -287,6 +321,7 @@ separately and isn't cleared by it.
 11. ✅ Stop loss and take profit lesson and drill; the trade setup starts both levels far out so you place them yourself
 12. ✅ Sharing: challenge links, trade videos and pictures, a profile to share, and a video maker for social posts
 13. ✅ iPhone app
+14. ✅ Accounts (built; they switch on once a Supabase project is connected), and the privacy, terms and help pages
 
 ## How a card works
 
@@ -368,6 +403,11 @@ separately and isn't cleared by it.
 | `src/components/ShareSheet.tsx`, `src/lib/share.ts` | The share sheet, and handing things to the phone's share menu |
 | `src/reel/` | Everything that draws the videos and pictures, their sound, and MP4 export |
 | `src/studio/`, `scripts/make-videos.mjs`, `scripts/make-art.mjs` | The video maker for official posts, and the icons |
+| `src/accounts/` | Signing in, keeping devices in step, usernames, and `/u/` pages. `server.ts` is the only file that talks to Supabase |
+| `src/accounts/saveFile.ts` | What an account keeps, and how two copies of it are put together |
+| `supabase/` | The database's tables and rules, their tests, and the sign-in email |
+| `scripts/accounts.mjs`, `scripts/accounts-local.mjs` | Connects a Supabase project, and stands in for one |
+| `privacy.html`, `terms.html`, `support.html` | The pages that are only text. They describe accounts only while accounts are on |
 | `src/native/`, `src/device.ts`, `src/lib/reminders.ts` | What only the iPhone app does: share menu, haptics, reminders, links, saves |
 | `capacitor.config.ts`, `ios/` | The iPhone app's settings and its Xcode project |
 | `src/pages/LearnPage.tsx`, `src/pages/learn/` | Learn tab: the pattern library, pattern pages, and scenarios |
@@ -387,4 +427,4 @@ separately and isn't cleared by it.
 
 Vite, React, TypeScript, Tailwind CSS, [Lightweight Charts™](https://www.tradingview.com/lightweight-charts/)
 by TradingView, [Motion](https://motion.dev) (formerly Framer Motion) for the swipe
-animations, and Vitest for tests.
+animations, Supabase for accounts, and Vitest for tests.
