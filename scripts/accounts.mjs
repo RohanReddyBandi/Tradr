@@ -63,7 +63,7 @@ const page = await get('/rest/v1/rpc/public_profile', { method: 'POST', body: JS
 if (page.status !== 200 || page.body !== null) stop('The database isn’t set up yet. In Supabase: SQL Editor, paste all of supabase/setup.sql, press Run. Then run this again.')
 console.log('  The database is set up')
 
-for (const table of ['saves', 'profiles', 'reports']) {
+for (const table of ['saves', 'profiles', 'reports', 'blocked_usernames']) {
   const { status } = await get(`/rest/v1/${table}?select=*&limit=1`)
   if (status === 200) stop(`Anyone can read the ${table} table, so nothing was changed. Run all of supabase/setup.sql again: it closes the tables.`)
 }

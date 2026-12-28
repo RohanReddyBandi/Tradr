@@ -35,10 +35,10 @@ class Phone {
   // The app starting on this device.
   open(): AccountStore {
     vi.stubGlobal('localStorage', this.storage)
-    const ask = async (sql: string, values: unknown[] = []) => {
+    const ask = async (me: string, sql: string, values: unknown[] = []) => {
       this.calls++
       if (!this.online) throw new AccountProblem('unreachable')
-      if (!this.user) throw new AccountProblem('expired')
+      if (!this.user || this.user !== me) throw new AccountProblem('expired')
       return (await base.as(this.user, sql, values).catch((e: Error) => Promise.reject(new AccountProblem(/foreign key/.test(e.message) ? 'expired' : 'failed'))))[0] as Record<string, never>
     }
     const server: Server = {
@@ -50,16 +50,16 @@ class Phone {
         return { id: this.user, email }
       },
       signOut: async () => void (this.user = null),
-      load: async (seen) => (await ask('select * from load_save($1)', [seen])) as never,
-      store: async (save, seen, card) => {
+      load: async (me, seen) => (await ask(me, 'select * from load_save($1)', [seen])) as never,
+      store: async (me, save, seen, card) => {
         const first = this.beforeStore
         this.beforeStore = null
         await first?.()
-        return (await ask('select store_save($1, $2, $3) as rev', [JSON.stringify(save), seen, card])).rev
+        return (await ask(me, 'select store_save($1, $2, $3) as rev', [JSON.stringify(save), seen, card])).rev
       },
-      claimUsername: async (name, card) => (await ask('select claim_username($1, $2) as answer', [name, card])).answer,
-      sharePage: async (on) => void (await ask('select share_page($1)', [on])),
-      deleteAccount: async () => void (await ask('select delete_account()')),
+      claimUsername: async (me, name, card) => (await ask(me, 'select claim_username($1, $2) as answer', [name, card])).answer,
+      sharePage: async (me, on) => void (await ask(me, 'select share_page($1)', [on])),
+      deleteAccount: async (me) => void (await ask(me, 'select delete_account()')),
     }
     this.account = createAccount(async () => server, page)
     this.account.start({ read: () => this.save, write: (save) => void (this.save = save) })
@@ -301,5 +301,56 @@ describe('leaving', () => {
     // The other device finds out, and can't bring it back.
     await laptop.play(1).sync()
     expect(laptop.status).toBe('expired')
+  })
+})
+
+describe('two tabs in one browser', () => {
+  const KEY = 'tradr:account:v1'
+  const tellOtherTabs = (key: string | null) => window.dispatchEvent(Object.assign(new Event('storage'), { key }))
+
+  it("never puts one person's progress in another's account, or deletes the wrong one", async () => {
+    const ben = new Phone().play(500)
+    await ben.signIn(`ben-${email}`)
+
+    const tab = new Phone().play(12)
+    await tab.signIn(email)
+    tab.user = ben.user // Ben signs in from another tab, and this one hasn't noticed
+    await tab.play(1).sync()
+    expect(tab.status).toBe('expired')
+    expect(await problem(tab.do((a) => a.deleteAccount()))).toBe('expired')
+    expect(await problem(tab.do((a) => a.claimUsername(`x${n}y`)))).toBe('expired')
+    expect(await problem(tab.do((a) => a.sharePage(false)))).toBe('expired')
+
+    await ben.sync()
+    expect(ben.game.history).toHaveLength(1)
+    expect(ben.game.balance).toBe(10_500)
+  })
+
+  it('starts again when somebody signs in or out in the other one', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
+    const tab = new Phone()
+    await tab.signIn(email)
+    const mine = tab.storage.getItem(KEY)!
+    vi.useFakeTimers()
+    try {
+      // The other tab saving as usual is nothing to worry about.
+      tab.storage.setItem(KEY, JSON.stringify({ ...JSON.parse(mine), rev: 9 }))
+      tellOtherTabs(KEY)
+      tellOtherTabs('tradr:v1')
+      vi.advanceTimersByTime(1000)
+      expect(reload).not.toHaveBeenCalled()
+
+      tab.storage.removeItem(KEY) // signed out over there
+      tellOtherTabs(KEY)
+      const { calls } = tab
+      tab.play(5)
+      tab.account.changed()
+      vi.advanceTimersByTime(5000)
+      expect(reload).toHaveBeenCalledOnce()
+      expect(tab.calls).toBe(calls) // and it leaves the account alone until then
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -104,13 +104,43 @@ describe('pages', () => {
     await base.as(ana, 'select share_page(true)')
     expect(await claim(ana, 'ana_2')).toBe('ok')
     expect(await look('ana_2')).toBeNull()
+  })
+
+  it('leave a name nobody can use again', async () => {
+    const eve = await base.addUser('eve@example.com')
+    expect(await claim(eve, 'ana_1')).toBe('not allowed')
+    expect(await claim(eve, 'eve')).toBe('ok')
+    expect(await claim(eve, 'ANA_1')).toBe('not allowed')
+    expect(await look('eve')).toBe(CARD)
+
+    // Not even by starting again with a new account.
+    await base.db.query("update profiles set hidden = true where username = 'eve'")
+    await base.as(eve, 'select delete_account()')
+    const again = await base.addUser('eve@example.com')
+    expect(await claim(again, 'eve')).toBe('not allowed')
+    await base.as(again, 'select delete_account()')
+  })
+
+  it('can be put back up, name and all', async () => {
+    const fay = await base.addUser('fay@example.com')
+    await claim(fay, 'fay')
+    await base.db.query("update profiles set hidden = true where username = 'fay'")
+    expect(await look('fay')).toBeNull()
+    await base.db.query("update profiles set hidden = false where username = 'fay'")
+    expect(await look('fay')).toBe(CARD)
+    expect(await claim(fay, 'fay_2')).toBe('ok')
+    expect(await claim(fay, 'fay')).toBe('ok')
+    await base.as(fay, 'select delete_account()')
+
+    // Ana's too, for the tests below.
     await base.db.query('update profiles set hidden = false')
+    await base.db.query("delete from blocked_usernames where username = 'ana_1'")
     expect(await claim(ana, 'ana_1')).toBe('ok')
   })
 })
 
 describe('reports', () => {
-  const reports = async () => (await base.db.query('select username, reason, times from reports order by reason')).rows
+  const reports = async () => (await base.db.query('select username, name, reason, times from reports order by reason, name')).rows
 
   it('can come from anyone, and add up on one line', async () => {
     await base.as(null, "select report_profile('ana_1', 'name')")
@@ -118,15 +148,36 @@ describe('reports', () => {
     await base.as(null, "select report_profile('ana_1', 'pretending')")
     await base.as(null, "select report_profile('nobody', 'name')")
     expect(await reports()).toEqual([
-      { username: 'ana_1', reason: 'name', times: 2 },
-      { username: 'ana_1', reason: 'pretending', times: 1 },
+      { username: 'ana_1', name: 'Rohan', reason: 'name', times: 2 },
+      { username: 'ana_1', name: 'Rohan', reason: 'pretending', times: 1 },
+    ])
+  })
+
+  it('keep the name that was there, whatever it changes to', async () => {
+    const rename = (name: string) => base.as(ana, 'update profiles set card = $1', [CARD.replace('Rohan', name)])
+    await rename('Something~Awful')
+    await base.as(null, "select report_profile('ana_1', 'name')")
+    await rename('Rohan')
+    await base.as(null, "select report_profile('ana_1', 'name')")
+    expect((await reports()).slice(0, 2)).toEqual([
+      { username: 'ana_1', name: 'Rohan', reason: 'name', times: 3 },
+      { username: 'ana_1', name: 'Something~Awful', reason: 'name', times: 1 },
     ])
   })
 
   it("can't carry a message, and can't be read", async () => {
     await expect(base.as(null, "select report_profile('ana_1', 'some long rant')")).rejects.toThrow(/reports_reason/)
     await expect(base.as(ana, 'select * from reports')).rejects.toThrow(/permission denied/)
+    await expect(base.as(ana, 'select * from blocked_usernames')).rejects.toThrow(/permission denied/)
     await expect(base.as(null, 'select * from reports')).rejects.toThrow(/permission denied/)
+  })
+
+  it("can't flood the table", async () => {
+    for (let k = 0; k < 40; k++) {
+      await base.as(ana, 'update profiles set card = $1', [CARD.replace('Rohan', `Name${k}`)])
+      await base.as(null, "select report_profile('ana_1', 'other')")
+    }
+    expect((await reports()).length).toBe(30)
   })
 })
 
@@ -136,7 +187,7 @@ describe('without signing in', () => {
   })
 
   it('the tables are closed', async () => {
-    for (const table of ['saves', 'profiles', 'reports', 'auth.users']) await expect(base.as(null, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+    for (const table of ['saves', 'profiles', 'reports', 'blocked_usernames', 'auth.users']) await expect(base.as(null, `select * from ${table}`)).rejects.toThrow(/permission denied/)
   })
 })
 

@@ -50,8 +50,9 @@ export async function signOut() {
 
 // The functions in supabase/setup.sql ---------------------------------------
 
-async function ask<T>(name: string, values: Record<string, unknown> = {}): Promise<T> {
-  const { data, error, status } = await supabase.rpc(name, values)
+async function ask<T>(name: string, values: Record<string, unknown> = {}, token?: string): Promise<T> {
+  const asking = supabase.rpc(name, values)
+  const { data, error, status } = await (token ? asking.setHeader('Authorization', `Bearer ${token}`) : asking)
   if (!error) return data as T
   if (status === 0 || status >= 500) throw new AccountProblem('unreachable')
   // Not allowed in any more, or the account has been deleted from another device.
@@ -59,10 +60,13 @@ async function ask<T>(name: string, values: Record<string, unknown> = {}): Promi
   throw new AccountProblem('failed')
 }
 
-async function askAsYou<T>(name: string, values?: Record<string, unknown>): Promise<T> {
+// `me` is who the caller thinks is signed in. If somebody else has signed in from
+// another tab since, it stops here, so nothing of yours ends up in their account.
+async function askAs<T>(me: string, name: string, values?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.auth.getSession()
   if (!data.session) throw new AccountProblem(error && isAuthRetryableFetchError(error) ? 'unreachable' : 'expired')
-  return ask<T>(name, values)
+  if (data.session.user.id !== me) throw new AccountProblem('expired')
+  return ask<T>(name, values, data.session.access_token)
 }
 
 export interface Loaded {
@@ -72,11 +76,11 @@ export interface Loaded {
   shared: boolean | null
 }
 
-export const load = async (seen: number) => (await askAsYou<Loaded[]>('load_save', { seen }))[0]
-export const store = (progress: SaveFile, seen: number, page: string) => askAsYou<number | null>('store_save', { progress, seen, page })
-export const claimUsername = (wanted: string, page: string) => askAsYou<'ok' | 'taken' | 'not allowed'>('claim_username', { wanted, page })
-export const sharePage = (visible: boolean) => askAsYou<void>('share_page', { visible })
-export const deleteAccount = () => askAsYou<void>('delete_account')
+export const load = async (me: string, seen: number) => (await askAs<Loaded[]>(me, 'load_save', { seen }))[0]
+export const store = (me: string, progress: SaveFile, seen: number, page: string) => askAs<number | null>(me, 'store_save', { progress, seen, page })
+export const claimUsername = (me: string, wanted: string, page: string) => askAs<'ok' | 'taken' | 'not allowed'>(me, 'claim_username', { wanted, page })
+export const sharePage = (me: string, visible: boolean) => askAs<void>(me, 'share_page', { visible })
+export const deleteAccount = (me: string) => askAs<void>(me, 'delete_account')
 
 export const publicProfile = (who: string) => ask<string | null>('public_profile', { who })
 export type ReportReason = 'name' | 'pretending' | 'other'

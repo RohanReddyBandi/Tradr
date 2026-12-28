@@ -47,11 +47,11 @@ export default function App() {
   // (unless a friend's chart is waiting; that comes with its own few words).
   const [showIntro, setShowIntro] = useState(() => game.history.length === 0 && !walkthroughSeen() && !invite)
 
-  // In the phone app, those links arrive while it's running too.
+  // In the phone app, those links arrive while it's running too. A new one takes
+  // the place of whatever the last one opened.
   const followLink = useRef((path: string) => {
-    const visit = visitIn(path)
-    if (visit) setVisiting(visit)
-    else openInvite(path)
+    setVisiting(visitIn(path))
+    openInvite(path)
   })
   useEffect(() => {
     if (!__IN_APP__) return

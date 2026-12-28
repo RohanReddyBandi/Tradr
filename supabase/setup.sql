@@ -27,7 +27,7 @@ create table if not exists public.profiles (
   username text not null unique,
   card text not null, -- what's on the page, in the same code a /p/ link carries
   shared boolean not null default true, -- theirs to turn off
-  hidden boolean not null default false, -- yours: set it to true to take a page down
+  hidden boolean not null default false, -- yours: set it to true to take a page down for good
   updated_at timestamptz not null default now(),
   constraint profiles_username check (username ~ '^[a-z0-9_]{3,20}$' and username ~ '[a-z]'),
   -- Nobody gets to look like they speak for Tradr.
@@ -38,17 +38,50 @@ create table if not exists public.profiles (
   constraint profiles_card check (length(card) <= 400 and card ~ '^[0-9]{1,2}~[-A-Za-z0-9~._!*''()%]+$')
 );
 
--- Reports, for you to look at: Table Editor > reports. One line for each page,
--- reason and day, so nobody can flood it, and nothing about who sent it.
+-- The names of pages you've taken down. Nobody can take one again, even after
+-- its account is deleted.
+
+create table if not exists public.blocked_usernames (
+  username text primary key,
+  since date not null default current_date
+);
+
+create or replace function public.guard_usernames()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and new.hidden <> old.hidden then
+    if new.hidden then
+      insert into public.blocked_usernames (username) values (old.username) on conflict do nothing;
+    else -- you changed your mind
+      delete from public.blocked_usernames where username = old.username;
+    end if;
+  end if;
+  if (tg_op = 'INSERT' or new.username <> old.username)
+    and exists (select from public.blocked_usernames b where b.username = new.username) then
+    raise check_violation using message = 'That name was taken down';
+  end if;
+  return new;
+end
+$$;
+
+create or replace trigger guard_usernames before insert or update of username, hidden on public.profiles
+  for each row execute function public.guard_usernames();
+
+-- Reports, for you to look at: Table Editor > reports. Each line has the names
+-- as they were, so changing them afterwards doesn't hide anything. The same
+-- report again only adds to `times`, and a page gets 30 lines a day at most, so
+-- nobody can flood it. There's nothing about who sent it.
 
 create table if not exists public.reports (
   profile uuid not null references public.profiles on delete cascade,
   reason text not null,
   day date not null default current_date,
+  username text not null,
+  name text not null, -- as it's written in a link, so %20 is a space
   times integer not null default 1,
-  username text not null, -- as they were when it was reported
-  card text not null,
-  primary key (profile, reason, day),
+  primary key (profile, reason, day, username, name),
   constraint reports_reason check (reason in ('name', 'pretending', 'other'))
 );
 
@@ -57,8 +90,9 @@ create table if not exists public.reports (
 alter table public.saves enable row level security;
 alter table public.profiles enable row level security;
 alter table public.reports enable row level security;
+alter table public.blocked_usernames enable row level security;
 
-revoke all on public.saves, public.profiles, public.reports from public, anon, authenticated;
+revoke all on public.saves, public.profiles, public.reports, public.blocked_usernames from public, anon, authenticated;
 grant select, insert, update on public.saves to authenticated;
 grant select, insert (id, username, card), update (username, card, shared, updated_at) on public.profiles to authenticated;
 
@@ -162,9 +196,12 @@ create or replace function public.report_profile(who text, why text)
 returns void
 language sql security definer set search_path = ''
 as $$
-  insert into public.reports as r (profile, reason, username, card)
-  select id, why, username, card from public.profiles where username = lower(who) and shared and not hidden
-  on conflict (profile, reason, day) do update set times = least(r.times + 1, 9999)
+  insert into public.reports as r (profile, reason, username, name)
+  select p.id, why, p.username, regexp_replace(p.card, '^([^~]*~){10}', '') -- the name is what's left after ten numbers
+  from public.profiles p
+  where p.username = lower(who) and p.shared and not p.hidden
+    and (select count(*) from public.reports today where today.profile = p.id and today.day = current_date) < 30
+  on conflict (profile, reason, day, username, name) do update set times = least(r.times + 1, 9999)
 $$;
 
 -- Supabase's Security Advisor points out that delete_account, public_profile and
@@ -172,7 +209,8 @@ $$;
 -- fixed thing, and delete_account can only ever delete the person calling it.
 revoke execute on function
   public.load_save(integer), public.store_save(jsonb, integer, text), public.claim_username(text, text),
-  public.share_page(boolean), public.delete_account(), public.public_profile(text), public.report_profile(text, text)
+  public.share_page(boolean), public.delete_account(), public.public_profile(text), public.report_profile(text, text),
+  public.guard_usernames()
 from public, anon, authenticated;
 grant execute on function
   public.load_save(integer), public.store_save(jsonb, integer, text), public.claim_username(text, text),

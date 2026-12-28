@@ -15,15 +15,17 @@ export interface AccountState {
   status: Status
 }
 
-// What this needs from server.ts (the tests have one of their own).
-export interface Server extends Copies {
+// What this needs from server.ts (the tests have one of their own). `me` is who
+// this device thinks is signed in: it does nothing if that's no longer true.
+export interface Server {
   sendCode(email: string): Promise<void>
   enterCode(email: string, code: string): Promise<{ id: string; email: string }>
   signOut(): Promise<void>
-  load(seen: number): Promise<{ rev: number | null; data: unknown; username: string | null; shared: boolean | null }>
-  claimUsername(wanted: string, page: string): Promise<'ok' | 'taken' | 'not allowed'>
-  sharePage(visible: boolean): Promise<void>
-  deleteAccount(): Promise<void>
+  load(me: string, seen: number): Promise<{ rev: number | null; data: unknown; username: string | null; shared: boolean | null }>
+  store(me: string, save: SaveFile, seen: number, page: string): Promise<number | null>
+  claimUsername(me: string, wanted: string, page: string): Promise<'ok' | 'taken' | 'not allowed'>
+  sharePage(me: string, visible: boolean): Promise<void>
+  deleteAccount(me: string): Promise<void>
 }
 
 // The progress on this device.
@@ -104,11 +106,11 @@ export function createAccount(download: () => Promise<Server>, pageFor: (save: S
       let page = { username: remembered.username, shared: remembered.shared }
       const copies: Copies = {
         load: async (seen) => {
-          const found = await server.load(seen)
+          const found = await server.load(id, seen)
           page = { username: found.username, shared: found.shared !== false }
           return found
         },
-        store: (save, seen, card) => server.store(save, seen, card),
+        store: (save, seen, card) => server.store(id, save, seen, card),
       }
       const level = await sync(copies, mine, rev, markOf(mine) !== had, pageFor)
       if (remembered?.id !== id) return // signed out meanwhile
@@ -157,11 +159,21 @@ export function createAccount(download: () => Promise<Server>, pageFor: (save: S
       const back = () => {
         if (remembered && status !== 'expired' && (!document.hidden || unsaved())) void syncNow()
       }
+      // Somebody signed in or out in another tab, so what's saved here is theirs
+      // now. This tab lets go of the old account and starts again from that.
+      const elsewhere = ({ key }: StorageEvent) => {
+        if ((key !== KEY && key !== null) || readRemembered()?.id === remembered?.id) return
+        clearTimeout(timer)
+        remembered = null
+        setTimeout(() => location.reload(), 300) // once the other tab has finished saving
+      }
       document.addEventListener('visibilitychange', back)
       window.addEventListener('online', back)
+      window.addEventListener('storage', elsewhere)
       return () => {
         document.removeEventListener('visibilitychange', back)
         window.removeEventListener('online', back)
+        window.removeEventListener('storage', elsewhere)
         clearTimeout(timer)
       }
     },
@@ -194,15 +206,17 @@ export function createAccount(download: () => Promise<Server>, pageFor: (save: S
 
     async claimUsername(wanted: string) {
       if (!remembered || !device) throw new AccountProblem('expired')
-      const answer = await (await connect()).claimUsername(wanted, pageFor(device.read()))
+      const { id } = remembered
+      const answer = await (await connect()).claimUsername(id, wanted, pageFor(device.read()))
       if (answer !== 'ok') throw new AccountProblem(answer === 'taken' ? 'taken' : 'reserved')
-      remember({ ...remembered, username: wanted.toLowerCase() })
+      if (remembered?.id === id) remember({ ...remembered, username: wanted.toLowerCase() })
     },
 
     async sharePage(visible: boolean) {
       if (!remembered) throw new AccountProblem('expired')
-      await (await connect()).sharePage(visible)
-      remember({ ...remembered, shared: visible })
+      const { id } = remembered
+      await (await connect()).sharePage(id, visible)
+      if (remembered?.id === id) remember({ ...remembered, shared: visible })
     },
 
     // Leaves this device as if it were new. Your progress is in your account, so
@@ -219,8 +233,10 @@ export function createAccount(download: () => Promise<Server>, pageFor: (save: S
 
     // Deletes the account. What's on this device stays.
     async deleteAccount() {
+      if (!remembered) throw new AccountProblem('expired')
+      const { id } = remembered
       const server = await connect()
-      await server.deleteAccount()
+      await server.deleteAccount(id)
       remember(null)
       await server.signOut()
     },
