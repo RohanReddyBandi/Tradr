@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Candle } from '../types'
 import type { Note, Role } from '../lib/annotate'
 import { around, placeLabels, slanted, type Box, type Segment } from '../lib/labels'
-import type { Scale } from './chartScale'
+import { candleBoxes, type Scale } from './chartScale'
 import { COLORS, LEARN } from '../theme'
 
 const ROLE_COLOR: Record<Role, string> = {
@@ -84,14 +84,16 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
           const along = target ? [1 - edge, edge] : n.kind === 'line' ? [0.15, 0.4, 0.65, 0.85] : [0.5, 0.3, 0.7, 0.15, 0.85]
           // Fibonacci levels are close together, so each percentage has to be on the same side of its line.
           const sides = /%$/.test(text) ? [1] : n.role === 'support' ? BELOW : ABOVE
-          const spots = (away: number, where: number[]) => beside([x1, y1, x2, y2], textWidth(text, size), size, where, sides, away)
+          const width = textWidth(text, size)
+          const spots = (away: number, where: number[]) => beside([x1, y1, x2, y2], width, size, where, sides, away)
+          const ends: [number, number][] = [[x2 + width / 2 + 7, y2], [x1 - width / 2 - 7, y1]] // past the end of it, where price fills both sides
           say({
             key,
             text,
             size,
             color: ROLE_COLOR[n.role],
             ...(target && { weight: 600, opacity: 0.8 }),
-            middles: [...spots(CLEAR, along), ...(target || sides.length < 2 ? [] : spots(PAST_NUMBERS, [0.5, 0.3, 0.7]))],
+            middles: [...spots(CLEAR, along), ...(target || sides.length < 2 ? [] : [...ends, ...spots(PAST_NUMBERS, [0.5, 0.3, 0.7])])],
           })
         }
         return (
@@ -151,8 +153,12 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
       }
       case 'tag': {
         // The pattern's name, in the chalk color of the pattern's own markup.
+        // Above it or below it, or beside it where price runs through both.
         const [ax, ay] = [x(n.at.index), y(n.at.price)]
-        say({ key, text: n.text.toUpperCase(), size: 12, color: '#dcdcdc', middles: [[ax, ay - 16], [ax, ay - 35], [ax, ay + 21], [ax - 40, ay - 16], [ax + 40, ay - 16]] })
+        const text = n.text.toUpperCase()
+        const size = 12
+        const out = textWidth(text, size) / 2 + 14
+        say({ key, text, size, color: '#dcdcdc', middles: [[ax, ay - 16], [ax, ay - 35], [ax, ay + 21], [ax - 40, ay - 16], [ax + 40, ay - 16], [ax - out, ay], [ax + out, ay], [ax - out, ay + 24], [ax + out, ay - 24], [ax, ay - 54]] })
         return null
       }
       case 'arrow': {
@@ -187,13 +193,7 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
       height: priceHeight,
       taken,
       candles: [
-        ...[...candles, ...later].flatMap((c, i): Box[] => {
-          const [top, bottom] = [y(Math.max(c.open, c.close)), y(Math.min(c.open, c.close))]
-          return [
-            { x: x(i) - slot * 0.3, y: top, width: slot * 0.6, height: bottom - top },
-            { x: x(i) - 0.5, y: y(c.high), width: 1, height: y(c.low) - y(c.high) },
-          ]
-        }),
+        ...candleBoxes([...candles, ...later], scale),
         ...(now ? [{ x: x(now.index) - 1, y: nowFrom, width: 2, height }] : []),
       ],
       lines: segments.flatMap((line) => slanted(line, 2)),

@@ -166,7 +166,8 @@ export function BuildEditor({ target, onBuilt, onNext }: { target: string; onBui
                 {(h.which === 'open' || h.which === 'close') && (
                   <line x1={h.which === 'open' ? cx - bodyHalf : cx + bodyHalf} y1={h.y} x2={h.x} y2={h.y} stroke="#f2f2f2" strokeWidth={1.5} />
                 )}
-                <text x={h.lx} y={h.ly} textAnchor={h.anchor} fontSize={10.5} fill={dragging === h.which ? '#ffffff' : COLORS.axisText}>
+                {/* (The dark outline keeps it readable over the candle beside it.) */}
+                <text x={h.lx} y={h.ly} textAnchor={h.anchor} fontSize={10.5} fill={dragging === h.which ? '#ffffff' : '#d4d4d4'} stroke={COLORS.card} strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">
                   {h.label}
                 </text>
                 <circle cx={h.x} cy={h.y} r={dragging === h.which ? 8 : 6.5} fill={COLORS.card} stroke="#f2f2f2" strokeWidth={2} pointerEvents="none" />

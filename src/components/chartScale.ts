@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import type { Candle, Shape } from '../types'
+import type { Box } from '../lib/labels'
 
 // Turning chart positions into pixels for the plain SVG charts (ChartLayers.tsx).
 // `x` turns a candle position into pixels, `y` a price.
@@ -56,3 +57,17 @@ export function useWidth(ref: RefObject<HTMLElement | null>) {
   }, [ref])
   return width
 }
+
+// The space the candles take up, for words to keep clear of (lib/labels.ts).
+export const candleBoxes = (candles: Candle[], { x, y, slot }: Scale): Box[] =>
+  candles.flatMap((c, i) => {
+    const [top, bottom] = [y(Math.max(c.open, c.close)), y(Math.min(c.open, c.close))]
+    return [
+      { x: x(i) - slot * 0.3, y: top, width: slot * 0.6, height: bottom - top },
+      { x: x(i) - 0.5, y: y(c.high), width: 1, height: y(c.low) - y(c.high) },
+    ]
+  })
+
+// How tall the chart is on a screen that asks about it. On a phone the question
+// goes underneath, so the chart leaves it room (less if there's something `extra` above it).
+export const questionChartHeight = (extra = 0) => (window.innerWidth >= 1024 ? 420 : Math.max(300 - extra, Math.min(420, window.innerHeight - 360 - extra)))

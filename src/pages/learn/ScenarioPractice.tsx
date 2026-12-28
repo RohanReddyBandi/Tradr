@@ -9,11 +9,11 @@ import { SCENARIO_MASTERY } from '../../lib/mastery'
 import { gradeLines, makeRealScenario, makeScenario, rightCall, scoreScenario, type Answers, type Call, type Scenario, type Trend } from '../../lib/scenarios'
 import { useKeys } from '../../game/useKeys'
 import { useRealWindows } from '../../game/useRealWindows'
-import { dateRange } from '../../format'
+import { monthRange } from '../../format'
 import type { Drawing, Line } from '../../lib/userMarkup'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { DrawingLayer, DrawingShapes } from '../../components/DrawingLayer'
-import { useWidth } from '../../components/chartScale'
+import { questionChartHeight, useWidth } from '../../components/chartScale'
 import { averageTrueRange } from '../../lib/trade'
 import { aOrAn, the } from '../../lib/words'
 import { LEARN } from '../../theme'
@@ -66,6 +66,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
     const real = wantReal && windows?.length ? makeRealScenario(windows, focus, runSeed, nth) : null
     return real ?? makeScenario(focus, runSeed + index * 7919)
   }, [focus, runSeed, index, source, windows])
+  const height = useMemo(() => questionChartHeight(s.real ? 40 : 0), [s]) // real ones have the ticker above them
   const [showTicker, setShowTicker] = useState(savedShowTicker)
   function toggleTicker() {
     const next = !showTicker
@@ -199,7 +200,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
       <section className="min-w-0">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-1.5 flex items-center justify-between gap-3 lg:mb-3">
           <span className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">
             {runLength ? `Chart ${Math.min(index + 1, runLength)} of ${runLength}` : `Scenario ${index + 1}`}
             {scores.length > 0 && <span className="ml-2 font-mono normal-case tracking-normal">· average {Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100)}%</span>}
@@ -218,8 +219,8 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
             range={range}
             notes={notes}
             volume={s.volume}
-            height={420}
-            title={allDone ? s.name : ''}
+            height={height}
+            title={allDone ? s.name : undefined}
             shadeFrom={allDone ? last + 1 : undefined}
             label={`${s.real ? `A real stock’s chart${showTicker || allDone ? ` (${s.real.ticker})` : ''}` : 'A chart'} to read: trend, pattern, key lines, signal candle, and your call`}
             overlay={
@@ -282,15 +283,16 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
       </section>
 
       <aside className="mt-4 lg:mt-9">
-        {/* Where you are: one pill per question. */}
-        <ol className="flex flex-wrap gap-1.5" aria-label="Questions">
+        {/* Where you are: one pill per question, all on one line. */}
+        <ol className="flex flex-wrap gap-1" aria-label="Questions">
           {steps.map((st, k) => {
             const points = score.parts.find((p) => p.step === st)?.points
             const answered = done(st)
             return (
               <li
                 key={st}
-                className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] ${
+                aria-current={k === stepIndex ? 'step' : undefined}
+                className={`flex h-8 flex-auto items-center justify-center gap-1 rounded-full border px-1.5 text-[13px] ${
                   answered
                     ? points === 1
                       ? 'border-up/40 text-up'
@@ -302,8 +304,8 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                       : 'border-neutral-800 text-dim'
                 }`}
               >
-                {answered ? (points === 1 ? '✓' : points && points > 0 ? '½' : '✗') : k + 1}
-                <span>{STEP_NAME[st]}</span>
+                {answered && <span>{points === 1 ? '✓' : points && points > 0 ? '½' : '✗'}</span>}
+                {STEP_NAME[st]}
               </li>
             )
           })}
@@ -332,7 +334,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                   verdict={
                     answers.pattern && (
                       <>
-                        It’s {aOrAn(nameOf(s.pattern.key))}. {SPOT[s.pattern.key]?.slice(0, 2).join('; ')}.
+                        It’s {aOrAn(nameOf(s.pattern.key))}. {SPOT[s.pattern.key]?.slice(0, 2).join('. ')}.
                       </>
                     )
                   }
@@ -433,7 +435,7 @@ function Question({ above, prompt, options, picked, right, onPick, verdict }: Qu
     <div>
       {above}
       <h2 className="text-[19px] leading-snug font-semibold tracking-tight">{prompt}</h2>
-      <div className={`mt-3 grid gap-2 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1'}`}>
+      <div className={`mt-3 grid gap-2 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-1'}`}>
         {options.map((o, k) => {
           const tone = !picked
             ? 'border-neutral-800 text-neutral-100 hover:border-neutral-500'
@@ -448,7 +450,7 @@ function Question({ above, prompt, options, picked, right, onPick, verdict }: Qu
               type="button"
               disabled={!!picked}
               onClick={() => onPick(o.id)}
-              className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3.5 text-left text-[15px] font-medium transition-colors disabled:cursor-default ${tone}`}
+              className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-left text-[14px] leading-snug font-medium transition-colors disabled:cursor-default sm:gap-2.5 sm:px-3.5 sm:text-[15px] ${tone}`}
             >
               {options.length > 3 && <kbd className="hidden font-mono text-[11px] opacity-60 sm:inline">{k + 1}</kbd>}
               <span className="flex-1">{o.label}</span>
@@ -544,22 +546,23 @@ interface ChipProps {
 // you read the chart, and always shown once it has played out.
 function TickerChip({ real, show, revealed, showing, onToggle }: ChipProps) {
   return (
-    <div className="mb-2.5 flex flex-wrap items-center gap-2">
-      <span className="flex h-8 items-center gap-2 rounded-full border border-edge bg-card px-3 text-[13px] text-soft">
-        <span className="size-1.5 rounded-full bg-up" aria-hidden="true" />
+    <div className="mb-2 flex items-center gap-1">
+      <span className="flex h-8 min-w-0 items-center gap-2 rounded-full border border-edge bg-card px-3 text-[13px] whitespace-nowrap text-soft">
+        <span className="size-1.5 shrink-0 rounded-full bg-up" aria-hidden="true" />
         {show ? (
           <>
             <span className="font-mono font-semibold text-white">{real.ticker}</span>
-            <span>{real.name}</span>
-            <span className="text-muted">· {revealed ? dateRange(real.from, real.to) : dateRange(real.from, real.decision)}</span>
+            <span className="truncate">{real.name}</span>
+            <span className="text-muted">· {monthRange(real.from, revealed ? real.to : real.decision)}</span>
           </>
         ) : (
           <span>Real stock · ticker hidden</span>
         )}
       </span>
       {onToggle && (
-        <button type="button" onClick={onToggle} aria-pressed={showing} className="h-8 rounded-full px-2.5 text-[13px] text-muted hover:bg-neutral-900 hover:text-white">
-          {showing ? 'Hide ticker' : 'Show ticker'}
+        <button type="button" onClick={onToggle} className="h-8 shrink-0 rounded-full px-2.5 text-[13px] text-muted hover:bg-neutral-900 hover:text-white">
+          {showing ? 'Hide' : 'Show'}
+          <span className="sr-only sm:not-sr-only"> ticker</span>
         </button>
       )}
     </div>

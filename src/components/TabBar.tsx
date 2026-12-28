@@ -26,7 +26,7 @@ export function TabBar({ active, onGo }: Props) {
           to={{ tab: tab.id }}
           onGo={onGo}
           aria-current={active === tab.id ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-1 py-3 text-[13px] font-medium transition-colors ${
+          className={`flex flex-1 flex-col items-center justify-center gap-1 py-3 text-[13px] font-medium transition-colors sideways:flex-row sideways:gap-2.5 sideways:py-2 ${
             active === tab.id ? 'text-neutral-100' : 'text-dim hover:text-soft'
           }`}
         >

@@ -110,12 +110,12 @@ export default function App() {
     // reducedMotion="user": if the device asks for less motion, skip the
     // sliding and scaling animations.
     <MotionConfig reducedMotion="user">
-      <div className="flex h-[calc(100dvh-var(--keyboard,0px))] flex-col pt-[env(safe-area-inset-top)]">
+      <div className="flex h-[calc(100dvh-var(--keyboard,0px))] flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
         <TopBar active={tab} onGo={go} balance={game.balance} />
 
         {/* Phones: one column. Tablets: a slightly wider column with edges.
-            Desktop: the full width, laid out by each page. */}
-        <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col md:max-w-lg md:border-x md:border-edge lg:max-w-none lg:border-x-0">
+            Desktop (and a phone on its side): the full width, laid out by each page. */}
+        <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col md:max-w-lg md:border-x md:border-edge lg:max-w-none lg:border-x-0 sideways:max-w-none sideways:border-x-0">
           <main className="min-h-0 flex-1">
             {tab === 'swipe' && <SwipePage game={game} you={you} onLearn={openLearn} onHowItWorks={() => setShowIntro(true)} />}
             <Page>

@@ -37,6 +37,10 @@
    except the smallest), so short screens keep every pixel for the chart. */
 @custom-variant tall (@media (min-height: 780px));
 
+/* `sideways:` classes apply on a phone turned on its side, where height is what's
+   short. (Only on the web: the phone app stays upright.) */
+@custom-variant sideways (@media (max-height: 480px) and (min-width: 560px) and (max-width: 1023.98px));
+
 /* `typing:` classes apply in the phone app while the keyboard is up. How tall
    it is is in --keyboard (src/native/keyboard.ts), which is 0 everywhere else. */
 @custom-variant typing (.typing &);

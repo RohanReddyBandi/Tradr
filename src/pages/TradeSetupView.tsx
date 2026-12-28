@@ -232,7 +232,7 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
           </section>
 
           {/* Right: the numbers. */}
-          <div className="flex flex-1 flex-col gap-4 px-4 pt-3 lg:min-h-0 lg:gap-6 lg:overflow-y-auto lg:px-0 lg:pt-12">
+          <div className="flex flex-1 flex-col gap-4 px-4 pt-3 lg:-mr-4 lg:min-h-0 lg:gap-6 lg:overflow-y-auto lg:pr-4 lg:pl-0 lg:pt-12">
             <YourRead
               drawings={drawings}
               pattern={pattern}
@@ -369,8 +369,9 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
               <Summary label="Risk : reward" value={problem || risk === 0 ? '—' : `1 : ${(reward / risk).toFixed(1)}`} tone="text-white" />
             </div>
 
-            {/* Pushes the button to the bottom; on phones it sticks there while you scroll. */}
-            <div className="sticky bottom-0 mt-auto bg-base pb-[max(1rem,env(safe-area-inset-bottom))] typing:pb-4 lg:static lg:mt-0 lg:pb-0">
+            {/* At the bottom, and it sticks there while the rest scrolls. */}
+            <div className="sticky bottom-0 mt-auto bg-base pb-[max(1rem,env(safe-area-inset-bottom))] typing:pb-4 lg:pb-0">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-4 bg-linear-to-t from-base to-transparent lg:h-6" />
               <p aria-live="polite" className="min-h-6 pb-1 text-sm text-amber">
                 {problem}
               </p>

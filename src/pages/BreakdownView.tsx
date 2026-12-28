@@ -118,11 +118,15 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
     />
   )
 
+  // Phones: everything in one long column, with "Next card" under it. Desktop: two
+  // columns, and the button under the one that scrolls (there, the wrappers that make
+  // the phone's column step aside: `contents`).
   return (
-    <div data-scrolls className="h-full overflow-y-auto lg:overflow-hidden">
-      <div className="mx-auto flex max-w-md flex-col gap-5 px-4 pt-6 pb-10 md:max-w-lg lg:grid lg:h-full lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col lg:mx-auto lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-10 lg:px-10 lg:py-8">
+      <div data-scrolls className="min-h-0 flex-1 overflow-y-auto lg:contents">
+        <div className="mx-auto flex max-w-md flex-col gap-5 px-4 pt-6 pb-8 md:max-w-lg lg:contents">
         {/* Left: the verdict, the numbers, and the chart. */}
-        <section className="flex flex-col gap-5 lg:min-h-0">
+        <section className="flex flex-col gap-5 lg:row-span-2 lg:min-h-0">
           <div>
             <div className="flex items-center justify-between text-[13px] text-muted">
               <span className="text-[11px] tracking-[0.08em] uppercase">Breakdown</span>
@@ -192,7 +196,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
         </section>
 
         {/* Right: the grades and the explanation. */}
-        <aside data-scrolls className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        <aside data-scrolls className="flex flex-col gap-6 lg:-mr-4 lg:min-h-0 lg:overflow-y-auto lg:pr-4 lg:pb-4">
           {!done ? (
             <p className="rounded-2xl border border-dashed border-neutral-800 px-4 py-5 text-[15px] leading-relaxed text-muted">
               The breakdown appears when the replay ends. Tap the chart<span className="pointer-coarse:hidden"> or press Enter</span> to skip ahead.
@@ -328,7 +332,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
               </Reveal>
 
               <Reveal>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex gap-3">
                   {card.origin && (
                     <button
                       onClick={() => setSharing(true)}
@@ -346,19 +350,28 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
                       Learn this pattern
                     </button>
                   )}
-                  <button
-                    onClick={onNext}
-                    className="flex h-14 basis-full items-center justify-center gap-3 rounded-2xl bg-up text-lg font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
-                  >
-                    Next card
-                    <kbd className="hidden rounded-md border border-black/20 px-1.5 py-0.5 font-mono text-xs font-medium lg:inline">Enter</kbd>
-                  </button>
                 </div>
               </Reveal>
             </motion.div>
           )}
         </aside>
+        </div>
       </div>
+
+      {/* Always in reach, however much of the breakdown you read. */}
+      {done && (
+        <motion.div initial={review.settled ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="relative mx-auto w-full max-w-md px-4 pt-1 pb-3 md:max-w-lg lg:max-w-none lg:px-0 lg:pb-0">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-t from-base to-transparent" />
+          <button
+            onClick={onNext}
+            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-up text-lg font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
+          >
+            Next card
+            <kbd className="hidden rounded-md border border-black/20 px-1.5 py-0.5 font-mono text-xs font-medium lg:inline">Enter</kbd>
+          </button>
+        </motion.div>
+      )}
+
       {sharing && (
         <Suspense fallback={null}>
           <ShareTrade card={card} breakdown={b} profile={you.profile} onProfile={you.setProfile} onClose={() => setSharing(false)} />

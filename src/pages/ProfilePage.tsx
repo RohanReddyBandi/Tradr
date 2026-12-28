@@ -72,8 +72,8 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
         )}
 
         <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
-          {/* Left: balance and equity curve. */}
-          <section>
+          {/* Left: balance and equity curve. On a desktop they stay put while the longer side scrolls. */}
+          <section className="lg:sticky lg:top-8 lg:self-start">
             <div className="mt-5 text-[15px] text-soft">Paper balance</div>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
               <span className="font-figures text-[44px] leading-tight font-medium tracking-tight">{formatMoney(game.balance)}</span>
@@ -121,7 +121,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
             </div>
 
             <div className="grid grid-cols-4 divide-x divide-edge rounded-2xl border border-edge bg-card py-3 text-center">
-              <Small label="Cards played" value={String(stats.cards)} />
+              <Small label="Cards" value={String(stats.cards)} />
               <Small label="Avg R" value={stats.averageR === null ? '—' : formatR(stats.averageR)} />
               <Small label="Best trade" value={stats.best ? formatSignedMoney(stats.best.pnl) : '—'} tone={stats.best && stats.best.pnl > 0 ? 'text-up' : ''} />
               <Small label="Worst trade" value={stats.worst ? formatSignedMoney(stats.worst.pnl) : '—'} tone={stats.worst && stats.worst.pnl < 0 ? 'text-down' : ''} />

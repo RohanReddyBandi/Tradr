@@ -32,6 +32,16 @@ export function formatShare(share: number) {
 }
 
 // "Mar 1 – Jun 30, 2023", or "Dec 2, 2022 – Feb 1, 2023" across a new year.
+// Just the months: "May – Aug 2013", "Sep 2010 – Jan 2011"
+export function monthRange(from: string, to: string) {
+  const [f, t] = [from, to].map((day) => new Date(`${day}T00:00:00Z`))
+  const month = { month: 'short', timeZone: 'UTC' } as const
+  const end = t.toLocaleDateString('en-US', { ...month, year: 'numeric' })
+  const sameYear = f.getUTCFullYear() === t.getUTCFullYear()
+  if (sameYear && f.getUTCMonth() === t.getUTCMonth()) return end
+  return `${f.toLocaleDateString('en-US', sameYear ? month : { ...month, year: 'numeric' })} – ${end}`
+}
+
 export function dateRange(from: string, to: string) {
   const f = new Date(`${from}T00:00:00Z`)
   const t = new Date(`${to}T00:00:00Z`)

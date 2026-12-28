@@ -7,6 +7,7 @@ import { averageTrueRange, openingPlan, simulateTrade, type TradePlan } from '..
 import { aOrAn, capital, inSentence } from '../../lib/words'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { TradeLines } from '../../components/TradeLines'
+import { questionChartHeight } from '../../components/chartScale'
 import { ExitLines } from './ExitCharts'
 import { formatR } from '../../format'
 
@@ -102,6 +103,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
   const [target, setTarget] = useState(opening.target)
   const [grade, setGrade] = useState<ExitGrade | null>(null)
   const [shown, setShown] = useState(0)
+  const [height] = useState(() => questionChartHeight())
   const moved = stop !== opening.stop && target !== opening.target
 
   const plan: TradePlan = { direction, entry, size: 1000, stop, target }
@@ -153,7 +155,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
       <section className="min-w-0">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-1.5 flex items-center justify-between gap-3 lg:mb-3">
           <span className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">
             Chart {round + 1} of {EXIT_ROUNDS}
             {average !== null && <span className="ml-2 font-mono tracking-normal normal-case">· average {Math.round(average * 100)}%</span>}
@@ -169,7 +171,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
             range={range}
             notes={grade ? [] : notes}
             volume={volume}
-            height={420}
+            height={height}
             title={chart.name}
             shadeFrom={grade ? last + 1 - offset : undefined}
             label={`${capital(aOrAn(chart.name))} setup. Place the stop loss and take profit for a ${long ? 'buy' : 'sell'}.`}
@@ -194,6 +196,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
                 <ExitLines
                   scale={scale}
                   plot={plot}
+                  candles={[...candles.slice(offset), ...future.slice(0, until)]}
                   from={last - offset}
                   direction={direction}
                   entry={entry}

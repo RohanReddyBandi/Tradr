@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Scale } from '../../components/chartScale'
+import type { Candle } from '../../types'
+import { candleBoxes, type Scale } from '../../components/chartScale'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { illustrativeVolume } from '../../lib/annotate'
+import { around, placeLabels, type Box } from '../../lib/labels'
 import type { ChartSpot } from '../../lib/riskReview'
 import { breakEven, dayOf, exitRange, outcomeWords, type LessonChart } from '../../lib/exits'
 import { riskAndReward, type Direction, type TradeResult } from '../../lib/trade'
@@ -13,6 +15,7 @@ import { formatMoney, formatR, formatSignedMoney } from '../../format'
 interface LinesProps {
   scale: Scale
   plot: number // plot width
+  candles: Candle[] // all that will be on the chart, so the words keep clear of them
   from: number // the entry candle
   direction: Direction
   entry: number
@@ -28,7 +31,7 @@ interface LinesProps {
 // Entry, stop loss, and take profit drawn the way a position tool draws them:
 // two boxes from the entry onwards, red for what you risk and green for what
 // you're aiming at, with the reward as a multiple of the risk.
-export function ExitLines({ scale, plot, from, direction, entry, stop, target, compact, zones = true, swing, obstacle, ghost }: LinesProps) {
+export function ExitLines({ scale, plot, candles, from, direction, entry, stop, target, compact, zones = true, swing, obstacle, ghost }: LinesProps) {
   const { x, y } = scale
   const x0 = x(from) - scale.slot / 2
   const long = direction === 'long'
@@ -38,17 +41,48 @@ export function ExitLines({ scale, plot, from, direction, entry, stop, target, c
   const right = plot - 6
   const top = (a: number, b: number) => Math.min(y(a), y(b))
   const tall = (a: number, b: number) => Math.abs(y(a) - y(b))
-  // TP just inside its box (the line itself can sit right under resistance),
-  // SL just outside its box, and Entry at the reward box's near corner.
+
+  // The words. Each lists where it would like to go, best first, as a left edge
+  // and a height, and gets the one that's clearest (lib/labels.ts).
+  const wide = (text: string) => text.length * fontSize * 0.6 // in a monospaced font, every letter is as wide
+  const flush = (text: string) => right - wide(text) // against the right edge
   const below = (price: number) => y(price) + fontSize + 4
   const above = (price: number) => y(price) - 6
-  const tpY = compact ? (long ? above(target) : below(target)) : long ? below(target) : above(target)
-  const slY = long ? below(stop) : above(stop)
-  const word = long ? { swing: 'Swing low', obstacle: 'Resistance' } : { swing: 'Swing high', obstacle: 'Support' }
+  const [ahead, behind] = long ? [above, below] : [below, above] // the side price is meant to go to, and the other
+  const words: { text: string; color: string; spots: [left: number, base: number][] }[] = []
+  const say = (text: string, color: string, spots: (text: string) => [number, number][]) => words.push({ text, color, spots: spots(text) })
+  // In a narrow box the prices go: the axis has them.
+  const roomy = wide(`TP ${target.toFixed(2)} · ${formatR(ratio)}`) <= right - x0 - 6
+  const reads = (name: string, price: number, r: number) => (compact ? name : roomy ? `${name} ${price.toFixed(2)} · ${formatR(r)}` : `${name} ${formatR(r)}`)
+  // TP just inside its box, since the line itself can sit right under resistance. SL just outside.
+  const tp = compact ? [ahead, behind] : [behind, ahead]
+  say(reads('TP', target, ratio), COLORS.up, (t) => [...tp.map((side): [number, number] => [flush(t), side(target)]), [x0 + 6, tp[0](target)]])
+  say(reads('SL', stop, -1), COLORS.down, (t) => [[flush(t), behind(stop)], [flush(t), ahead(stop)], [x0 + 6, behind(stop)]])
+  if (!compact) {
+    say('Entry', '#d9d9d9', (t) => [[x0 + 6, ahead(entry)], [x0 + 6, behind(entry)], [flush(t), ahead(entry)], [flush(t), behind(entry)]])
+    if (obstacle) {
+      say(long ? 'Resistance' : 'Support', LEARN.resistance, (t) => [[flush(t), ahead(obstacle.price)], [x0 - 6 - wide(t), ahead(obstacle.price)], [x(obstacle.index), ahead(obstacle.price)]])
+    }
+    if (swing) {
+      const [cx, cy] = [x(swing.index), y(swing.price)]
+      const past = cy + (long ? 1 : -1) * 16 + fontSize * 0.35 // beyond the dot, on the stop's side
+      say(long ? 'Swing low' : 'Swing high', LEARN.support, (t) => [[cx - 10 - wide(t), cy + 4], [cx - wide(t) / 2, past], [cx + 5 - wide(t), past], [cx - 10 - wide(t), past]])
+    }
+  }
+  const across = (from: number, price: number): Box => ({ x: from, y: y(price) - 1, width: plot - from, height: 2 })
+  const placed = placeLabels(
+    words.map(({ text, spots }) => ({ key: text, bare: true, spots: spots.map(([left, base]) => ({ x: left, y: base - fontSize * 0.8, width: wide(text), height: fontSize })) })),
+    {
+      width: plot,
+      height: Infinity,
+      taken: swing ? [around(x(swing.index), y(swing.price), 6)] : [],
+      candles: candleBoxes(candles, scale),
+      lines: [...[entry, stop, target, ...(ghost ? [ghost.stop, ghost.target] : [])].map((price) => across(x0, price)), ...(obstacle ? [across(x(obstacle.index), obstacle.price)] : [])],
+    },
+  )
 
   return (
-    // Labels get a dark outline so they stay readable over the replay's candles.
-    <g fontFamily={MONO_FONT} fontSize={fontSize} stroke="#07090c" strokeWidth={0} paintOrder="stroke" strokeLinejoin="round">
+    <g>
       {zones && (
         <>
           <rect x={x0} y={top(entry, target)} width={Math.max(0, plot - x0)} height={tall(entry, target)} fill={COLORS.up} opacity={0.1} />
@@ -56,25 +90,11 @@ export function ExitLines({ scale, plot, from, direction, entry, stop, target, c
         </>
       )}
 
-      {obstacle && (
-        <g>
-          <line x1={x(obstacle.index)} x2={plot} y1={y(obstacle.price)} y2={y(obstacle.price)} stroke={LEARN.resistance} strokeWidth={1.25} strokeDasharray="8 6" opacity={0.85} />
-          {!compact && (
-            <text x={x0 - 6} y={long ? above(obstacle.price) : below(obstacle.price)} textAnchor="end" fill={LEARN.resistance} fontFamily="inherit" strokeWidth={3}>
-              {word.obstacle}
-            </text>
-          )}
-        </g>
-      )}
+      {obstacle && <line x1={x(obstacle.index)} x2={plot} y1={y(obstacle.price)} y2={y(obstacle.price)} stroke={LEARN.resistance} strokeWidth={1.25} strokeDasharray="8 6" opacity={0.85} />}
       {swing && (
         <g>
           <line x1={x(swing.index)} x2={x(from)} y1={y(swing.price)} y2={y(swing.price)} stroke={LEARN.support} strokeWidth={1.25} strokeDasharray="2 4" />
           <circle cx={x(swing.index)} cy={y(swing.price)} r={compact ? 3 : 4.5} fill="none" stroke={LEARN.support} strokeWidth={1.75} />
-          {!compact && (
-            <text x={x(swing.index) - 9} y={y(swing.price) + 4} textAnchor="end" fill={LEARN.support} fontFamily="inherit" strokeWidth={3}>
-              {word.swing}
-            </text>
-          )}
         </g>
       )}
 
@@ -89,17 +109,19 @@ export function ExitLines({ scale, plot, from, direction, entry, stop, target, c
       <line x1={x0} x2={plot} y1={y(stop)} y2={y(stop)} stroke={COLORS.down} strokeWidth={1.5} strokeDasharray="6 5" />
       <line x1={x0} x2={plot} y1={y(entry)} y2={y(entry)} stroke="#d9d9d9" strokeWidth={1.25} />
 
-      <text x={right} y={tpY} textAnchor="end" fill={COLORS.up} fontFamily="inherit" strokeWidth={3}>
-        {compact ? 'TP' : `TP ${target.toFixed(2)} · ${formatR(ratio)}`}
-      </text>
-      <text x={right} y={slY} textAnchor="end" fill={COLORS.down} fontFamily="inherit" strokeWidth={3}>
-        {compact ? 'SL' : `SL ${stop.toFixed(2)} · ${formatR(-1)}`}
-      </text>
-      {!compact && (
-        <text x={x0 + 6} y={long ? above(entry) : below(entry)} fill="#d9d9d9" fontFamily="inherit" strokeWidth={3}>
-          Entry
-        </text>
-      )}
+      {/* With a dark outline, so they stay readable over the replay's candles. */}
+      <g fontFamily={MONO_FONT} fontSize={fontSize} stroke="#07090c" strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">
+        {words.map(({ text, color }) => {
+          const at = placed.get(text)
+          return (
+            at && (
+              <text key={text} x={at.x} y={at.y + fontSize * 0.8} fill={color}>
+                {text}
+              </text>
+            )
+          )
+        })}
+      </g>
     </g>
   )
 }
@@ -145,6 +167,7 @@ export function ExitsHero({ chart, height }: { chart: LessonChart; height: numbe
           <ExitLines
             scale={scale}
             plot={plot}
+            candles={all}
             from={last}
             direction={plan.direction}
             entry={plan.entry}
@@ -218,6 +241,7 @@ export function TrapCard({ chart }: { chart: LessonChart }) {
             <ExitLines
               scale={scale}
               plot={plot}
+              candles={all}
               from={candles.length - 1}
               direction={plan.direction}
               entry={plan.entry}

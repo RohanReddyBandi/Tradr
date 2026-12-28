@@ -274,7 +274,7 @@ function SpecimenCard({ specimen, bias, size, label, tone, onOpen }: CardProps) 
             {label}
           </span>
           {onOpen && (
-            <button type="button" onClick={onOpen} className="text-[12.5px] text-muted underline decoration-neutral-700 underline-offset-4 hover:text-white">
+            <button type="button" onClick={onOpen} className="shrink-0 text-[12.5px] text-muted underline decoration-neutral-700 underline-offset-4 hover:text-white">
               Study it
             </button>
           )}

@@ -139,7 +139,7 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
         isTop ? 'cursor-grab touch-none active:cursor-grabbing' : ''
       }`}
     >
-      <div className="flex items-center justify-between px-5 pt-5">
+      <div className="flex items-center justify-between px-5 pt-5 sideways:pt-3">
         {card.challenge ? (
           <span className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium">
             <Avatar id={card.challenge.avatar} size={26} />
@@ -153,11 +153,11 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
         <span className="shrink-0 rounded-full border border-neutral-800 px-3 py-1 text-xs text-soft">Ticker hidden</span>
       </div>
 
-      <div className="min-h-0 flex-1 px-3 pt-3">
+      <div className="min-h-0 flex-1 px-3 pt-3 sideways:pt-1">
         <CandleChart candles={card.candles} />
       </div>
 
-      <div className="flex items-end justify-between px-6 pt-4 pb-6">
+      <div className="flex items-end justify-between px-6 pt-4 pb-6 sideways:pt-1 sideways:pb-3.5">
         <div>
           <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Last close</div>
           <div className="mt-1 font-figures text-[26px] leading-none font-medium">{lastClose.toFixed(2)}</div>

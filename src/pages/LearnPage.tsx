@@ -26,7 +26,6 @@ export function LearnPage({ history, place, go, up, practice, learn }: Props) {
   const { at, practicing } = place
   const windows = useRealWindows()
   const tickers = windows?.length ? new Set(windows.map((w) => w.ticker)).size : 0
-  const { played, points } = learn.progress.mixed
   const toPatterns = () => up({ tab: 'learn' })
 
   // Every screen starts at its top, except the list: that's where you left it.
@@ -51,22 +50,15 @@ export function LearnPage({ history, place, go, up, practice, learn }: Props) {
           <ExitsLesson progress={learn.progress.exits} onRoundDone={learn.recordExit} onRunDone={learn.recordExitRun} onBack={toPatterns} />
         ) : at === LEARN.real ? (
           <>
-            <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:mb-5">
               <h1 className="text-[28px] leading-tight font-bold tracking-tight">Real-world charts</h1>
-              <span className="text-[14px] text-muted">Real stocks, real history: read the chart, then see what actually happened.</span>
+              <span className="hidden text-[14px] text-muted sm:inline">Real stocks, real history: read the chart, then see what actually happened.</span>
             </div>
             <ScenarioPractice focus={null} runLength={null} source="real" onScenarioDone={learn.recordMixed} onExit={toPatterns} exitLabel="Back to the patterns" />
           </>
         ) : at === LEARN.practice ? (
           <>
-            <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="text-[28px] leading-tight font-bold tracking-tight">Practice scenarios</h1>
-              {played > 0 && (
-                <span className="font-mono text-[13px] text-muted">
-                  {played} played · average {Math.round((points / played) * 100)}%
-                </span>
-              )}
-            </div>
+            <h1 className="mb-2 text-[28px] leading-tight font-bold tracking-tight lg:mb-5">Practice scenarios</h1>
             <ScenarioPractice focus={null} runLength={null} onScenarioDone={learn.recordMixed} onExit={toPatterns} exitLabel="Back to the patterns" />
           </>
         ) : (
@@ -75,9 +67,8 @@ export function LearnPage({ history, place, go, up, practice, learn }: Props) {
               intro={
                 <>
                   <h1 className="text-[28px] leading-tight font-bold tracking-tight">Learn</h1>
-                  <p className="mt-2 mb-6 max-w-2xl text-[15px] leading-relaxed text-soft">
-                    Every pattern {BRAND.name} uses, labeled the way traders mark up their charts. Open one to learn what to look for, see real examples
-                    next to look-alikes that aren&rsquo;t it, and master it on real-world charts. Then learn where your stop loss and take profit go.
+                  <p className="mt-2 mb-5 max-w-2xl text-[15px] leading-relaxed text-soft">
+                    Every pattern {BRAND.name} uses, labeled the way traders mark up their charts.
                   </p>
                 </>
               }

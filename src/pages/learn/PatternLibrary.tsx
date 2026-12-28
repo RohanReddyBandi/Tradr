@@ -97,7 +97,7 @@ export function PatternLibrary({ intro, history, place, go, up, practice, scenar
         <div className="h-1.5 min-w-24 flex-1 rounded-full bg-neutral-800" aria-hidden="true">
           <div className="h-full rounded-full bg-up transition-[width] duration-500" style={{ width: `${(mastered / LIBRARY.length) * 100}%` }} />
         </div>
-        <p className="text-[13px] text-muted">Open a pattern to learn it, then master it on real-world charts.</p>
+        <p className="text-[13px] text-muted">Open one to see what to look for, then master it on real-world charts.</p>
       </div>
       <div className={`mb-6 grid gap-3 ${realTickers ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
         <PlaceLink

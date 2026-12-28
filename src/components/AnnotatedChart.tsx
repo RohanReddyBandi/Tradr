@@ -20,7 +20,7 @@ interface Props {
   notes?: Note[]
   volume?: number[] // one per candle (indexes match `candles`); omitted: no volume
   height: number
-  title?: string // '' reserves the room without showing anything yet
+  title?: string
   titleAs?: 'div' | 'h1' // 'h1' where it's the heading of the whole page
   compact?: boolean // small thumbnails: no axis, quieter labels
   shadeFrom?: number // shade the replay zone from this candle position on
@@ -61,8 +61,7 @@ export function AnnotatedChart({ candles, later = [], slots, range, notes = [], 
   const volumeBand = volume ? Math.round(height * (compact ? 0.14 : 0.16)) : 0
   const priceHeight = height - volumeBand
   // Room above and below the candles for the numbered markers and labels.
-  // (An empty title still keeps its space, so a chart that gets its title later doesn't shift.)
-  const top = title !== undefined ? Math.max(62, titleEnd + 21) : compact ? 18 : 24
+  const top = title ? Math.max(62, titleEnd + 21) : compact ? 18 : 24
   const bottom = compact ? 16 : 30
   const padX = compact ? 6 : 10
 

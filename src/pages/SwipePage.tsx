@@ -96,21 +96,22 @@ function Deck({ game, onHowItWorks }: { game: Game; onHowItWorks: () => void }) 
 
   return (
     <div className="flex h-full flex-col lg:mx-auto lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8">
-      <section className="flex min-h-0 flex-1 flex-col">
+      {/* A phone on its side: the card on the left, everything else beside it. */}
+      <section className="flex min-h-0 flex-1 flex-col sideways:grid sideways:grid-cols-[minmax(0,1fr)_170px] sideways:grid-rows-[auto_minmax(0,1fr)_auto] sideways:gap-x-6 sideways:px-5 sideways:pt-3 sideways:pb-4">
         <h1 className="sr-only">{BRAND.title}</h1>
         {/* On desktop the top bar shows the logo and balance instead. */}
-        <header className="flex items-center justify-between px-6 pt-6 pb-4 lg:hidden">
-          <div className="flex items-center gap-2.5">
+        <header className="flex items-center justify-between px-6 pt-6 pb-4 lg:hidden sideways:col-start-2 sideways:row-start-1 sideways:justify-center sideways:p-0">
+          <div className="flex items-center gap-2.5 sideways:hidden">
             <LogoIcon />
             <span className="text-[26px] leading-none font-bold tracking-tight">{BRAND.name}</span>
           </div>
-          <div className="text-right">
+          <div className="text-right sideways:text-center">
             <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Paper balance</div>
             <div className="mt-1 font-mono text-[17px] leading-none font-semibold">{formatMoney(game.balance)}</div>
           </div>
         </header>
 
-        <div className="relative mx-4 min-h-0 flex-1 lg:mx-0">
+        <div className="relative mx-4 min-h-0 flex-1 lg:mx-0 sideways:col-start-1 sideways:row-span-3 sideways:row-start-1 sideways:mx-0">
           <motion.div
             key={behind.id}
             aria-hidden="true"
@@ -132,31 +133,33 @@ function Deck({ game, onHowItWorks }: { game: Game; onHowItWorks: () => void }) 
           </motion.div>
         </div>
 
-        <div className="flex items-center justify-center gap-4 pt-7 tall:pt-9 lg:pt-8">
+        <div className="flex items-center justify-center gap-4 pt-7 tall:pt-9 lg:pt-8 sideways:col-start-2 sideways:row-start-2 sideways:flex-col-reverse sideways:gap-2.5 sideways:p-0">
           <button
             onClick={() => topCard.current?.swipe('sell')}
-            className="h-14 w-28 rounded-2xl border border-down/25 bg-down/10 text-lg font-semibold text-down transition-colors hover:bg-down/15 lg:w-36"
+            className="h-14 w-28 rounded-2xl border border-down/25 bg-down/10 text-lg font-semibold text-down transition-colors hover:bg-down/15 lg:w-36 sideways:h-12 sideways:w-full"
           >
             ← Sell
           </button>
           <button
             onClick={() => topCard.current?.swipe('skip')}
-            className="size-14 rounded-full border border-neutral-800 bg-neutral-900 text-[15px] font-medium text-soft transition-colors hover:text-white"
+            className="size-14 rounded-full border border-neutral-800 bg-neutral-900 text-[15px] font-medium text-soft transition-colors hover:text-white sideways:h-10 sideways:w-full sideways:rounded-2xl"
           >
             Skip
           </button>
           <button
             onClick={() => topCard.current?.swipe('buy')}
-            className="h-14 w-28 rounded-2xl border border-up/25 bg-up/10 text-lg font-semibold text-up transition-colors hover:bg-up/15 lg:w-36"
+            className="h-14 w-28 rounded-2xl border border-up/25 bg-up/10 text-lg font-semibold text-up transition-colors hover:bg-up/15 lg:w-36 sideways:h-12 sideways:w-full"
           >
             Buy →
           </button>
         </div>
 
-        <p className="px-6 pt-3 pb-4 text-center text-[13px] text-muted tall:pb-16 lg:pb-0">
-          Swipe right to buy, left to sell, up to skip
-          <span className="hidden sm:inline lg:hidden"> · or use the arrow keys</span>
-          {' · '}
+        <p className="px-6 pt-3 pb-4 text-center text-[13px] text-muted tall:pb-16 lg:pb-0 sideways:col-start-2 sideways:row-start-3 sideways:p-0">
+          <span className="sideways:hidden">
+            Swipe right to buy, left to sell, up to skip
+            <span className="hidden sm:inline lg:hidden"> · or use the arrow keys</span>
+            {' · '}
+          </span>
           <button type="button" onClick={onHowItWorks} className="underline decoration-neutral-700 underline-offset-4 hover:text-white">
             How it works
           </button>
