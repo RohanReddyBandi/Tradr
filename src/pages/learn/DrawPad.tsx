@@ -19,6 +19,9 @@ interface Result {
   matches: ChartPatternMatch[]
 }
 
+// Did the scanner see it? A close call counts: a hand-drawn ceiling is never quite flat.
+const seen = (matches: ChartPatternMatch[], key: string) => matches.find((m) => m.pattern.key === key) ?? matches.find((m) => m.near.includes(key))
+
 export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: (key: string) => void; onNext: () => void }) {
   const entry = entryByKey(target)!
   const boxRef = useRef<HTMLDivElement>(null)
@@ -92,7 +95,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
     const candles = candlesFromDrawing(resample(line)!)
     const matches = findChartPatterns(candles)
     setResult({ candles, matches })
-    if (matches.some((m) => m.pattern.key === target)) onDrawn(target)
+    if (seen(matches, target)) onDrawn(target)
   }
 
   function clear() {
@@ -101,7 +104,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
     setProblem(null)
   }
 
-  const hit = result?.matches.find((m) => m.pattern.key === target)
+  const hit = result ? seen(result.matches, target) : undefined
   const others = [...new Set((result?.matches ?? []).filter((m) => m.pattern.key !== target).map((m) => m.pattern.name))]
   const colX = (col: number) => PAD + ((col + 0.5) / COLUMNS) * (width - PAD * 2)
   const stroke = points

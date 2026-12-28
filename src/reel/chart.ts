@@ -157,7 +157,7 @@ const LABEL = 27 // px text size for the words on a chart
 const DOT = 23 // px radius of a numbered swing point
 
 // `progress(k)` says how much of note k has been drawn, 0 to 1.
-export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], candles: Candle[], progress: (k: number) => number) {
+export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], candles: Candle[], progress: (k: number) => number, small = false) {
   const { box } = view
   const { x, y, slot } = scale
   const right = box.x + scale.plot
@@ -189,8 +189,9 @@ export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], can
     const areas = spots
       .map((spot) => ({ spot, area: { left: spot.x - w / 2, right: spot.x + w / 2, top: spot.y - LABEL, bottom: spot.y + 8 } }))
       .filter(({ area }) => area.left >= box.x + 4 && area.right <= right - 4 && area.top >= box.y - 30 && area.bottom <= box.y + box.h + 30 && !taken.some((t) => hits(t, area)))
-    // The first spot clear of the candles too, or else the first that's clear of the other markup.
-    const best = areas.find(({ area }) => !covers(area)) ?? areas[0]
+    // The first spot clear of the candles too, or else the first that's clear of
+    // the other markup (on a small chart, no word at all: it would hide too much).
+    const best = areas.find(({ area }) => !covers(area)) ?? (small ? undefined : areas[0])
     if (!best) return null
     taken.push(best.area)
     return best.spot
@@ -239,7 +240,10 @@ export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], can
         const at = (f: number) => x1 + (x2 - x1) * f
         const text = n.label?.toUpperCase()
         const spot = text
-          ? place(text, (target ? [0.92, 0.75, 0.5, 0.25, 0.08] : [0.5, 0.3, 0.7, 0.16, 0.84]).flatMap((f) => [{ x: at(f), y: py - 18 }, { x: at(f), y: py + LABEL + 14 }]))
+          ? place(text, [
+              ...(target ? [0.92, 0.75, 0.5, 0.25, 0.08] : [0.5, 0.3, 0.7, 0.16, 0.84]).flatMap((f) => [{ x: at(f), y: py - 18 }, { x: at(f), y: py + LABEL + 14 }]),
+              { x: x1 - width(text) / 2 - 12, y: py + 9 }, // no room along the line: just before it starts
+            ])
           : null
         stroke(x1, py, x2, py, color, p, target ? [5, 14] : n.role === 'support' ? [] : [22, 16], target ? 4 : 6)
         if (text) words.push(() => label(text, spot, color, written))

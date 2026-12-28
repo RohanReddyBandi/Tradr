@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LIBRARY, entryByKey, findEntry } from './library'
 import { gradeLines, lineMatches, makeRealScenario, makeScenario, realChoices, rightCall, scoreScenario, trendOf } from './scenarios'
 import { generateCard } from './generator'
-import type { RealWindow } from './realCards'
+import type { RealData, RealWindow } from './realCards'
 import { findCandlePatterns } from './candlePatterns'
 import { findChartPatterns } from './chartPatterns'
 
@@ -186,6 +186,21 @@ describe('real-world scenarios', () => {
       expect(s.shapes.filter((sh) => sh.kind !== 'candles')).toEqual(asked.shapes)
       expect(s.name).toBe(asked.name)
     }
+  })
+
+  // "Is that ceiling flat, or slipping a little?" If both answers are fair, only
+  // one of them can be on the list.
+  it('never offers a second name that fits', () => {
+    const real = Object.values(import.meta.glob<{ default: RealData }>('../data/historicalCharts.json', { eager: true }))[0]?.default.windows ?? []
+    const made = [...windows, ...real]
+    let close = 0
+    for (let n = 0; n < realChoices(made, null).length; n++) {
+      const s = makeRealScenario(made, null, 9, n)!
+      const { near } = findChartPatterns(s.candles).find((m) => m.pattern.key === s.pattern!.key)!
+      close += near.length
+      expect(s.pattern!.options.filter((k) => near.includes(k)), `${s.real!.ticker} ${s.real!.decision}`).toEqual([])
+    }
+    expect(close).toBeGreaterThan(0)
   })
 
   it("doesn't mark a line wrong when it belongs to another pattern on the chart", () => {

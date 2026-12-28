@@ -65,14 +65,14 @@ export const CHART_SHAPES: Record<string, Points> = {
   breakout: [[0, 100], [8, 110], [16, 100], [24, 110.2], [32, 101], [40, 109.8], [44, 106], [47, 109], [48, 113]],
   falseBreakdown: [[0, 110], [8, 100], [16, 110], [24, 100.2], [32, 109], [40, 101], [44, 98], [45, 97.5], [46, 101.5]],
   higherHighsHigherLows: [[0, 100], [6, 108], [10, 104], [16, 112], [20, 108], [26, 116], [30, 112], [35, 119]],
-  ascendingChannel: [[0, 100], [10, 112], [16, 106], [22, 118], [28, 112], [34, 124], [38, 118]],
-  horizontalChannel: [[0, 106], [8, 110], [16, 100.2], [24, 110.3], [32, 100.1], [40, 109.8], [44, 104]],
+  ascendingChannel: [[0, 98], [10, 112], [16, 106], [22, 118], [28, 112], [34, 124], [38, 118]],
+  horizontalChannel: [[0, 108], [8, 110], [16, 100.2], [24, 110.3], [32, 100.1], [40, 109.8], [44, 104]],
   doubleBottom: [[0, 130], [15, 100], [23, 115], [31, 100.5], [36, 108]],
   tripleBottom: [[0, 140], [12, 100], [18, 112], [24, 100.3], [30, 112], [36, 100.2], [40, 107]],
   inverseHeadAndShoulders: [[0, 125], [10, 100], [16, 110], [22, 92], [28, 110.5], [34, 100.5], [40, 112]],
   ascendingTriangle: [[0, 90], [10, 110], [16, 96], [22, 110], [28, 103], [34, 110], [38, 106]],
   symmetricalTriangle: [[0, 105], [10, 120], [16, 90], [22, 114], [28, 97], [34, 109], [38, 104]],
-  risingWedge: [[0, 96], [10, 110], [16, 104], [22, 116], [28, 112], [34, 119], [40, 113.5]],
+  risingWedge: [[0, 91], [10, 109.5], [16, 100.5], [22, 112.5], [28, 108], [34, 115.5], [40, 110]],
   bullFlag: [[0, 98], [20, 100], [28, 125], [31, 120], [34, 123], [37, 118], [40, 121], [43, 117], [44, 122]],
   bullishPennant: [[0, 98], [18, 100], [26, 126], [29, 114], [32, 124], [35, 116.5], [38, 122], [41, 118], [44, 120.5], [46, 119.5], [47, 120.2]],
   cupAndHandle: [[0, 120], [4, 121], [10, 110], [16, 103], [22, 101], [28, 103], [34, 110], [40, 120.5], [44, 116], [46, 118]],
@@ -80,7 +80,7 @@ export const CHART_SHAPES: Record<string, Points> = {
   vBottom: [[0, 118], [16, 122], [24, 100], [31, 117], [33, 116]],
   diamondBottom: [[0, 128], [8, 100], [14, 112], [21, 97], [28, 119], [35, 92], [42, 110], [48, 100], [53, 108], [56, 104]],
   broadeningFormation: [[0, 105], [6, 110], [12, 100], [18, 113], [24, 97], [30, 116], [36, 94], [40, 104]],
-  descendingBroadeningWedge: [[0, 122], [6, 120], [12, 112], [18, 118], [24, 104], [30, 116], [36, 96], [40, 104]],
+  descendingBroadeningWedge: [[0, 122], [6, 120], [12, 110], [18, 116.5], [24, 101], [30, 113], [36, 92], [40, 99.5]],
   bullishRectangle: [[0, 90], [14, 108], [20, 101], [26, 108.2], [32, 101.2], [38, 108], [44, 104]],
   risingTrendline: [[0, 98], [6, 108], [10, 103], [17, 114], [22, 107], [28, 117], [34, 111], [40, 121], [43, 117]],
   bullishChangeOfCharacter: [[0, 118], [5, 124], [11, 110], [17, 118], [23, 104], [30, 121]],
@@ -195,15 +195,15 @@ export function chartExample(key: string): PatternExample | null {
   const base = CHART_SHAPES[key] ? key : MIRRORS[key]
   if (!base) return null
   // The random wiggle can blur a delicate shape, so try a few seeds in order
-  // and keep the first one the scanner recognises.
+  // and keep the clearest: the one that passes for the fewest other patterns.
   // Same result every time, because the seeds are fixed.
-  let fallback: PatternExample | null = null
-  for (let seed = 1; seed <= 40; seed++) {
+  let best: (PatternExample & { doubts: number }) | null = null
+  for (let seed = 1; seed <= 40 && best?.doubts !== 0; seed++) {
     let candles = candlesThrough(CHART_SHAPES[base], seed, GAPS[base])
     if (base !== key) candles = flip(candles)
     const match = findChartPatterns(candles).find((m) => m.pattern.key === key)
-    if (match) return { candles, shapes: match.shapes }
-    fallback ??= { candles, shapes: [] }
+    const doubts = match ? match.near.length : Infinity
+    if (!best || doubts < best.doubts) best = { candles, shapes: match?.shapes ?? [], doubts }
   }
-  return fallback
+  return best && { candles: best.candles, shapes: best.shapes }
 }

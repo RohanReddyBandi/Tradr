@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { findChartPatterns } from './chartPatterns'
+import { chartExample } from './examples'
 import { entryByKey, LIBRARY } from './library'
 import { detect, examplesOf, lookAlikes, nonExamples, twinOf } from './patternStudy'
 import { howToTrade, SPOT } from './spotting'
@@ -24,7 +26,20 @@ describe('studying a pattern', () => {
     }
   })
 
-  it('finds look-alikes for every pattern that really are not it', () => {
+  it('never teaches with a chart that could pass for something else', () => {
+    const charts = LIBRARY.filter((e) => e.kind === 'chart')
+    const doubts = charts.flatMap((e) =>
+      [chartExample(e.key)!, ...examplesOf(e.key, 7), ...examplesOf(e.key, 23)].flatMap((x) => {
+        const match = findChartPatterns(x.candles).find((m) => m.pattern.key === e.key)
+        // A rectangle is a horizontal channel too, by definition.
+        const near = match?.near.filter((k) => !(e.key.endsWith('Rectangle') && k === 'horizontalChannel'))
+        return near?.length === 0 ? [] : [`${e.key}: ${near ?? 'not seen'}`]
+      }),
+    )
+    expect(doubts).toEqual([])
+  })
+
+  it('finds look-alikes for every pattern that nobody could fairly call it', () => {
     const thin: string[] = []
     for (const e of LIBRARY) {
       const misses = nonExamples(e.key, 11)
@@ -33,7 +48,6 @@ describe('studying a pattern', () => {
     }
     expect(thin).toEqual([])
   })
-
 })
 
 describe('how to trade it', () => {

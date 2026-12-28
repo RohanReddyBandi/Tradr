@@ -3,6 +3,7 @@ import { drawRealCard, makeRealCard, readPaidOff, type RealData, type RealWindow
 import { analyze, findingsToDraw } from './analyze'
 import { generateCard } from './generator'
 import { defaultPlan } from './trade'
+import { realChoices } from './scenarios'
 import { inSentence } from './words'
 
 // These tests run when the data file is there (`npm run fetch-charts` makes
@@ -47,6 +48,26 @@ describe.skipIf(!hasData)('makeRealCard', () => {
     console.log(`real charts with a clear read: ${Math.round(directional * 100)}%`)
     expect(directional).toBeGreaterThan(0.25)
     expect(directional).toBeLessThan(0.95)
+  })
+
+  // A flash crash leaves one long wick that squashes the rest of the chart, and
+  // it can pass for a low that never was.
+  it('never deals a chart with one freak wick in the part you read', () => {
+    const freak = (w: RealWindow) => {
+      const bars = w.bars.slice(0, 60)
+      const usual = bars.reduce((sum, [, high, low]) => sum + high - low, 0) / bars.length
+      return bars.some(([open, high, low, close], i) => {
+        const around = [bars[i - 1], bars[i + 1]].filter(Boolean)
+        return Math.min(open, close, ...around.map((b) => b[2])) - low > 3.5 * usual || high - Math.max(open, close, ...around.map((b) => b[1])) > 3.5 * usual
+      })
+    }
+    const bad = new Set(pool.filter(freak).map((w) => `${w.ticker} ${w.decision}`))
+    expect(bad.size).toBeGreaterThan(0)
+    for (let n = 0; n < 400; n++) {
+      const { real } = drawRealCard(pool, n)
+      expect(bad).not.toContain(`${real!.ticker} ${real!.decision}`)
+    }
+    for (const { window: w } of realChoices(pool, null)) expect(bad).not.toContain(`${w.ticker} ${w.decision}`)
   })
 
   it('never labels a real chart easy', () => {

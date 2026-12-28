@@ -84,7 +84,7 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
         fade(ctx, 1 - off * 0.45, () => {
           drawGrid(ctx, view, scale, 0.7)
           drawCandles(ctx, scale, s.candles, lerp(s.candles.length * 0.72, s.candles.length, clamp((t - k * 0.12) / 1.5)))
-          drawNotes(ctx, view, scale, markup[k], s.candles, (n) => during(t, (s.is ? GO + 0.25 : WHY + 0.2) + n * 0.18, 0.6))
+          drawNotes(ctx, view, scale, markup[k], s.candles, (n) => during(t, (s.is ? GO + 0.25 : WHY + 0.2) + n * 0.18, 0.6), true)
         })
         // The letter, which turns into a tick or a cross.
         const cy = box.y + box.h / 2

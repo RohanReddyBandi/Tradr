@@ -41,6 +41,23 @@ export async function loadRealWindows(): Promise<RealWindow[]> {
 // The real charts, if they've loaded and there are any.
 export const loadedRealWindows = () => (windows && windows.length > 0 ? windows : null)
 
+// A flash crash (or one bad price in the data) leaves a single wick, far past
+// its own candle and the days next to it. It squashes the rest of the chart, and
+// it can pass for a low that never was. Charts showing one before the decision
+// aren't dealt.
+const FREAK_WICK = 3 // times a normal day's range
+
+export function hasFreakWick({ bars }: RealWindow): boolean {
+  const shown = bars.slice(0, VISIBLE_CANDLES)
+  const usual = shown.reduce((sum, [, high, low]) => sum + high - low, 0) / shown.length
+  return shown.some(([open, high, low, close], i) => {
+    const around = [shown[i - 1], shown[i + 1]].filter(Boolean)
+    const above = high - Math.max(open, close, ...around.map((b) => b[1]))
+    const below = Math.min(open, close, ...around.map((b) => b[2])) - low
+    return Math.max(above, below) > FREAK_WICK * usual
+  })
+}
+
 // How much each kind of pattern counts toward the chart's lean. Specific,
 // complete patterns count double; context like a trend or a level counts once.
 const WEIGHT: Record<PatternFamily, number> = {
@@ -144,10 +161,11 @@ function kindOf(card: ChartCard): Kind {
 
 export function drawRealCard(pool: RealWindow[], number: number): ChartCard {
   const want: Kind = Math.random() < NO_EDGE_SHARE ? 'no edge' : Math.random() < GOOD_READ_PAYS ? 'paid off' : 'lost'
+  const fit = pool.flatMap((w, i) => (hasFreakWick(w) ? [] : [i]))
   // Look through the unused charts in a random order. If none of the wanted
   // kind are left, start the pile over (the charts come around again).
   for (let round = 0; round < 2; round++) {
-    const unused = pool.map((_, i) => i).filter((i) => !used.has(i))
+    const unused = fit.filter((i) => !used.has(i))
     for (let k = unused.length - 1; k >= 0; k--) {
       const pick = Math.floor(Math.random() * (k + 1))
       const index = unused[pick]
@@ -162,5 +180,5 @@ export function drawRealCard(pool: RealWindow[], number: number): ChartCard {
     }
     for (const index of used) if (kinds.get(index) === want) used.delete(index)
   }
-  return makeRealCard(pool[Math.floor(Math.random() * pool.length)], number)
+  return makeRealCard(pool[fit[Math.floor(Math.random() * fit.length)] ?? 0], number)
 }

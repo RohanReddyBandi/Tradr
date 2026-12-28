@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Candle } from '../types'
-import { findChartPatterns, pickChartPatterns } from './chartPatterns'
+import { findChartPatterns, pickChartPatterns, type ChartPatternMatch } from './chartPatterns'
 import { generateCard, pathThrough } from './generator'
 import { makeRng } from './random'
+import type { RealData } from './realCards'
 import { SCANNER_MATCHES } from './setups'
 
 // Candles that trace straight lines through [index, price] points, with no
@@ -152,6 +153,78 @@ describe('findChartPatterns on hand-drawn shapes', () => {
 
   it('does not see a head and shoulders in a plain uptrend', () => {
     expect(names(shape([[0, 100], [40, 140]]))).not.toContain('Head and shoulders')
+  })
+})
+
+// The two lines of a triangle, wedge, or channel the way you'd see them: how many
+// degrees each one tilts with the chart drawn as a square, and how much of the
+// gap between them is left at the narrow end.
+function looks(m: ChartPatternMatch, candles: Candle[]) {
+  const [upper, lower] = m.shapes
+  if (upper.kind !== 'line' || lower.kind !== 'line') throw new Error('it takes two lines')
+  const height = Math.max(...candles.map((c) => c.high)) - Math.min(...candles.map((c) => c.low))
+  const tilt = ({ from, to }: typeof upper) => (Math.atan2((to.price - from.price) / height, (to.index - from.index) / candles.length) * 180) / Math.PI
+  const at = (l: typeof upper, i: number) => l.from.price + ((l.to.price - l.from.price) * (i - l.from.index)) / (l.to.index - l.from.index)
+  const [from, to] = [Math.min(upper.from.index, lower.from.index), upper.to.index]
+  const gaps = [at(upper, from) - at(lower, from), at(upper, to) - at(lower, to)]
+  return { top: Math.round(tilt(upper)), bottom: Math.round(tilt(lower)), left: Math.min(...gaps) / Math.max(...gaps) }
+}
+
+const realFiles = import.meta.glob<{ default: RealData }>('../data/historicalCharts.json', { eager: true })
+const realWindows = Object.values(realFiles)[0]?.default.windows ?? []
+
+describe('naming two lines', () => {
+  const FITS: Record<string, (look: ReturnType<typeof looks>) => boolean> = {
+    ascendingTriangle: ({ top, bottom }) => Math.abs(top) <= 12 && bottom > 0, // a flat ceiling
+    descendingTriangle: ({ top, bottom }) => Math.abs(bottom) <= 12 && top < 0, // a flat floor
+    symmetricalTriangle: ({ top, bottom }) => top < 0 && bottom > 0 && Math.min(-top, bottom) > Math.max(-top, bottom) / 4,
+    risingWedge: ({ top, bottom, left }) => top >= 10 && bottom > top && left < 0.75,
+    fallingWedge: ({ top, bottom, left }) => bottom <= -10 && top < bottom && left < 0.75,
+    ascendingChannel: ({ top, bottom, left }) => top > 0 && bottom > 0 && Math.abs(top - bottom) <= 16 && left > 0.4,
+    descendingChannel: ({ top, bottom, left }) => top < 0 && bottom < 0 && Math.abs(top - bottom) <= 16 && left > 0.4,
+    horizontalChannel: ({ top, bottom }) => Math.abs(top) < 20 && Math.abs(bottom) < 20 && Math.abs(top - bottom) <= 16,
+  }
+
+  // Real charts are where it matters: a ceiling that slips a little every day
+  // looks flat day by day, but nobody would call it flat after two months.
+  it.skipIf(realWindows.length === 0)('fits how they look on every real chart', () => {
+    const wrong: string[] = []
+    let seen = 0
+    for (const w of realWindows) {
+      const candles = w.bars.slice(0, 60).map(([open, high, low, close], time) => ({ time, open, high, low, close }))
+      for (const m of findChartPatterns(candles)) {
+        const fits = FITS[m.pattern.key]
+        if (!fits) continue
+        seen++
+        const look = looks(m, candles)
+        if (!fits(look)) wrong.push(`${w.ticker} ${w.decision} ${m.pattern.name} ${JSON.stringify(look)}`)
+      }
+    }
+    expect(seen).toBeGreaterThan(40)
+    expect(wrong).toEqual([])
+  })
+
+  const near = (points: [number, number][], key: string) => findChartPatterns(shape(points)).find((m) => m.pattern.key === key)?.near
+  // Lows that climb 10 in 24 days, under a ceiling that slips by `slip` meanwhile.
+  const triangle = (slip: number): [number, number][] => [[0, 106], [10, 110], [16, 94], [22, 110 - slip / 2], [28, 99], [34, 110 - slip], [36, 109 - slip]]
+
+  it('says which other names would be fair', () => {
+    expect(near(triangle(0), 'ascendingTriangle')).toEqual([])
+    expect(near(triangle(1.6), 'ascendingTriangle')).toEqual(['symmetricalTriangle'])
+    expect(near(triangle(3), 'symmetricalTriangle')).toEqual(['ascendingTriangle'])
+    expect(near(triangle(6), 'symmetricalTriangle')).toEqual([])
+  })
+
+  it('does the same upside down', () => {
+    expect(near(mirror(triangle(1.6)), 'descendingTriangle')).toEqual(['symmetricalTriangle'])
+    expect(near(mirror(triangle(3)), 'symmetricalTriangle')).toEqual(['descendingTriangle'])
+  })
+
+  it('has no doubts about the textbook shapes', () => {
+    for (const name of ['Ascending triangle', 'Symmetrical triangle', 'Ascending channel', 'Horizontal channel']) {
+      const m = findChartPatterns(shape(SHAPES.find(([n]) => n === name)![1])).find((x) => x.pattern.name === name)!
+      expect(m.near, name).toEqual([])
+    }
   })
 })
 

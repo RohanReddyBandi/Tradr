@@ -44,7 +44,9 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
           >
             {pattern.verdict === 'right'
               ? pattern.answer && pattern.answer.toLowerCase() !== pattern.name.toLowerCase()
-                ? `The main pattern was ${aOrAn(pattern.answer)}, and the scanner sees your ${inSentence(pattern.name)} too.`
+                ? pattern.closeCall
+                  ? `It’s closest to ${aOrAn(pattern.answer)}, but it could pass for yours too, so that counts.`
+                  : `The main pattern was ${aOrAn(pattern.answer)}, and the scanner sees your ${inSentence(pattern.name)} too.`
                 : 'That was the pattern on this chart.'
               : pattern.verdict === 'close'
                 ? `It was ${aOrAn(pattern.answer!)}: the same kind of pattern, but not quite this one.`

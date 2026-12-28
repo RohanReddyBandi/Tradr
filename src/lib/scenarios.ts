@@ -11,7 +11,7 @@ import { LIBRARY, entryByKey, findEntry } from './library'
 import { drawPattern, followThrough, lookAlikes } from './patternStudy'
 import { lineAt, type Line } from './userMarkup'
 import { areSwings, illustrativeVolume } from './annotate'
-import { makeRealCard, type RealWindow } from './realCards'
+import { hasFreakWick, makeRealCard, type RealWindow } from './realCards'
 
 // Real-world practice for the Learn tab: a full, messy chart (the same kind
 // the swipe cards use, or a real stock's) with a pattern in it. You read it
@@ -109,7 +109,8 @@ function ticketsFor(key: string): SetupTicket[] {
 // ---------------------------------------------------------------------------
 
 // Four choices: the answer, then its look-alikes and others from its group,
-// leaving out anything else the detectors see here (so only one is right).
+// leaving out anything else the detectors see here, close calls included (so
+// only one is right).
 function choices(key: string, also: string[], rng: Rng): string[] {
   const entry = entryByKey(key)!
   const pool = [
@@ -167,7 +168,7 @@ function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | n
   const last = candles.length - 1
   const atr = averageTrueRange(candles, last)
   const findingKeys = card.setup.chartFindings.map((f) => findEntry(f.name)?.key).filter((k): k is string => !!k)
-  const scanned = findChartPatterns(candles).map((m) => m.pattern.key)
+  const scanned = findChartPatterns(candles).flatMap((m) => [m.pattern.key, ...m.near])
   const focusKind = focus ? entryByKey(focus)?.kind : null
 
   // The chart pattern question.
@@ -287,7 +288,7 @@ const realPools = new WeakMap<RealWindow[], RealEntry[]>()
 function realPool(windows: RealWindow[]): RealEntry[] {
   let pool = realPools.get(windows)
   if (!pool) {
-    pool = windows.map((window) => {
+    pool = windows.filter((w) => !hasFreakWick(w)).map((window) => {
       const read = makeRealCard(window, 1)
       // Ask about a pattern that agrees with the chart's overall read first.
       const agree = (f: { bias: Bias }) => (f.bias === read.setup.bias ? 0 : 1)

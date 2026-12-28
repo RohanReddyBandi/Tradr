@@ -131,6 +131,7 @@ export interface PatternGuess {
   key: string
   name: string
   verdict: 'right' | 'close' | 'wrong' // close: same kind of pattern (both flags, both reversals...)
+  closeCall: boolean // right, because the chart fits this name almost as well as its own
   answer: string | null // the chart's main pattern
 }
 
@@ -234,14 +235,14 @@ function gradeLine(card: ChartCard, line: Line, drawing: number, atr: number): L
 function gradePattern(card: ChartCard, key: string): PatternGuess {
   const name = entryByKey(key)?.name ?? key
   const answers = card.setup.chartFindings.map((f) => findEntry(f.name)?.key).filter((k): k is string => !!k)
-  const scanned = findChartPatterns(card.candles)
-    .filter((m) => m.bias === card.setup.bias || m.bias === 'neutral')
-    .map((m) => m.pattern.key)
+  const scanned = findChartPatterns(card.candles).filter((m) => m.bias === card.setup.bias || m.bias === 'neutral')
   const answer = card.setup.chartFindings[0]?.name ?? null
-  if (answers.includes(key) || scanned.includes(key)) return { key, name, verdict: 'right', answer }
+  const guess = { key, name, answer, closeCall: false }
+  if (answers.includes(key) || scanned.some((m) => m.pattern.key === key)) return { ...guess, verdict: 'right' }
+  if (scanned.some((m) => m.near.includes(key))) return { ...guess, verdict: 'right', closeCall: true }
   const family = CHART_PATTERNS[key]?.family
   const close = answers.some((k) => CHART_PATTERNS[k]?.family === family)
-  return { key, name, verdict: close ? 'close' : 'wrong', answer }
+  return { ...guess, verdict: close ? 'close' : 'wrong' }
 }
 
 // null when you didn't draw or name anything.

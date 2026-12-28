@@ -1,7 +1,7 @@
 import type { Bias, Candle, Shape } from '../types'
 import { makeRng, type Rng } from './random'
 import { CANDLE_PATTERNS, findCandlePatterns } from './candlePatterns'
-import { findChartPatterns } from './chartPatterns'
+import { findChartPatterns, type ChartPatternMatch } from './chartPatterns'
 import { CANDLE_RECIPES, CHART_SHAPES, GAPS, MIRRORS, R, candleExample, candlesThrough, chartExample, flip, type PatternExample, type Points } from './examples'
 import { SIGNAL_RECIPES } from './signalCandles'
 import { entryByKey } from './library'
@@ -30,17 +30,18 @@ export const patternSize = (key: string) => CANDLE_PATTERNS.find((p) => p.key ==
 export interface Drawn {
   candles: Candle[]
   shapes: Shape[]
-  detected: string[] // every pattern the detectors see (at the last candle, for candlesticks)
+  detected: string[] // every name that fits, as `detect` gives them
   ok: boolean // did the detector see the pattern that was drawn?
 }
 
 const isCandleKey = (key: string) => entryByKey(key)?.kind === 'candle'
 
-// What the detectors see: every chart pattern, or the candlestick patterns ending on the last candle.
+// Every name that fits a chart: the patterns the scanner sees, then its close calls.
+const namesOf = (matches: ChartPatternMatch[]) => [...matches.map((m) => m.pattern.key), ...matches.flatMap((m) => m.near)]
+
+// What the detectors see: the names that fit the chart, or the candlestick patterns ending on the last candle.
 export function detect(candles: Candle[], kind: 'chart' | 'candle'): string[] {
-  return kind === 'chart'
-    ? findChartPatterns(candles).map((m) => m.pattern.key)
-    : findCandlePatterns(candles, [candles.length - 1]).map((m) => m.pattern.key)
+  return kind === 'chart' ? namesOf(findChartPatterns(candles)) : findCandlePatterns(candles, [candles.length - 1]).map((m) => m.pattern.key)
 }
 
 // A variation on a pattern's outline: stretched or squeezed in time, taller
@@ -63,18 +64,23 @@ function varyShape(points: Points, gaps: [number, number][] = [], rng: Rng): { p
 
 function drawChart(key: string, rng: Rng): Drawn {
   const base = CHART_SHAPES[key] ? key : MIRRORS[key]
-  for (let attempt = 0; attempt < 12; attempt++) {
+  // Keep the clearest one: the drawing that passes for the fewest other patterns.
+  let best: (Drawn & { doubts: number }) | null = null
+  for (let attempt = 0; attempt < 12 && best?.doubts !== 0; attempt++) {
     // Most tries reshape the outline; the last few use it as it is.
     const shape = attempt < 8 ? varyShape(CHART_SHAPES[base], GAPS[base], rng) : { points: CHART_SHAPES[base], gaps: GAPS[base] }
     let candles = candlesThrough(shape.points, rng.int(1, 1_000_000), shape.gaps)
     if (base !== key) candles = flip(candles)
     const found = findChartPatterns(candles)
     const match = found.find((m) => m.pattern.key === key)
-    if (match) return { candles, shapes: match.shapes, detected: found.map((m) => m.pattern.key), ok: true }
+    if (match && (!best || match.near.length < best.doubts)) {
+      best = { candles, shapes: match.shapes, detected: namesOf(found), ok: true, doubts: match.near.length }
+    }
   }
+  if (best) return best
   const example = chartExample(key)!
   const found = findChartPatterns(example.candles)
-  return { ...example, detected: found.map((m) => m.pattern.key), ok: found.some((m) => m.pattern.key === key) }
+  return { ...example, detected: namesOf(found), ok: found.some((m) => m.pattern.key === key) }
 }
 
 // A natural-looking move into a pattern: candles of different sizes, mostly
@@ -177,7 +183,7 @@ const CONFUSED_WITH: Record<string, string[]> = {
   falseBreakdown: ['supportLevel', 'breakdown', 'doubleBottom'],
   higherHighsHigherLows: ['ascendingChannel', 'risingTrendline', 'broadeningFormation'],
   ascendingChannel: ['risingWedge', 'higherHighsHigherLows', 'risingTrendline'],
-  horizontalChannel: ['bullishRectangle', 'symmetricalTriangle', 'tripleBottom'],
+  horizontalChannel: ['ascendingChannel', 'symmetricalTriangle', 'broadeningFormation'],
   doubleBottom: ['tripleBottom', 'inverseHeadAndShoulders', 'vBottom', 'falseBreakdown'],
   tripleBottom: ['doubleBottom', 'inverseHeadAndShoulders', 'horizontalChannel'],
   inverseHeadAndShoulders: ['tripleBottom', 'doubleBottom', 'diamondBottom'],
@@ -315,7 +321,7 @@ function chartNearMisses(key: string, rng: Rng): Specimen[] {
   ]
 }
 
-// Look-alikes (drawn fresh, and checked not to read as the pattern) and near misses.
+// Look-alikes (drawn fresh, and checked that nobody could fairly call them the pattern) and near misses.
 export function nonExamples(key: string, seed: number): Specimen[] {
   const rng = makeRng(seed)
   const kind = isCandleKey(key) ? 'candle' : 'chart'

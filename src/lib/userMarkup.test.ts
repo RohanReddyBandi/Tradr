@@ -3,6 +3,7 @@ import { candlesThrough } from './examples'
 import { generateCard } from './generator'
 import { findSignalPatterns } from './candlePatterns'
 import { gradeMarkup, lineAt, lineVerdict, readLine, type Line } from './userMarkup'
+import { findChartPatterns } from './chartPatterns'
 import { findEntry } from './library'
 import type { ChartCard } from '../types'
 
@@ -94,6 +95,21 @@ describe('gradeMarkup', () => {
       return
     }
     throw new Error('no card with a library pattern')
+  })
+
+  // A ceiling that slips a little: some would say ascending, some symmetrical.
+  it('counts a name that fits almost as well', () => {
+    for (let seed = 1; seed < 4000; seed++) {
+      const card = generateCard(1, seed, 'hard', { key: 'triangle', bias: 'bullish' })
+      const answers = card.setup.chartFindings.map((f) => findEntry(f.name)?.key)
+      const found = findChartPatterns(card.candles)
+      const key = found.filter((m) => answers.includes(m.pattern.key)).flatMap((m) => m.near).find((k) => !answers.includes(k) && !found.some((m) => m.pattern.key === k))
+      if (!key) continue
+      const { pattern } = gradeMarkup(card, { drawings: [], pattern: key })!
+      expect(pattern).toMatchObject({ verdict: 'right', closeCall: true })
+      return
+    }
+    throw new Error('no close call to grade')
   })
 
   it('marks a candle right when the detector sees that pattern there', () => {

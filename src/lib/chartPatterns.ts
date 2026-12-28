@@ -230,6 +230,7 @@ export interface ChartPatternMatch {
   labelAt?: ChartPoint
   start: number // first candle involved
   end: number // last candle involved
+  near: string[] // close calls: other names someone could fairly give it (never marked wrong)
 }
 
 // Tuning knobs, all in ATRs.
@@ -322,7 +323,7 @@ function lowestLow(candles: Candle[], from: number, to: number): ChartPoint {
 
 function found(key: string, shapes: Shape[], start: number, end: number, labelAt?: ChartPoint, bias?: Bias): ChartPatternMatch {
   const pattern = CHART_PATTERNS[key]
-  return { pattern, bias: bias ?? pattern.bias, shapes, labelAt, start, end }
+  return { pattern, bias: bias ?? pattern.bias, shapes, labelAt, start, end, near: [] }
 }
 
 // --- Flipping (see the note at the top) ---
@@ -390,7 +391,12 @@ const multipleBottom: Detector = ({ candles, pivots, atr, last, close }, side) =
   const triple = same.length === 3
   const key = triple ? pick(side, 'tripleBottom', 'tripleTop') : pick(side, 'doubleBottom', 'doubleTop')
   const ordinal = ['1st', '2nd', '3rd']
-  return found(
+  // Close calls: a third low that's only just too far off to count, or a middle one that hangs down like a head.
+  const third = lows[lows.length - 3]
+  const near = triple
+    ? Math.min(same[0].price, same[2].price) - same[1].price > 0.15 * (neck - floor) ? [pick(side, 'inverseHeadAndShoulders', 'headAndShoulders')] : []
+    : third && Math.abs(third.price - latest.price) <= 1.6 * SAME_PRICE * atr ? [pick(side, 'tripleBottom', 'tripleTop')] : []
+  const match = found(
     key,
     [
       { kind: 'level', price: floor, fromIndex: Math.max(0, same[0].index - 3), toIndex: last, label: pick(side, 'Support', 'Resistance') },
@@ -401,6 +407,7 @@ const multipleBottom: Detector = ({ candles, pivots, atr, last, close }, side) =
     last,
     { index: Math.round((same[0].index + latest.index) / 2), price: floor - 1.8 * atr },
   )
+  return { ...match, near }
 }
 
 // Inverse head and shoulders: five swings ending at the latest low go
@@ -420,7 +427,9 @@ const headAndShoulders: Detector = ({ pivots, atr, last }, side) => {
 
   const neckline = lineThrough(pt(neck1), pt(neck2))
   const from = Math.max(0, neck1.index - 3)
-  return found(
+  // A head that barely sticks out could pass for three equal lows.
+  const near = Math.min(left.price, right.price) - head.price < 0.35 * depth ? [pick(side, 'tripleBottom', 'tripleTop')] : []
+  const match = found(
     pick(side, 'inverseHeadAndShoulders', 'headAndShoulders'),
     [
       { kind: 'line', from: { index: from, price: neckline(from) }, to: { index: last, price: neckline(last) }, label: 'Neckline' },
@@ -432,6 +441,7 @@ const headAndShoulders: Detector = ({ pivots, atr, last }, side) => {
     last,
     { index: head.index, price: neckline(head.index) + 1.8 * atr },
   )
+  return { ...match, near }
 }
 
 // Cup and handle: high (left rim), a rounded low, a high at the same price
@@ -506,10 +516,11 @@ const flagOrPennant: Detector = ({ candles, pivots, atr, last }, side) => {
 
     const widthStart = upper.at(top.index + 1) - lower.at(top.index + 1)
     const widthEnd = upper.at(pauseEnd) - lower.at(pauseEnd)
-    const pennant = widthEnd < 0.6 * widthStart
-    const key = pennant ? pick(side, 'bullishPennant', 'bearishPennant') : pick(side, 'bullFlag', 'bearFlag')
+    const names = [pick(side, 'bullishPennant', 'bearishPennant'), pick(side, 'bullFlag', 'bearFlag')]
+    const squeeze = widthEnd / widthStart
+    const [key, other] = squeeze < 0.6 ? names : names.reverse()
     const from = top.index
-    return found(
+    const match = found(
       key,
       [
         { kind: 'line', from: base, to: pt(top), label: 'Pole' },
@@ -520,6 +531,7 @@ const flagOrPennant: Detector = ({ candles, pivots, atr, last }, side) => {
       last,
       { index: from + 3, price: upper.at(from + 3) + 1.5 * atr },
     )
+    return { ...match, near: squeeze > 0.45 && squeeze < 0.75 ? [other] : [] }
   }
   return null
 }
@@ -925,12 +937,72 @@ const marketStructure: Detector = ({ pivots, atr, last }, side) => {
   return found(pick(side, 'higherHighsHigherLows', 'lowerHighsLowerLows'), shapes, run[0].index, last)
 }
 
+// --- What to call two lines ---
+
+// Where one name turns into the next, judged by how the lines look with the
+// chart drawn as a square. The middle number is the cutoff. Between the outer
+// two, an eye could go either way.
+type Cutoff = [from: number, cut: number, to: number]
+const FLAT: Cutoff = [7, 11, 18] // degrees: a line tilting less than this looks flat
+const PARALLEL: Cutoff = [9, 15, 21] // degrees: two lines this close in steepness look parallel...
+const NARROW: Cutoff = [0.35, 0.45, 0.65] // ...unless the narrow end of the gap is under this share of the wide end
+const RALLY: Cutoff = [2, 4, 6] // ATRs: a flat range right after a move this big is a pause in a trend
+
+interface TwoLines {
+  top: number // how steeply the top line climbs, in degrees (negative: it falls)
+  bottom: number
+  gapStart: number // the space between them at the left end
+  gapEnd: number
+  into: number // how far price climbed right before them, in ATRs
+}
+
+// Every name that fits, best one first. The rest are close calls.
+function lineNames({ top, bottom, gapStart, gapEnd, into }: TwoLines): string[] {
+  const apart = top - bottom
+  const left = Math.min(gapStart, gapEnd) / Math.max(gapStart, gapEnd)
+  const tilt = (top + bottom) / 2
+  // One falls and the other climbs, about equally.
+  const mirrored = top < 0 && bottom > 0 && Math.min(-top, bottom) > 0.5 * Math.max(-top, bottom)
+
+  // `fair` moves each cutoff to the far end of its zone, so the names on both sides of it pass.
+  const named = (fair: boolean) => {
+    const under = (x: number, [, cut, to]: Cutoff) => Math.abs(x) < (fair ? to : cut)
+    const over = (x: number, [from, cut]: Cutoff) => Math.abs(x) >= (fair ? from : cut)
+    const parallel = under(apart, PARALLEL) && over(left, NARROW)
+    const uneven = over(apart, PARALLEL) || under(left, NARROW)
+    const closing = uneven && gapEnd < gapStart
+    const opening = uneven && gapEnd >= gapStart
+    const level = parallel && under(tilt, FLAT)
+    const fits: [string, boolean][] = [
+      ['symmetricalTriangle', closing && top < 0 && bottom > 0 && (mirrored || (over(top, FLAT) && over(bottom, FLAT)))],
+      ['ascendingTriangle', closing && !mirrored && bottom > Math.abs(top) && under(top, FLAT)],
+      ['descendingTriangle', closing && !mirrored && -top > Math.abs(bottom) && under(bottom, FLAT)],
+      ['risingWedge', closing && top > 0 && over(top, FLAT)],
+      ['fallingWedge', closing && bottom < 0 && over(bottom, FLAT)],
+      ['ascendingBroadeningWedge', opening && bottom > 0 && over(bottom, FLAT)],
+      ['descendingBroadeningWedge', opening && top < 0 && over(top, FLAT)],
+      ['broadeningFormation', opening && (bottom <= 0 || under(bottom, FLAT)) && (top >= 0 || under(top, FLAT))],
+      ['ascendingChannel', parallel && tilt > 0 && over(tilt, FLAT)],
+      ['descendingChannel', parallel && tilt < 0 && over(tilt, FLAT)],
+      ['bullishRectangle', level && into > 0 && over(into, RALLY)],
+      ['bearishRectangle', level && into < 0 && over(into, RALLY)],
+      ['horizontalChannel', level && (fair || under(into, RALLY))], // a rectangle is a horizontal channel too
+    ]
+    return fits.flatMap(([key, fit]) => (fit ? [key] : []))
+  }
+
+  const [best] = named(false)
+  return best ? [best, ...named(true).filter((key) => key !== best)] : []
+}
+
 const BREAK_FRESH = 10 // trading days a breakout stays worth mentioning: two weeks
 
 // Channels, triangles, and wedges: fit one line through the swing highs and
 // one through the swing lows, then look at how the two lines relate.
 function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternMatch[] {
   const swings = pivots.filter((p) => p.confirmed && last - p.index <= 50)
+  const height = highestHigh(candles, 0, last).price - lowestLow(candles, 0, last).price
+  const degrees = (slope: number) => (Math.atan((slope * candles.length) / height) * 180) / Math.PI
 
   // Use as many recent swings as fit the lines well (at least 4).
   for (let count = Math.min(8, swings.length); count >= 4; count--) {
@@ -955,41 +1027,6 @@ function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternM
     const inside = span.filter((c, i) => c.high <= upper.at(start + i) + 0.8 * atr && c.low >= lower.at(start + i) - 0.8 * atr)
     if (inside.length < 0.9 * span.length) continue
 
-    // Slopes in ATRs per candle. "Flat" means under 0.04.
-    const up = upper.slope / atr
-    const down = lower.slope / atr
-    const rising = (s: number) => s > 0.04
-    const falling = (s: number) => s < -0.04
-    const flat = (s: number) => !rising(s) && !falling(s)
-
-    let key: string | null = null
-    if (widthEnd < 0.65 * widthStart) {
-      // Squeezing together: a triangle or a wedge.
-      if (flat(up) && rising(down)) key = 'ascendingTriangle'
-      else if (flat(down) && falling(up)) key = 'descendingTriangle'
-      else if (falling(up) && rising(down)) key = 'symmetricalTriangle'
-      else if (rising(up) && rising(down)) key = 'risingWedge'
-      else if (falling(up) && falling(down)) key = 'fallingWedge'
-    } else if (widthEnd > 1.5 * widthStart && widthStart > 0) {
-      // Spreading apart: a broadening pattern (a megaphone). Two swings
-      // spreading apart happen all the time, so these need five or more.
-      if (used.length < 5) continue
-      if (rising(up) && rising(down)) key = 'ascendingBroadeningWedge'
-      else if (falling(up) && falling(down)) key = 'descendingBroadeningWedge'
-      else if (!falling(up) && !rising(down)) key = 'broadeningFormation'
-    } else if (Math.abs(up - down) <= 0.08 && widthStart >= 2 * atr) {
-      // Parallel: a channel. A flat one right after a trend is a rectangle,
-      // a pause that usually carries on in the trend's direction.
-      const slope = (up + down) / 2
-      if (rising(slope)) key = 'ascendingChannel'
-      else if (falling(slope)) key = 'descendingChannel'
-      else {
-        const into = start >= 8 ? candles[start].close - candles[Math.max(0, start - 15)].close : 0
-        key = into > 4 * atr ? 'bullishRectangle' : into < -4 * atr ? 'bearishRectangle' : 'horizontalChannel'
-      }
-    }
-    if (!key) return []
-
     // Has price left the pattern? Squeezing lines meet in the end, and past that
     // point there's nothing left to break out of, so look no further than there.
     const outside = (i: number, price: number) => (price > upper.at(i) + 0.25 * atr ? 'up' : price < lower.at(i) - 0.25 * atr ? 'down' : null)
@@ -999,6 +1036,19 @@ function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternM
     // The lines end at the candle that broke out, or carry on to the latest one.
     let edge = stop
     if (broke) while (edge - 1 > end && outside(edge - 1, candles[edge - 1].close) === broke) edge--
+
+    // Name them by what gets drawn, all the way to where they end.
+    const [key, ...near] = lineNames({
+      top: degrees(upper.slope),
+      bottom: degrees(lower.slope),
+      gapStart: widthStart,
+      gapEnd: upper.at(edge) - lower.at(edge),
+      into: start >= 8 ? (candles[start].close - candles[Math.max(0, start - 15)].close) / atr : 0,
+    })
+    // Two swings spreading apart happen all the time, so a megaphone needs five or more.
+    if (/broadening/i.test(key) && used.length < 5) return []
+    if (CHART_PATTERNS[key].family === 'channel' && widthStart < 2 * atr) return [] // too thin to be a channel
+
     if (!broke && stop < last) continue // the lines met with price still inside: it fizzled out
     if (broke && outside(edge, close) !== broke) continue // it broke out, then came back
     if (last - edge > BREAK_FRESH) continue // it broke out weeks ago: price has moved on
@@ -1012,7 +1062,7 @@ function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternM
       { kind: 'line', from: { index: upperFrom, price: upper.at(upperFrom) }, to: { index: edge, price: upper.at(edge) } },
       { kind: 'line', from: { index: lowerFrom, price: lower.at(lowerFrom) }, to: { index: edge, price: lower.at(edge) } },
     ]
-    const matches = [found(key, shapes, start, last, { index: start + 3, price: upper.at(start + 3) + 1.5 * atr }, bias)]
+    const matches = [{ ...found(key, shapes, start, last, { index: start + 3, price: upper.at(start + 3) + 1.5 * atr }, bias), near }]
     if (broke) {
       const c = candles[edge]
       matches.push(
