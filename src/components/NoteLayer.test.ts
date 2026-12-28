@@ -26,13 +26,24 @@ function read(html: string) {
     .map(({ text, get }) => {
       const size = Number(get('font-size'))
       const wide = text.length * size * 0.72
-      return { text, box: { x: Number(get('x')) - wide / 2, y: Number(get('y')) - size * 0.75, width: wide, height: size * 0.75 } as Box }
+      return { text, color: get('fill'), box: { x: Number(get('x')) - wide / 2, y: Number(get('y')) - size * 0.75, width: wide, height: size * 0.75 } as Box }
     })
   const numbers = elements('circle').map(({ get }): Box => ({ x: Number(get('cx')) - 9, y: Number(get('cy')) - 9, width: 18, height: 18 }))
   const lines = elements('line')
     .filter((l) => l.get('stroke-linecap') === 'round')
-    .map(({ get }) => ['x1', 'y1', 'x2', 'y2'].map((k) => Number(get(k))))
+    .map(({ get }) => ({ color: get('stroke'), ends: ['x1', 'y1', 'x2', 'y2'].map((k) => Number(get(k))) }))
   return { words, numbers, lines }
+}
+
+// The closest any of these lines gets to a box, and where.
+function nearest(box: Box, lines: number[][]): { gap: number; y: number } | null {
+  const spots = lines.flatMap(([x1, y1, x2, y2]) =>
+    Array.from({ length: 101 }, (_, k) => {
+      const [x, y] = [x1 + ((x2 - x1) * k) / 100, y1 + ((y2 - y1) * k) / 100]
+      return { gap: Math.hypot(Math.max(box.x - x, 0, x - box.x - box.width), Math.max(box.y - y, 0, y - box.y - box.height)), y }
+    }),
+  )
+  return spots.length ? spots.reduce((best, spot) => (spot.gap < best.gap ? spot : best)) : null
 }
 
 function draw(entry: LibraryEntry, width: number) {
@@ -68,7 +79,7 @@ describe('the words and lines on a lesson’s chart', () => {
     for (const entry of LIBRARY) {
       const { lines, notes } = draw(entry, PHONE)
       expect(lines.length, entry.name).toBe(notes.filter((n) => n.kind === 'hline' || n.kind === 'line').length)
-      for (const [x1, y1, x2, y2] of lines) {
+      for (const { ends: [x1, y1, x2, y2] } of lines) {
         expect(Math.hypot(x2 - x1, y2 - y1), entry.name).toBeGreaterThan(12)
         for (const n of [x1, y1, x2, y2]) expect(Number.isFinite(n), entry.name).toBe(true)
       }
@@ -77,13 +88,13 @@ describe('the words and lines on a lesson’s chart', () => {
 })
 
 describe('the chart in the stop loss drill', () => {
-  it('leaves the lines you drag, and their tags, clear', () => {
+  it('leaves the lines you drag, and their tags, clear of words that name something else', () => {
     chart.width = PHONE
     const nothing = () => {}
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 120; k++) {
       vi.spyOn(Math, 'random').mockReturnValue((k * 0.618 + 0.137) % 1) // the chart it deals
       const html = renderToStaticMarkup(createElement(ExitDrill, { onRoundDone: nothing, onRunDone: nothing, onExit: nothing }))
-      const { words, numbers } = read(html)
+      const { words, numbers, lines } = read(html)
       const levels = [
         ...[...html.matchAll(/role="slider"[^>]*style="top:([\d.]+)px[^"]*height:([\d.]+)px"/g)].map((m) => ({ y: Number(m[1]) + Number(m[2]) / 2, tag: 34 })),
         { y: Number(html.match(/style="top:([\d.]+)px;right:8px[^"]*">Entry</)![1]), tag: 48 },
@@ -97,6 +108,13 @@ describe('the chart in the stop loss drill', () => {
           expect(overlap(box, tagBox), `chart ${k}: ${text}`).toBe(0)
           expect(overlap(box, { x: 0, y: y - 0.75, width: plot, height: 1.5 }), `chart ${k}: ${text}`).toBe(0)
         }
+      }
+      // A word is right beside the line it names, or past its numbers. Never past one of those lines too.
+      for (const { text, color, box } of words) {
+        const near = nearest(box, lines.filter((l) => l.color === color).map((l) => l.ends))
+        if (!near || near.gap < 15) continue
+        const middle = box.y + box.height / 2
+        expect(levels.filter(({ y }) => y > Math.min(near.y, middle) && y < Math.max(near.y, middle)), `chart ${k}: ${text}`).toEqual([])
       }
     }
   })

@@ -27,7 +27,7 @@ interface Props {
   shadeFrom?: number // shade the replay zone from this candle position on
   label: string // for screen readers
   overlay?: (project: Projector) => ReactNode // drawing tools on top of the price area
-  keepOff?: (scale: Scale, plotWidth: number) => Box[] // where the overlay is, so the words stay clear of it
+  keepOff?: (scale: Scale, plotWidth: number) => { boxes: Box[]; lines: Box[] } // where the overlay is, so the words stay clear of it
   bodyWidth?: number // candle bodies this many pixels wide (default: 60% of a slot)
   children?: (scale: Scale, plotWidth: number) => ReactNode // extra SVG over the candles
 }
@@ -137,7 +137,7 @@ export function AnnotatedChart({ candles, later = [], slots, range, notes = [], 
             priceHeight={priceHeight}
             height={height}
             title={title ? { x: (width - titleWidth) / 2, y: 0, width: titleWidth, height: titleEnd } : null}
-            keepOff={keepOff?.(scale, plot) ?? []}
+            keepOff={keepOff?.(scale, plot) ?? { boxes: [], lines: [] }}
             nowFrom={titleEnd}
             compact={!!compact}
           />

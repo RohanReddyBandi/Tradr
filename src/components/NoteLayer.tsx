@@ -39,7 +39,7 @@ interface Props {
   priceHeight: number // and its height
   height: number // of the whole chart
   title: Box | null // the title, which words stay off
-  keepOff: Box[] // and anything drawn on top of the chart
+  keepOff: { boxes: Box[]; lines: Box[] } // and whatever's drawn on top of the chart
   nowFrom: number // where the "now" line starts
   compact: boolean // small charts get no words
 }
@@ -54,7 +54,7 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
   const say = (word: Word) => {
     if (!compact) words.push(word)
   }
-  const taken: Box[] = title ? [title, ...keepOff] : [...keepOff]
+  const taken: Box[] = title ? [title, ...keepOff.boxes] : [...keepOff.boxes]
   const segments: Segment[] = []
 
   const shapes = notes.map((n, k): ReactNode => {
@@ -85,15 +85,18 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
           // Fibonacci levels are close together, so each percentage has to be on the same side of its line.
           const sides = /%$/.test(text) ? [1] : n.role === 'support' ? BELOW : ABOVE
           const width = textWidth(text, size)
-          const spots = (away: number, where: number[]) => beside([x1, y1, x2, y2], width, size, where, sides, away)
-          const ends: [number, number][] = [[x2 + width / 2 + 7, y2], [x1 - width / 2 - 7, y1]] // past the end of it, where price fills both sides
+          const spots = (away: number, where: number[], on = sides) => beside([x1, y1, x2, y2], width, size, where, on, away)
+          // Where price fills both sides: past the end of the line, past the numbers (but not past one of
+          // the overlay's lines too), or a little above or below the end if something else runs along there.
+          const ends = (down: number): [number, number][] => [[x2 + width / 2 + 7, y2 + down], [x1 - width / 2 - 7, y1 + down]]
+          const past = spots(PAST_NUMBERS, [0.5, 0.3, 0.7], sides.slice(0, 1)).filter(([, my]) => !keepOff.lines.some((l) => l.y > Math.min(my, y1, y2) && l.y < Math.max(my, y1, y2)))
           say({
             key,
             text,
             size,
             color: ROLE_COLOR[n.role],
             ...(target && { weight: 600, opacity: 0.8 }),
-            middles: [...spots(CLEAR, along), ...(target || sides.length < 2 ? [] : [...ends, ...spots(PAST_NUMBERS, [0.5, 0.3, 0.7])])],
+            middles: [...spots(CLEAR, along), ...(target || sides.length < 2 ? [] : [...ends(0), ...past, ...ends(-sides[0] * 9), ...ends(sides[0] * 9)])],
           })
         }
         return (
@@ -199,7 +202,7 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
         ...candleBoxes([...candles, ...later], scale),
         ...(now ? [{ x: x(now.index) - 1, y: nowFrom, width: 2, height }] : []),
       ],
-      lines: segments.flatMap((line) => slanted(line, 2)),
+      lines: [...segments.flatMap((line) => slanted(line, 2)), ...keepOff.lines],
     },
   )
 
