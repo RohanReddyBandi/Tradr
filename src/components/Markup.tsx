@@ -4,7 +4,7 @@ import { COLORS } from '../theme'
 import type { Projector } from './CandleChart'
 import { DrawingShapes } from './DrawingLayer'
 import { drawingLabels, drawingLines, type DrawingStatus } from '../lib/drawingTags'
-import { around, placeLabels, slanted, textWidth, twoLines, type Box, type Label, type Segment } from '../lib/labels'
+import { around, isPast, placeLabels, slanted, textWidth, twoLines, type Box, type Label, type Segment } from '../lib/labels'
 import type { Drawing } from '../lib/userMarkup'
 
 interface Props {
@@ -81,12 +81,20 @@ export function Markup({
     return { key: `best ${name}`, tag, y: y(price), color }
   }
 
+  // Not past another of those lines, if there's anywhere else.
+  function besideItsOwn(label: Label): Label {
+    const levelsAt = [...yours, ...hindsight]
+    const own = levelsAt.find((l) => l.key === label.key)!.y
+    const spots = label.spots.filter((s) => !isPast(own, s.y + s.height / 2, levelsAt.map((l) => l.y)))
+    return spots.length ? { ...label, spots } : label
+  }
+
   const status = showFindings ? mineStatus : undefined
   const slants = drawn.flatMap((f) => f.shapes.flatMap((s): Segment[] => (s.kind === 'line' ? [[x(s.from.index), y(s.from.price), x(s.to.index), y(s.to.price)]] : [])))
   const at = placeLabels(
     [
-      ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)),
-      ...yours.map((l) => endLabel(l.key, l.y, width)),
+      ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)).map(besideItsOwn),
+      ...yours.map((l) => endLabel(l.key, l.y, width)).map(besideItsOwn),
       ...drawn.filter((f) => f.type === 'candle').flatMap((f) => nameLabel(f, x, y, candles, divider)),
       ...patterns.filter((f) => f.labelAt).flatMap((f) => nameLabel(f, x, y, candles, divider)),
       // Turning points before lines: a line has more places its words can go.

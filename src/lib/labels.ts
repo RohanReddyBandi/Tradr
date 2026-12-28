@@ -74,6 +74,11 @@ export function slanted([x1, y1, x2, y2]: Segment, r: number): Box[] {
   return Array.from({ length: steps + 1 }, (_, k) => around(x1 + ((x2 - x1) * k) / steps, y1 + ((y2 - y1) * k) / steps, r))
 }
 
+// Whether one of these lines comes between a word and the line it names, so it
+// would read as the other one's name. (Heights on the chart, in pixels.)
+export const isPast = (own: number, middle: number, lines: number[]) =>
+  lines.some((l) => Math.abs(l - own) > 1.5 && l > Math.min(own, middle) && l < Math.max(own, middle))
+
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 // How much of `a`, plus a margin, `b` covers (in square pixels).

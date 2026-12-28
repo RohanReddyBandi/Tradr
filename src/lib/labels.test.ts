@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overlap, placeLabels, twoLines, type Box } from './labels'
+import { isPast, overlap, placeLabels, twoLines, type Box } from './labels'
 
 const box = (x: number, y: number, width = 40, height = 12): Box => ({ x, y, width, height })
 const room = (extra: Partial<Parameters<typeof placeLabels>[1]> = {}) => ({ width: 300, height: 200, taken: [], candles: [], ...extra })
@@ -72,5 +72,17 @@ describe('placing labels on a chart', () => {
     const placed = placeLabels([{ key: 'a', spots: [box(290, -20)] }], room()).get('a')!
     expect(placed.x + placed.width).toBeLessThanOrEqual(300)
     expect(placed.y).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('isPast', () => {
+  it('spots another line between a word and the one it names', () => {
+    expect(isPast(100, 120, [100, 110])).toBe(true)
+    expect(isPast(100, 80, [100, 110])).toBe(false)
+    expect(isPast(100, 105, [100, 110])).toBe(false)
+  })
+
+  it('lets a line that’s as good as in the same place go', () => {
+    expect(isPast(100, 120, [101])).toBe(false)
   })
 })

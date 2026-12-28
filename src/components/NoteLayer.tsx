@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Candle } from '../types'
 import type { Note, Role } from '../lib/annotate'
-import { around, placeLabels, slanted, type Box, type Segment } from '../lib/labels'
+import { around, isPast, placeLabels, slanted, type Box, type Segment } from '../lib/labels'
 import { candleBoxes, type Scale } from './chartScale'
 import { COLORS, LEARN } from '../theme'
 
@@ -89,7 +89,7 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
           // Where price fills both sides: past the end of the line, past the numbers (but not past one of
           // the overlay's lines too), or a little above or below the end if something else runs along there.
           const ends = (down: number): [number, number][] => [[x2 + width / 2 + 7, y2 + down], [x1 - width / 2 - 7, y1 + down]]
-          const past = spots(PAST_NUMBERS, [0.5, 0.3, 0.7], sides.slice(0, 1)).filter(([, my]) => !keepOff.lines.some((l) => l.y > Math.min(my, y1, y2) && l.y < Math.max(my, y1, y2)))
+          const past = spots(PAST_NUMBERS, [0.5, 0.3, 0.7], sides.slice(0, 1)).filter(([, my]) => [y1, y2].every((own) => !isPast(own, my, keepOff.lines.map((l) => l.y + l.height / 2))))
           say({
             key,
             text,
