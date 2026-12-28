@@ -47,7 +47,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
   const [sharing, setSharing] = useState(false)
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div data-scrolls className="h-full overflow-y-auto">
       <div className="mx-auto max-w-md px-4 pt-6 pb-12 md:max-w-lg lg:max-w-[1240px] lg:px-10 lg:py-8">
         <header className="flex items-start gap-3">
           <h1 className="sr-only">Profile</h1>

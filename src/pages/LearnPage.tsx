@@ -40,6 +40,7 @@ export function LearnPage({ history, place, go, up, practice, learn }: Props) {
     <div
       ref={scroller}
       id="learn-scroll"
+      data-scrolls
       className="h-full overflow-y-auto"
       onScroll={(event) => {
         if (!at) listScroll.current = event.currentTarget.scrollTop

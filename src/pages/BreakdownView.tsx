@@ -123,7 +123,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
   )
 
   return (
-    <div className="h-full overflow-y-auto lg:overflow-hidden">
+    <div data-scrolls className="h-full overflow-y-auto lg:overflow-hidden">
       <div className="mx-auto flex max-w-md flex-col gap-5 px-4 pt-6 pb-10 md:max-w-lg lg:grid lg:h-full lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8">
         {/* Left: the verdict, the numbers, and the chart. */}
         <section className="flex flex-col gap-5 lg:min-h-0">
@@ -196,7 +196,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
         </section>
 
         {/* Right: the grades and the explanation. */}
-        <aside className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        <aside data-scrolls className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {!done ? (
             <p className="rounded-2xl border border-dashed border-neutral-800 px-4 py-5 text-[15px] leading-relaxed text-muted">
               The breakdown appears when the replay ends. Tap the chart<span className="pointer-coarse:hidden"> or press Enter</span> to skip ahead.
@@ -324,7 +324,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
 
               <Reveal>
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-neutral-700 px-4 py-3.5">
-                  <span className="text-sm text-muted">{card.real ? 'Real chart' : 'Generated chart'}</span>
+                  <span className="shrink-0 text-sm text-muted">{card.real ? 'Real chart' : 'Generated chart'}</span>
                   <span className="text-right font-mono text-sm text-soft">
                     {card.real ? `${card.real.ticker} · ${dateRange(card.real.from, card.real.to)}` : card.setup.name}
                   </span>
