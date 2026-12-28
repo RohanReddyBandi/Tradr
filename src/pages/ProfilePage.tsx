@@ -157,7 +157,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
               <p className="text-sm leading-relaxed text-muted">
                 {stats.markup
                   ? `Across the ${count(stats.markup.trades, 'trade')} you marked up before entering.`
-                  : 'Draw trendlines and levels, or name the candles, on the trade setup chart, and the Breakdown grades them.'}
+                  : 'Draw trendlines and levels, or name the candles, on the trade setup chart, and they’re graded with your result.'}
               </p>
             </Section>
 

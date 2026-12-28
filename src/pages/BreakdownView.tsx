@@ -129,7 +129,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
         <section className="flex flex-col gap-5 lg:row-span-2 lg:min-h-0">
           <div>
             <div className="flex items-center justify-between text-[13px] text-muted">
-              <span className="text-[11px] tracking-[0.08em] uppercase">Breakdown</span>
+              <span className="text-[11px] tracking-[0.08em] uppercase">Result</span>
               <span className="flex items-center gap-3">
                 <DifficultyBadge difficulty={card.difficulty} />
                 {card.challenge ? `${card.challenge.name}’s chart` : `Card ${card.number}`}

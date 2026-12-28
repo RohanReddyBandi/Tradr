@@ -106,7 +106,8 @@ so the site never downloads it, and the app never counts visits.
   trendlines and support/resistance levels (their ends snap to nearby highs and lows),
   tap candles to name their candlestick pattern, and name the chart pattern. It's
   optional; the Breakdown grades whatever you drew (see "Your markup" below)
-- After the replay, the Breakdown shows the money you made or lost, and an accuracy
+- After the replay, the Breakdown (labeled Result on screen, because a breakdown is also
+  a pattern) shows the money you made or lost, and an accuracy
   score: how close your stop and target were to the best ones in hindsight
 - On desktop: arrow keys (→ buy, ← sell, ↑ skip), Escape to back out of a trade,
   Enter for the next card

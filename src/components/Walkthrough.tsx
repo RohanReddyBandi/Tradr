@@ -41,8 +41,8 @@ const STEPS: Step[] = [
     title: 'Watch it play out',
     body: (
       <>
-        The next 30 days play out and the trade closes at your stop or target. The Breakdown then grades your read and your exits and shows what the chart
-        was saying. The Learn tab teaches every pattern behind it. It&rsquo;s all paper money: you start with $10,000.
+        The next 30 days play out and the trade closes at your stop or target. Then your read and your exits are graded, and you see what the chart was
+        saying. The Learn tab teaches every pattern behind it. It&rsquo;s all paper money: you start with $10,000.
       </>
     ),
     picture: <ReplayPicture />,

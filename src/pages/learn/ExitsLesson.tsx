@@ -152,7 +152,7 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
               </button>
             </div>
             <div className="rounded-2xl border border-edge bg-card px-4 py-3 text-[14px] leading-relaxed text-soft">
-              On the swipe cards, your stop loss and take profit start far out too, so the levels are always yours. The Breakdown grades them the same way.
+              On the swipe cards, your stop loss and take profit start far out too, so the levels are always yours. They&rsquo;re graded the same way.
             </div>
           </div>
         </aside>
