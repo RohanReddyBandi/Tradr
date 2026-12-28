@@ -3,7 +3,7 @@ import type { Candle, Finding, Shape } from '../types'
 import { COLORS } from '../theme'
 import type { Projector } from './CandleChart'
 import { DrawingShapes } from './DrawingLayer'
-import { drawingLabels, type DrawingStatus } from '../lib/drawingTags'
+import { drawingLabels, drawingLines, type DrawingStatus } from '../lib/drawingTags'
 import { placeLabels, textWidth, type Box, type Label } from '../lib/labels'
 import type { Drawing } from '../lib/userMarkup'
 
@@ -73,9 +73,10 @@ export function Markup({
     : []
   const hindsight = showFindings && best ? [bestLevel('TP', best.target, COLORS.up), bestLevel('SL', best.stop, COLORS.down)] : []
   function bestLevel(name: string, price: number, color: string) {
-    // The price goes in the tag when there's room for it. (It's also in the list under the chart.)
+    // The price goes in the tag when there's room for it beside your own "SL" and "TP".
+    // (It's also in the list under the chart.)
     const full = `Best ${name} ${price.toFixed(2)}`
-    const tag = divider + 8 + tagWidth(full) < width ? full : `Best ${name}`
+    const tag = divider + 8 + tagWidth(full) < width - 26 ? full : `Best ${name}`
     return { key: `best ${name}`, tag, y: y(price), color }
   }
 
@@ -99,6 +100,11 @@ export function Markup({
         ...(mine ? drawingLabels(mine, candles, x, y, width, status) : []),
       ],
       candles: candles.slice(0, shownCount).map((c, i) => ({ x: x(i - 0.35), y: y(c.high), width: x(i + 0.35) - x(i - 0.35), height: y(c.low) - y(c.high) })),
+      lines: [
+        ...(mine ? drawingLines(mine, x, y, width) : []),
+        ...[...yours, ...hindsight].map((l) => flat(divider, width, l.y)),
+        ...drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'level' ? [flat(x(s.fromIndex), x(s.toIndex), y(s.price))] : []))),
+      ],
     },
   )
 
@@ -223,6 +229,7 @@ type Scale = (value: number) => number
 
 const tagWidth = (text: string) => text.length * 6 + 12
 const around = (cx: number, cy: number, r: number): Box => ({ x: cx - r, y: cy - r, width: r * 2, height: r * 2 })
+const flat = (x1: number, x2: number, lineY: number): Box => ({ x: x1, y: lineY - 1, width: x2 - x1, height: 2 })
 
 // "Best SL 201.47", on its line at the left of the replay zone, or just above or below it.
 function bestLabel(key: string, tag: string, lineY: number, divider: number): Label {
@@ -233,7 +240,7 @@ function bestLabel(key: string, tag: string, lineY: number, divider: number): La
 // "SL" and "TP": at the right end of their lines, above or below.
 function endLabel(key: string, lineY: number, width: number): Label {
   const size = { width: 16, height: 11 }
-  return { key, spots: [-15, 4].map((shift) => ({ x: width - 6 - size.width, y: lineY + shift, ...size })) }
+  return { key, bare: true, spots: [-15, 4].map((shift) => ({ x: width - 6 - size.width, y: lineY + shift, ...size })) }
 }
 
 // A pattern's name. Candlestick patterns get theirs on the side the arrow
@@ -266,20 +273,22 @@ function shapeLabel(key: string, shape: Shape, x: Scale, y: Scale, candles: Cand
     const middle = cx - size.width / 2
     const [over, under] = [cy - 20, cy + 8]
     const near = shape.place === 'above' ? [over, over - 13, under] : [under, under + 13, over]
-    return [{ key, spots: [...near.map((top) => ({ x: middle, y: top, ...size })), { x: cx - 9 - size.width, y: cy - 6, ...size }, { x: cx + 9, y: cy - 6, ...size }] }]
+    return [{ key, bare: true, spots: [...near.map((top) => ({ x: middle, y: top, ...size })), { x: cx - 9 - size.width, y: cy - 6, ...size }, { x: cx + 9, y: cy - 6, ...size }] }]
   }
   if (shape.kind === 'line') {
     const [x1, y1, x2, y2] = [x(shape.from.index), y(shape.from.price), x(shape.to.index), y(shape.to.price)]
     const beside = (share: number) => ({ x: x1 + (x2 - x1) * share, y: y1 + (y2 - y1) * share })
-    return [{ key, optional: true, spots: [0, 0.5, 0.25].flatMap((share) => [{ x: beside(share).x + 6, y: beside(share).y - 16, ...size }, { x: beside(share).x - size.width - 6, y: beside(share).y - 6, ...size }, { x: beside(share).x + 8, y: beside(share).y + 5, ...size }]) }]
+    return [{ key, optional: true, bare: true, spots: [0, 0.5, 0.25].flatMap((share) => [{ x: beside(share).x + 6, y: beside(share).y - 16, ...size }, { x: beside(share).x - size.width - 6, y: beside(share).y - 6, ...size }, { x: beside(share).x + 8, y: beside(share).y + 5, ...size }]) }]
   }
   // A level's words go on the side the candles aren't: under a floor, over a ceiling.
   const [x1, x2, lineY] = [x(shape.fromIndex), x(shape.toIndex), y(shape.price)]
   const along = candles.slice(Math.max(0, Math.ceil(shape.fromIndex)), Math.floor(shape.toIndex) + 1)
   const floor = along.filter((c) => c.close > shape.price).length > along.length / 2
-  const sides = floor ? [lineY + 4, lineY - 15] : [lineY - 15, lineY + 4]
-  const lefts = [x1 + 4, x1 - size.width - 4, (x1 + x2 - size.width) / 2, x2 - size.width - 4]
-  return [{ key, optional: true, spots: sides.flatMap((top) => lefts.map((left) => ({ x: left, y: left < x1 ? lineY - 6 : top, ...size }))) }]
+  const sides = floor ? [lineY + 4, lineY - 16] : [lineY - 16, lineY + 4]
+  // Or before the line starts: level with it, or a little higher or lower if a line you drew runs through there.
+  const before = x1 - size.width - 4
+  const spots = sides.flatMap((top) => [[x1 + 4, top], [before, lineY - 6], [(x1 + x2 - size.width) / 2, top], [x2 - size.width - 4, top]])
+  return [{ key, optional: true, bare: true, spots: [...spots, [before, lineY - 18], [before, lineY + 6]].map(([left, top]) => ({ x: left, y: top, ...size })) }]
 }
 
 function candleBox(box: CandleBoxShape, y: Scale, candles: Candle[]) {

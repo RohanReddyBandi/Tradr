@@ -37,6 +37,14 @@ describe('placing labels on a chart', () => {
     expect(labels(false).has('a')).toBe(true)
   })
 
+  it('keeps plain words off a line, but a tag with its own background can sit on one', () => {
+    const line = { x: 0, y: 55, width: 300, height: 2 }
+    const place = (bare: boolean, spots = [box(50, 50), box(50, 80)]) => placeLabels([{ key: 'a', spots, bare, optional: true }], room({ lines: [line] })).get('a')
+    expect(place(true)).toEqual(box(50, 80))
+    expect(place(false)).toEqual(box(50, 50))
+    expect(place(true, [box(50, 50)])).toBeUndefined() // left out rather than struck through
+  })
+
   it('keeps labels inside the chart', () => {
     const placed = placeLabels([{ key: 'a', spots: [box(290, -20)] }], room()).get('a')!
     expect(placed.x + placed.width).toBeLessThanOrEqual(300)

@@ -26,7 +26,18 @@ export function candleTags(drawings: Drawing[], candles: Candle[], x: Scale, y: 
   })
 }
 
-// The space all of them take up, so other labels can stay off it.
+// The lines you drew, as a row of small boxes, for words that one would strike through.
+export function drawingLines(drawings: Drawing[], x: Scale, y: Scale, width: number): Box[] {
+  return drawings.flatMap((d) => {
+    if (d.kind === 'level') return [{ x: 0, y: y(d.price) - 1, width, height: 2 }]
+    if (d.kind !== 'trend') return []
+    const steps = Math.max(1, Math.abs(d.to.index - d.from.index))
+    const between = (a: number, b: number, k: number) => a + ((b - a) * k) / steps
+    return Array.from({ length: steps + 1 }, (_, k) => ({ x: x(between(d.from.index, d.to.index, k)) - 1, y: y(between(d.from.price, d.to.price, k)) - 1, width: 2, height: 2 }))
+  })
+}
+
+// The space all the words take up, so other labels can stay off it.
 export function drawingLabels(drawings: Drawing[], candles: Candle[], x: Scale, y: Scale, width: number, status?: DrawingStatus): Box[] {
   const prices = drawings.flatMap((d) => {
     if (d.kind !== 'level') return []
