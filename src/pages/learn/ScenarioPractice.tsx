@@ -437,7 +437,7 @@ function Question({ above, prompt, options, picked, right, onPick, verdict }: Qu
   return (
     <div>
       {above}
-      <h3 className="text-[19px] leading-snug font-semibold tracking-tight">{prompt}</h3>
+      <h2 className="text-[19px] leading-snug font-semibold tracking-tight">{prompt}</h2>
       <div className={`mt-3 grid gap-2 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1'}`}>
         {options.map((o, k) => {
           const tone = !picked
@@ -489,7 +489,7 @@ function LinesStep({ count, drawn, tool, onTool, onUndo, onCheck, result }: Line
     const all = found === count
     return (
       <div>
-        <h3 className="text-[19px] leading-snug font-semibold tracking-tight">Key lines</h3>
+        <h2 className="text-[19px] leading-snug font-semibold tracking-tight">Key lines</h2>
         <p className={`mt-3 rounded-xl border px-3.5 py-2.5 text-[14px] leading-relaxed text-neutral-100 ${all ? 'border-up/30 bg-up/[0.05]' : found ? 'border-amber/30 bg-amber/[0.05]' : 'border-down/30 bg-down/[0.05]'}`} aria-live="polite">
           <span className={`font-semibold ${all ? 'text-up' : found ? 'text-amber' : 'text-down'}`}>
             You found {found} of {count}.
@@ -504,7 +504,7 @@ function LinesStep({ count, drawn, tool, onTool, onUndo, onCheck, result }: Line
   }
   return (
     <div>
-      <h3 className="text-[19px] leading-snug font-semibold tracking-tight">Draw its key lines</h3>
+      <h2 className="text-[19px] leading-snug font-semibold tracking-tight">Draw its key lines</h2>
       <p className="mt-1.5 text-[14px] leading-relaxed text-soft">
         There {count === 1 ? 'is 1 line' : `are ${count} lines`} to find: the support, resistance, neckline, or trendlines that make the pattern. Ends snap to nearby highs and lows.
       </p>

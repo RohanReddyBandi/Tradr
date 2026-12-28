@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, type Connect, type Plugin } from 'vite'
+import { learnPagesPlugin } from './scripts/lib/learn-pages'
 
 // The security headers and the addresses of shared links live in vercel.json.
 // `npm run preview` follows the same ones, so the built app can be checked
@@ -27,10 +28,14 @@ const LOCAL_PROJECT = { url: 'http://localhost:5190', key: 'sb_publishable_local
 const { unit } = JSON.parse(readFileSync(new URL('./src/ads/project.json', import.meta.url), 'utf8')) as { unit: string }
 
 // "/c/:code" opens c.html, and so on.
-const rewrites = vercel.rewrites.map(({ source, destination }) => ({ match: new RegExp(`^${source.replace(/:\w+/g, '[^/?]+')}/?(\\?.*)?$`), destination }))
+const rewrites = vercel.rewrites.map(({ source, destination }) => ({ match: new RegExp(`^${source.replace(/:(\w+)/g, '(?<$1>[^/?]+)')}/?(\\?.*)?$`), destination }))
 const followRewrites: Connect.NextHandleFunction = (request, _response, next) => {
-  const found = rewrites.find((r) => r.match.test(request.url ?? ''))
-  if (found) request.url = found.destination
+  for (const { match, destination } of rewrites) {
+    const found = request.url?.match(match)
+    if (!found) continue
+    request.url = destination.replace(/:(\w+)/g, (_, name: string) => found.groups?.[name] ?? '')
+    break
+  }
   next()
 }
 const sharedLinks: Plugin = {
@@ -89,7 +94,7 @@ const describeOnly = (on: Record<string, boolean>): Plugin => ({
       ),
   },
 })
-const PAGES = ['index.html', 'c.html', 'p.html', 'privacy.html', 'terms.html', 'support.html']
+const PAGES = ['index.html', 'c.html', 'p.html', 'privacy.html', 'terms.html', 'support.html', '404.html']
 
 // The big libraries change far less often than the game does, so they get a file
 // of their own: after an update, people only download what changed.
@@ -100,7 +105,7 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app'
   const accounts = mode === 'accounts' ? LOCAL_PROJECT : project.url ? project : null
   return {
-    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), splash, app ? phoneApp : sharedLinks],
+    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), splash, ...(app ? [phoneApp] : [sharedLinks, learnPagesPlugin])],
     define: { __IN_APP__: JSON.stringify(app), __ACCOUNTS__: JSON.stringify(accounts), __ADS__: JSON.stringify(app && unit ? { unit } : null) },
     preview: { headers: securityHeaders },
     publicDir: app ? false : 'public',

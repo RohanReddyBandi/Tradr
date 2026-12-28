@@ -57,6 +57,10 @@ export const LIBRARY: LibraryEntry[] = [
 
 export const entryByKey = (key: string) => LIBRARY.find((e) => e.key === key)
 
+// How a pattern looks in an address: "V-bottom" is at /learn/v-bottom.
+export const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-')
+export const entryBySlug = (slug: string) => LIBRARY.find((e) => slugOf(e.name) === slug)
+
 // A few Breakdown names are covered by a Learn entry under another name.
 const ALIASES: Record<string, string> = {
   'choppy range': 'horizontal channel',

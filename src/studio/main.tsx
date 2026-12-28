@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../index.css'
 import { loadRealWindows } from '../lib/realCards'
 import { exportPicture, exportVideo } from '../reel/export'
-import { ART, makeArt } from './art'
+import { ART, makeArt, patternPictures } from './art'
 import { fileName, reelFor } from './episodes'
 import { captionFor, LINEUP, type Episode } from './lineup'
 import { save } from './save'
@@ -33,7 +33,7 @@ async function make(job: Job) {
   if (job.caption) await save(`${name}.txt`, new Blob([captionFor(job)]))
   return { name: `${name}.mp4`, seconds: reel.length, megabytes: video.size / 1e6 }
 }
-Object.assign(window, { studio: { plan, make, reelFor: (id: string) => reelFor(id, windows), exportPicture, exportVideo, art: { app: ART, store: storeArt('green'), 'store-dark': storeArt('dark') }, makeArt } })
+Object.assign(window, { studio: { plan, make, reelFor: (id: string) => reelFor(id, windows), exportPicture, exportVideo, art: { app: ART, patterns: patternPictures, store: storeArt('green'), 'store-dark': storeArt('dark') }, makeArt } })
 
 if (!location.search.includes('script')) {
   createRoot(document.getElementById('root')!).render(

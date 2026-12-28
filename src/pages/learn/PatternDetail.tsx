@@ -35,7 +35,11 @@ interface Props {
   inTrades?: { seen: number; correct: number } // how you've read it on swipe cards
   made: boolean // built (candlesticks) or drawn (chart patterns) it yourself
   onMade: () => void
-  onOpen: (key: string) => void
+  practicing: boolean // on its practice, rather than its page
+  onPractice: () => void
+  onDone: () => void // finished practicing
+  onTurn: (to: LibraryEntry) => void // to the pattern before or after
+  onOpen: (key: string) => void // to a look-alike
   onBack: () => void
   onRunDone: (average: number) => void
 }
@@ -45,9 +49,8 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31)
 // One pattern, in depth: the labelled example, what to look for, fresh
 // examples next to look-alikes that aren't it, real-world scenarios to
 // practice on, and a chance to build or draw it yourself.
-export function PatternDetail({ entry, position, prev, next, mastery, inTrades, made, onMade, onOpen, onBack, onRunDone }: Props) {
+export function PatternDetail({ entry, position, prev, next, mastery, inTrades, made, onMade, practicing, onPractice, onDone, onTurn, onOpen, onBack, onRunDone }: Props) {
   const [seed, setSeed] = useState(newSeed)
-  const [practicing, setPracticing] = useState(false)
   const example = useMemo(() => (entry.kind === 'candle' ? candleExample(entry.key) : chartExample(entry.key)), [entry])
   const isIt = useMemo(() => examplesOf(entry.key, seed, 3), [entry.key, seed])
   const isnt = useMemo(() => nonExamples(entry.key, seed + 1).slice(0, 6), [entry.key, seed])
@@ -59,23 +62,18 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
   const windows = useRealWindows()
   const realCount = useMemo(() => (windows?.length ? realChoices(windows, entry.key).length : 0), [windows, entry.key])
 
-  const scrollTop = () => requestAnimationFrame(() => document.getElementById('learn-scroll')?.scrollTo({ top: 0 }))
-
   if (practicing) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-[26px] leading-tight font-bold tracking-tight">{entry.name}</h2>
+          <h1 className="text-[26px] leading-tight font-bold tracking-tight">{entry.name}</h1>
           <span className="text-[15px] text-muted">Real-world practice</span>
         </div>
         <ScenarioPractice
           focus={entry.key}
           runLength={SCENARIOS_PER_RUN}
           onRunDone={onRunDone}
-          onExit={() => {
-            setPracticing(false)
-            scrollTop()
-          }}
+          onExit={onDone}
           exitLabel={`Back to ${the(entry.name)}`}
           source="both"
         />
@@ -102,7 +100,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
               key={b.label}
               type="button"
               disabled={!b.to}
-              onClick={() => b.to && onOpen(b.to.key)}
+              onClick={() => b.to && onTurn(b.to)}
               title={b.to ? b.to.name : undefined}
               aria-label={b.to ? `${b.label}: ${b.to.name}` : b.label}
               className="grid size-11 place-items-center rounded-xl border border-neutral-800 text-[20px] text-soft transition-colors hover:border-neutral-600 hover:text-white disabled:opacity-30"
@@ -176,14 +174,14 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
             <Section title={entry.kind === 'candle' ? 'Build one yourself' : 'Draw one yourself'}>
               <p className="-mt-1 mb-1 text-[14px] text-muted">
                 {entry.kind === 'candle'
-                  ? 'Drag the candles into shape until the detector recognises it.'
+                  ? 'Drag the candles into shape until the detector recognizes it.'
                   : 'Draw the shape in one stroke. Your line becomes candles, and the scanner says what it sees.'}
                 {made && <span className="ml-1.5 text-up">✓ Done before</span>}
               </p>
               {entry.kind === 'candle' ? (
-                <BuildEditor key={entry.key} target={entry.key} onBuilt={onMade} onNext={() => next && onOpen(next.key)} />
+                <BuildEditor key={entry.key} target={entry.key} onBuilt={onMade} onNext={() => next && onTurn(next)} />
               ) : (
-                <DrawPad key={entry.key} target={entry.key} onDrawn={onMade} onNext={() => next && onOpen(next.key)} />
+                <DrawPad key={entry.key} target={entry.key} onDrawn={onMade} onNext={() => next && onTurn(next)} />
               )}
             </Section>
           )}
@@ -194,7 +192,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
           <div className="flex flex-col gap-3 lg:sticky lg:top-0">
             <div className={`rounded-3xl border p-5 ${mastered ? 'border-up/30 bg-up/[0.05]' : 'border-edge bg-card'}`}>
               <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Practice</div>
-              <h3 className="mt-1.5 text-[19px] leading-snug font-semibold">Find it in the wild</h3>
+              <h2 className="mt-1.5 text-[19px] leading-snug font-semibold">Find it in the wild</h2>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-soft">
                 {SCENARIOS_PER_RUN} full charts with {aOrAn(entry.name)} in them
                 {realCount > 0 ? `, including real stocks where it showed up (${realCount} on file)` : ''}. Find its lines, name the pattern, read the
@@ -208,10 +206,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setPracticing(true)
-                  scrollTop()
-                }}
+                onClick={onPractice}
                 className="mt-4 h-12 w-full rounded-2xl bg-up text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
               >
                 {mastery ? 'Practice again' : 'Start practicing'}
@@ -234,7 +229,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   return (
     <section className="mt-8">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-[13px] font-semibold tracking-[0.08em] text-muted uppercase">{title}</h3>
+        <h2 className="text-[13px] font-semibold tracking-[0.08em] text-muted uppercase">{title}</h2>
         {action}
       </div>
       {children}

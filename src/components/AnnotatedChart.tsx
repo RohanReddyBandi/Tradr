@@ -19,6 +19,7 @@ interface Props {
   volume?: number[] // one per candle (indexes match `candles`); omitted: no volume
   height: number
   title?: string // '' reserves the room without showing anything yet
+  titleAs?: 'div' | 'h1' // 'h1' where it's the heading of the whole page
   compact?: boolean // small thumbnails: no axis, quieter labels
   shadeFrom?: number // shade the replay zone from this candle position on
   label: string // for screen readers
@@ -49,11 +50,11 @@ function ticks(min: number, max: number, count = 5) {
   return out
 }
 
-export function AnnotatedChart({ candles, slots, range, notes = [], volume, height, title, compact, shadeFrom, label, overlay, bodyWidth, children }: Props) {
+export function AnnotatedChart({ candles, slots, range, notes = [], volume, height, title, titleAs: Title = 'div', compact, shadeFrom, label, overlay, bodyWidth, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   // Where the title ends (it can take two lines), so the "now" line can start under it.
-  const heading = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLDivElement & HTMLHeadingElement>(null)
   const [titleEnd, setTitleEnd] = useState(0)
   useLayoutEffect(() => {
     const el = heading.current
@@ -135,13 +136,13 @@ export function AnnotatedChart({ candles, slots, range, notes = [], volume, heig
         </svg>
       )}
       {title && width > 0 && (
-        <div
+        <Title
           ref={heading}
           className={`pointer-events-none absolute inset-x-0 px-4 text-center font-bold tracking-[0.05em] text-[#e4e9f1]/90 uppercase ${compact ? 'top-1.5 text-[12px]' : 'top-3.5 text-[19px] lg:text-[23px]'}`}
           style={{ textShadow: '0 0 12px rgba(110,180,255,0.3)', width: plot }}
         >
           {title}
-        </div>
+        </Title>
       )}
       {overlay && width > 0 && <div className="pointer-events-none absolute inset-0">{overlay(project)}</div>}
     </div>

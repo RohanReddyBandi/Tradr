@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { challengeCard, challengeInPath, decodeChallenge, type Challenge } from '../lib/challenge'
+import { isSharedLink } from '../lib/place'
 import { loadRealWindows } from '../lib/realCards'
 import type { ChartCard } from '../types'
 
@@ -47,6 +48,5 @@ export function useInvite() {
 // Once a friend's chart has been played (or its link turned out not to work),
 // the address goes back to the front page, so a reload doesn't bring it back.
 export function forgetLink() {
-  if (location.pathname === '/') return
-  history.replaceState(null, '', '/')
+  if (isSharedLink(location.pathname)) history.replaceState(null, '', '/')
 }

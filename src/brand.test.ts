@@ -5,7 +5,10 @@ import info from '../ios/App/App/Info.plist?raw'
 import entitlements from '../ios/App/App/App.entitlements?raw'
 import association from '../public/.well-known/apple-app-site-association?raw'
 import manifest from '../public/manifest.webmanifest?raw'
+import { learnPages, pageFrom, sitemap } from '../scripts/lib/learn-pages'
 import { BRAND } from './brand'
+import { LIBRARY, slugOf } from './lib/library'
+import { isSharedLink, pathOf, placeOf } from './lib/place'
 
 const pages = import.meta.glob<string>('../*.html', { query: '?raw', import: 'default', eager: true })
 
@@ -22,6 +25,36 @@ describe('the name and address', () => {
     }
   })
 
+  it('are right on the pages made for each pattern', () => {
+    const front = pages['../index.html']
+    for (const place of learnPages) {
+      const html = pageFrom(front, place)
+      const address = `${BRAND.site}${pathOf(place)}`
+      expect(html).toContain(`<link rel="canonical" href="${address}" />`)
+      expect(html).not.toContain(`<title>${BRAND.title}`)
+      expect(html.split('<noscript>')[1].split('</noscript>')[0].length).toBeGreaterThan(150)
+      expect(sitemap()).toContain(`<loc>${address}</loc>`)
+    }
+    expect(pageFrom(front, { tab: 'learn', at: 'bull-flag' })).toContain('<meta property="og:title" content="Bull flag pattern: how to spot it · Tradr" />')
+  })
+
+  it('are on dark pages, which the browser is told so its scrollbars match', () => {
+    for (const [file, html] of Object.entries(pages)) expect(html, file).toContain('<meta name="color-scheme" content="dark" />')
+  })
+
+  it('show each pattern’s own picture when its page is shared', () => {
+    const drawn = Object.keys(import.meta.glob('../public/patterns/*.png'))
+    expect(drawn.length).toBe(LIBRARY.length)
+    for (const { name } of LIBRARY) {
+      const picture = `/patterns/${slugOf(name)}.png`
+      expect(drawn, 'npm run art -- patterns draws it').toContain(`../public${picture}`)
+      expect(pageFrom(pages['../index.html'], placeOf(name))).toContain(`<meta property="og:image" content="${BRAND.site}${picture}" />`)
+      expect(sitemap()).toContain(`<image:loc>${BRAND.site}${picture}</image:loc>`)
+    }
+    expect(pageFrom(pages['../index.html'], placeOf('Ascending triangle'))).toContain('<meta property="og:image:alt" content="An ascending triangle, labeled on a chart" />')
+    expect(pageFrom(pages['../index.html'], { tab: 'learn' })).toContain(`content="${BRAND.site}/og.png"`)
+  })
+
   it('give the front page the title the app goes back to', () => {
     expect(pages['../index.html']).toContain(`<title>${BRAND.title}</title>`)
   })
@@ -31,7 +64,8 @@ describe('the name and address', () => {
   })
 
   it('only allow links that have a page to open', () => {
-    for (const r of vercel.rewrites) expect(Object.keys(pages), r.source).toContain(`..${r.destination}`)
+    const built = learnPages.map((place) => `..${pathOf(place)}/index.html`) // see scripts/lib/learn-pages.ts
+    for (const r of vercel.rewrites) expect([...Object.keys(pages), ...built], r.source).toContain(`..${r.destination.replace(':pattern', 'bull-flag')}`)
   })
 
   it('are the same in the phone app, which opens the site’s shared links', () => {
@@ -41,7 +75,7 @@ describe('the name and address', () => {
     const { applinks } = JSON.parse(association)
     expect(applinks.details[0].appIDs).toEqual([expect.stringMatching(new RegExp(`^\\w{10}\\.${capacitor.appId}$`))])
     // Every link people share opens in the app too.
-    const shared = vercel.rewrites.filter((r) => r.source.includes(':'))
-    expect(applinks.details[0].components.map((c: Record<string, string>) => c['/'])).toEqual(shared.map((r) => r.source.replace(/:\w+/, '*')))
+    const shared = vercel.rewrites.filter((r) => isSharedLink(r.source)).map((r) => r.source.replace(/:\w+/, '*'))
+    expect(applinks.details[0].components.map((c: Record<string, string>) => c['/'])).toEqual([...shared, '/learn/*'])
   })
 })

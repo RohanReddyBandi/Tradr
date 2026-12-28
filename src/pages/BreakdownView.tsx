@@ -14,7 +14,7 @@ import { findEntry } from '../lib/library'
 import { COLORS } from '../theme'
 import { dateRange, formatMoney, formatSignedMoney, formatSignedPercent } from '../format'
 import type { BestLevels } from '../lib/bestLevels'
-import { EXITS_FOCUS } from '../lib/exits'
+import { LEARN } from '../lib/place'
 import { riskAndReward, sign, type TradePlan, type TradeResult } from '../lib/trade'
 import { the } from '../lib/words'
 import type { Candle, Finding } from '../types'
@@ -271,7 +271,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
                   <p className="mt-2 text-[16px] leading-relaxed text-neutral-200">{b.riskText}</p>
                   <button
                     type="button"
-                    onClick={() => onLearn(EXITS_FOCUS)}
+                    onClick={() => onLearn(LEARN.exits)}
                     className="mt-2 -ml-1 flex h-10 items-center gap-1.5 px-1 text-[14px] text-muted underline decoration-neutral-700 underline-offset-4 hover:text-white"
                   >
                     Learn where stops and targets go <span aria-hidden="true">→</span>

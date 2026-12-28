@@ -4,6 +4,11 @@ What's left needs you: things in your name, passwords, and a fee or two. Everyth
 is built. Do part 1 first. After that, any order works, except that ads (part 5) come after
 the App Store (part 4).
 
+**Want a shorter address than `tradr-ebon.vercel.app`?** Buy it before you post anything: every
+video ends with the address, and links people share keep the one they were made with. A domain
+is about $10 to $15 a year. Add it to the project in Vercel (**Settings → Domains**), then tell
+Claude, which can change it everywhere and make the videos again.
+
 ## 1. An email address for Tradr
 
 1. Make a new Gmail, something like `playtradr@gmail.com`. TikTok, Instagram and the
@@ -19,8 +24,11 @@ the App Store (part 4).
 ## 2. TikTok and Instagram
 
 1. Sign up for both with that address, using the same name on each if you can get it.
-2. Profile picture: `public/icon-512.png`. Link: `https://tradr-ebon.vercel.app`.
-   A bio to start from: *Read the chart. Make the call. Free practice with paper money.*
+2. Profile picture: `public/icon-512.png`. There's a bio for each in `social/START-HERE.txt`.
+   Instagram gives you a link right away. TikTok only does
+   [once you have 1,000 followers](https://www.tiktok.com/support/faq_detail?id=7581821550328896012)
+   (or a registered business), so its bio has the address written out, and so does the end of
+   every video.
 3. Post what's in the `social` folder, in order. Every number is one post: a video, a cover
    picture, and a caption to paste. (That folder is only on your computer. `npm run videos`
    makes it again.)
@@ -28,7 +36,10 @@ the App Store (part 4).
    screen, **More options → Content disclosure and ads → Disclose commercial content → Your
    brand**. Keep the video's own sound. It was made for Tradr, so when TikTok asks you to
    confirm you have the rights to the music, you do.
-5. To make more: `npm run studio`, or `npm run videos -- guess:AAPL:2013-01-23`.
+5. Every pattern has its own page, like `https://tradr-ebon.vercel.app/learn/bull-flag`, and
+   sending one shows a picture of that pattern. When you put a pattern video in an Instagram
+   Story, add the **Link** sticker with its page. They're good answers to comments, too.
+6. To make more: `npm run studio`, or `npm run videos -- guess:AAPL:2013-01-23`.
 
 ## 3. Accounts
 
@@ -134,3 +145,18 @@ Good to know:
   [Apple explains it here.](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements)
 - The website is on Vercel's free plan, which is for projects that don't make money. Once the
   app does, check whether the site needs a paid plan or another home.
+
+## 6. Google Search
+
+People search for these patterns by name, and every one of Tradr's has a page ready for it.
+This is free, and tells Google they're there:
+
+1. Open [Search Console](https://search.google.com/search-console) with the Gmail from part 1,
+   and add `https://tradr-ebon.vercel.app` as a **URL prefix** property.
+2. Pick **HTML file upload** and download the file. Put it in the `public` folder as it is,
+   commit and push, and give the site a minute to update. Then press **Verify**. Leave the file
+   there for good: without it, Google forgets the site is yours.
+3. Open **Sitemaps**, paste `https://tradr-ebon.vercel.app/sitemap.xml` and press **Submit**.
+
+It takes days or weeks for pages to show up. Search Console then tells you what people typed to
+find them, which is also a list of ideas for videos.

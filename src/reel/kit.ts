@@ -123,11 +123,15 @@ function wrap(ctx: Ctx, rich: Rich, width: number, style: TextStyle): Word[][] {
   return narrow < width ? best : lines
 }
 
-// The biggest size, up to the style's own, at which the text is no taller than `height`.
+// The biggest size, up to the style's own, at which the text is no taller than
+// `height` and none of its words is wider than `width`.
 export function fitSize(ctx: Ctx, rich: Rich, width: number, style: TextStyle, height: number): number {
-  const tall = (size: number) => (wrap(ctx, rich, width, { ...style, size }).length - 1) * size * (style.leading ?? 1.12) + size
+  const fits = (size: number) => {
+    const lines = wrap(ctx, rich, width, { ...style, size })
+    return (lines.length - 1) * size * (style.leading ?? 1.12) + size <= height && lines.flat().every((word) => word.width <= width)
+  }
   let size = style.size
-  while (size > 40 && tall(size) > height) size -= 2
+  while (size > 40 && !fits(size)) size -= 2
   return size
 }
 

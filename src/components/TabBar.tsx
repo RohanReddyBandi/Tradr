@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { BRAND } from '../brand'
+import type { Place, Tab } from '../lib/place'
 import { LearnIcon, LogoIcon, ProfileIcon, SwipeIcon } from './icons'
+import { PlaceLink } from './PlaceLink'
 import { formatMoney } from '../format'
-
-export type Tab = 'swipe' | 'learn' | 'profile'
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'swipe', label: 'Swipe', icon: <SwipeIcon /> },
@@ -13,17 +13,18 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
 
 interface Props {
   active: Tab
-  onChange: (tab: Tab) => void
+  onGo: (to: Place) => void
 }
 
 // Phones and tablets: tabs along the bottom, where thumbs reach.
-export function TabBar({ active, onChange }: Props) {
+export function TabBar({ active, onGo }: Props) {
   return (
     <nav className="flex border-t border-edge bg-base pb-[env(safe-area-inset-bottom)] lg:hidden typing:hidden">
       {TABS.map((tab) => (
-        <button
+        <PlaceLink
           key={tab.id}
-          onClick={() => onChange(tab.id)}
+          to={{ tab: tab.id }}
+          onGo={onGo}
           aria-current={active === tab.id ? 'page' : undefined}
           className={`flex flex-1 flex-col items-center gap-1 py-3 text-[13px] font-medium transition-colors ${
             active === tab.id ? 'text-neutral-100' : 'text-dim hover:text-soft'
@@ -31,14 +32,14 @@ export function TabBar({ active, onChange }: Props) {
         >
           {tab.icon}
           {tab.label}
-        </button>
+        </PlaceLink>
       ))}
     </nav>
   )
 }
 
 // Desktop: logo, tabs, and balance across the top.
-export function TopBar({ active, onChange, balance }: Props & { balance: number }) {
+export function TopBar({ active, onGo, balance }: Props & { balance: number }) {
   return (
     <header className="hidden h-16 shrink-0 items-center border-b border-edge px-10 lg:flex">
       <div className="flex items-center gap-2.5">
@@ -47,16 +48,17 @@ export function TopBar({ active, onChange, balance }: Props & { balance: number 
       </div>
       <nav className="ml-12 flex h-full gap-8">
         {TABS.map((tab) => (
-          <button
+          <PlaceLink
             key={tab.id}
-            onClick={() => onChange(tab.id)}
+            to={{ tab: tab.id }}
+            onGo={onGo}
             aria-current={active === tab.id ? 'page' : undefined}
-            className={`-mb-px border-b-2 text-[15px] font-medium transition-colors ${
+            className={`-mb-px flex items-center border-b-2 text-[15px] font-medium transition-colors ${
               active === tab.id ? 'border-neutral-100 text-neutral-100' : 'border-transparent text-dim hover:text-soft'
             }`}
           >
             {tab.label}
-          </button>
+          </PlaceLink>
         ))}
       </nav>
       <div className="ml-auto flex items-baseline gap-3">

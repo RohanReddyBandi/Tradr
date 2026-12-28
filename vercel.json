@@ -4,6 +4,8 @@
     { "source": "/c/:code", "destination": "/c.html" },
     { "source": "/p/:code", "destination": "/p.html" },
     { "source": "/u/:name", "destination": "/p.html" },
+    { "source": "/learn/:pattern/practice", "destination": "/learn/:pattern/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/support", "destination": "/support.html" }

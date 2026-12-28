@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { BRAND } from '../brand'
 import type { TradeRecord } from '../lib/stats'
 import type { Practice } from '../game/usePractice'
@@ -6,12 +6,15 @@ import type { Learn } from '../game/useLearn'
 import { PatternLibrary } from './learn/PatternLibrary'
 import { ScenarioPractice } from './learn/ScenarioPractice'
 import { ExitsLesson } from './learn/ExitsLesson'
-import { EXITS_FOCUS } from '../lib/exits'
+import { LEARN, type Place } from '../lib/place'
+import type { Moves } from '../game/usePlace'
 import { useRealWindows } from '../game/useRealWindows'
 
 interface Props {
   history: TradeRecord[]
-  focus: string | null // a pattern name to open (from a Breakdown or Stats), or EXITS_FOCUS for the exits lesson
+  place: Place // which pattern or lesson is open, if any
+  go: Moves['go']
+  up: Moves['up']
   practice: Practice
   learn: Learn
 }
@@ -19,30 +22,41 @@ interface Props {
 // Learn is about reading charts: every pattern to study and master, mixed
 // real-world scenarios where you don't know which pattern is coming, and the
 // stop loss and take profit lesson.
-export function LearnPage({ history, focus, practice, learn }: Props) {
-  const [view, setView] = useState<'patterns' | 'mixed' | 'real' | 'exits'>(focus === EXITS_FOCUS ? 'exits' : 'patterns')
+export function LearnPage({ history, place, go, up, practice, learn }: Props) {
+  const { at, practicing } = place
   const windows = useRealWindows()
   const tickers = windows?.length ? new Set(windows.map((w) => w.ticker)).size : 0
   const { played, points } = learn.progress.mixed
-  const show = (next: typeof view) => {
-    setView(next)
-    requestAnimationFrame(() => document.getElementById('learn-scroll')?.scrollTo({ top: 0 }))
-  }
+  const toPatterns = () => up({ tab: 'learn' })
+
+  // Every screen starts at its top, except the list: that's where you left it.
+  const scroller = useRef<HTMLDivElement>(null)
+  const listScroll = useRef(0)
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ top: at ? 0 : listScroll.current })
+  }, [at, practicing])
 
   return (
-    <div id="learn-scroll" className="h-full overflow-y-auto">
+    <div
+      ref={scroller}
+      id="learn-scroll"
+      className="h-full overflow-y-auto"
+      onScroll={(event) => {
+        if (!at) listScroll.current = event.currentTarget.scrollTop
+      }}
+    >
       <div className="mx-auto max-w-md px-4 pt-6 pb-12 md:max-w-2xl lg:max-w-[1240px] lg:px-10 lg:py-8">
-        {view === 'exits' ? (
-          <ExitsLesson progress={learn.progress.exits} onRoundDone={learn.recordExit} onRunDone={learn.recordExitRun} onBack={() => show('patterns')} />
-        ) : view === 'real' ? (
+        {at === LEARN.exits ? (
+          <ExitsLesson progress={learn.progress.exits} onRoundDone={learn.recordExit} onRunDone={learn.recordExitRun} onBack={toPatterns} />
+        ) : at === LEARN.real ? (
           <>
             <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-[28px] leading-tight font-bold tracking-tight">Real-world charts</h1>
               <span className="text-[14px] text-muted">Real stocks, real history: read the chart, then see what actually happened.</span>
             </div>
-            <ScenarioPractice focus={null} runLength={null} source="real" onScenarioDone={learn.recordMixed} onExit={() => show('patterns')} exitLabel="Back to the patterns" />
+            <ScenarioPractice focus={null} runLength={null} source="real" onScenarioDone={learn.recordMixed} onExit={toPatterns} exitLabel="Back to the patterns" />
           </>
-        ) : view === 'mixed' ? (
+        ) : at === LEARN.practice ? (
           <>
             <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-[28px] leading-tight font-bold tracking-tight">Practice scenarios</h1>
@@ -52,7 +66,7 @@ export function LearnPage({ history, focus, practice, learn }: Props) {
                 </span>
               )}
             </div>
-            <ScenarioPractice focus={null} runLength={null} onScenarioDone={learn.recordMixed} onExit={() => show('patterns')} exitLabel="Back to the patterns" />
+            <ScenarioPractice focus={null} runLength={null} onScenarioDone={learn.recordMixed} onExit={toPatterns} exitLabel="Back to the patterns" />
           </>
         ) : (
           <>
@@ -67,15 +81,14 @@ export function LearnPage({ history, focus, practice, learn }: Props) {
                 </>
               }
               history={history}
-              focus={focus}
+              place={place}
+              go={go}
+              up={up}
               practice={practice}
               scenarios={learn.progress.scenarios}
               onRunDone={learn.recordRun}
               exits={learn.progress.exits}
-              onMixed={() => show('mixed')}
-              onExits={() => show('exits')}
               realTickers={tickers}
-              onReal={() => show('real')}
             />
           </>
         )}

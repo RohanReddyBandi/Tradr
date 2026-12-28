@@ -6,7 +6,8 @@
         "components": [
           { "/": "/c/*", "comment": "A chart a friend sent" },
           { "/": "/p/*", "comment": "Somebody's profile" },
-          { "/": "/u/*", "comment": "Somebody's page, if they have an account" }
+          { "/": "/u/*", "comment": "Somebody's page, if they have an account" },
+          { "/": "/learn/*", "comment": "A pattern or a lesson" }
         ]
       }
     ]

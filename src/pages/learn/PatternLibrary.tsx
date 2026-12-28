@@ -1,12 +1,15 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { Bias } from '../../types'
-import { GROUPS, LIBRARY, entryByKey, findEntry, type LibraryEntry } from '../../lib/library'
+import { GROUPS, LIBRARY, entryByKey, entryBySlug, findEntry, type LibraryEntry } from '../../lib/library'
+import { LEARN, placeOf, type Place } from '../../lib/place'
 import { candleExample, chartExample } from '../../lib/examples'
 import { computeStats, type TradeRecord } from '../../lib/stats'
 import { SCENARIO_MASTERY } from '../../lib/mastery'
 import { STARTING_BALANCE } from '../../game/useGame'
 import type { Practice } from '../../game/usePractice'
 import type { LearnProgress } from '../../game/useLearn'
+import type { Moves } from '../../game/usePlace'
+import { PlaceLink } from '../../components/PlaceLink'
 import { PatternDetail } from './PatternDetail'
 import { measureOf } from '../../lib/annotate'
 import { aOrAn } from '../../lib/words'
@@ -15,15 +18,14 @@ import { Thumb } from './PatternChart'
 interface Props {
   intro: ReactNode // the page heading, shown above the list (not on a pattern's page)
   history: TradeRecord[]
-  focus: string | null // a pattern name to open (from a Breakdown or Stats)
+  place: Place // which pattern is open, if any
+  go: Moves['go']
+  up: Moves['up']
   practice: Practice // what you've built and drawn
   scenarios: LearnProgress['scenarios']
   onRunDone: (key: string, average: number) => void
   exits: LearnProgress['exits']
-  onMixed: () => void // open the mixed scenarios
-  onExits: () => void // open the stop loss and take profit lesson
   realTickers: number // how many real stocks there are charts from (0: none in this copy)
-  onReal: () => void // open the real-world charts
 }
 
 type Kind = 'chart' | 'candle'
@@ -36,27 +38,12 @@ const BIAS_STYLE: Record<Bias, string> = {
 
 // Every pattern the app knows, as cards to filter and search. Tap one to study
 // it: examples, look-alikes that aren't it, and a drill to master it.
-export function PatternLibrary({ intro, history, focus, practice, scenarios, exits, onRunDone, onMixed, onExits, realTickers, onReal }: Props) {
-  const focused = focus ? findEntry(focus) : undefined
-  const [kind, setKind] = useState<Kind>(focused?.kind ?? 'chart')
+export function PatternLibrary({ intro, history, place, go, up, practice, scenarios, exits, onRunDone, realTickers }: Props) {
+  const opened = place.at ? entryBySlug(place.at) : undefined
+  const [kind, setKind] = useState<Kind>(opened?.kind ?? 'chart')
   const [group, setGroup] = useState<string | null>(null) // null shows every group
   const [search, setSearch] = useState('')
-  const [openKey, setOpenKey] = useState<string | null>(focused?.key ?? null)
-  const listScroll = useRef(0) // where the list was scrolled to before a pattern opened
   const { patterns } = useMemo(() => computeStats(history, STARTING_BALANCE), [history])
-
-  const scroller = () => document.getElementById('learn-scroll')
-
-  function open(key: string) {
-    if (!openKey) listScroll.current = scroller()?.scrollTop ?? 0
-    setOpenKey(key)
-    requestAnimationFrame(() => scroller()?.scrollTo({ top: 0 }))
-  }
-
-  function close() {
-    setOpenKey(null)
-    requestAnimationFrame(() => scroller()?.scrollTo({ top: listScroll.current }))
-  }
 
   // Patterns you've seen at least twice on swipe cards and get right less than 60% of the time.
   const weakSpots = [...patterns.values()]
@@ -70,8 +57,6 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
     ? LIBRARY.filter((e) => e.name.toLowerCase().includes(query) || e.signals.toLowerCase().includes(query) || e.group.toLowerCase().includes(query))
     : LIBRARY.filter((e) => e.kind === kind && (!group || e.group === group))
 
-
-  const opened = openKey ? entryByKey(openKey) : undefined
   if (opened) {
     // Previous and next follow the list you opened it from (or its own kind, if it isn't in that list).
     const list = entries.some((e) => e.key === opened.key) ? entries : LIBRARY.filter((e) => e.kind === opened.kind)
@@ -87,8 +72,12 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
         inTrades={patterns.get(opened.name)}
         made={opened.kind === 'candle' ? practice.progress.built.includes(opened.key) : practice.progress.drawn.includes(opened.key)}
         onMade={() => (opened.kind === 'candle' ? practice.recordBuilt(opened.key) : practice.recordDrawn(opened.key))}
-        onOpen={open}
-        onBack={close}
+        practicing={!!place.practicing}
+        onPractice={() => go({ ...place, practicing: true })}
+        onDone={() => up(placeOf(opened.name))}
+        onTurn={(to) => go(placeOf(to.name), { instead: true })}
+        onOpen={(key) => go(placeOf(entryByKey(key)!.name))}
+        onBack={() => up({ tab: 'learn' })}
         onRunDone={(average) => onRunDone(opened.key, average)}
       />
     )
@@ -111,9 +100,9 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
         <p className="text-[13px] text-muted">Open a pattern to learn it, then master it on real-world charts.</p>
       </div>
       <div className={`mb-6 grid gap-3 ${realTickers ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
-        <button
-          type="button"
-          onClick={onMixed}
+        <PlaceLink
+          to={{ tab: 'learn', at: LEARN.practice }}
+          onGo={go}
           className="group flex items-center justify-between gap-4 rounded-2xl border border-up/30 bg-up/[0.06] px-5 py-4 text-left transition-colors hover:border-up/60"
         >
           <span>
@@ -126,11 +115,11 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
           <span aria-hidden="true" className="text-[22px] text-up transition-transform group-hover:translate-x-0.5">
             →
           </span>
-        </button>
+        </PlaceLink>
         {realTickers > 0 && (
-          <button
-            type="button"
-            onClick={onReal}
+          <PlaceLink
+            to={{ tab: 'learn', at: LEARN.real }}
+            onGo={go}
             className="group flex items-center justify-between gap-4 rounded-2xl border border-edge bg-card px-5 py-4 text-left transition-colors hover:border-neutral-600"
           >
             <span>
@@ -143,11 +132,11 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
             <span aria-hidden="true" className="text-[22px] text-soft transition-transform group-hover:translate-x-0.5">
               →
             </span>
-          </button>
+          </PlaceLink>
         )}
-        <button
-          type="button"
-          onClick={onExits}
+        <PlaceLink
+          to={{ tab: 'learn', at: LEARN.exits }}
+          onGo={go}
           className="group flex items-center justify-between gap-4 rounded-2xl border border-edge bg-card px-5 py-4 text-left transition-colors hover:border-neutral-600"
         >
           <ExitsGlyph />
@@ -161,7 +150,7 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
           <span aria-hidden="true" className="text-[22px] text-soft transition-transform group-hover:translate-x-0.5">
             →
           </span>
-        </button>
+        </PlaceLink>
       </div>
 
       {weakSpots.length > 0 && (
@@ -171,7 +160,7 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
             {weakSpots.map((p) => (
               <button
                 key={p.name}
-                onClick={() => open(findEntry(p.name)!.key)}
+                onClick={() => go(placeOf(findEntry(p.name)!.name))}
                 className="flex min-h-11 items-center gap-2 rounded-full border border-amber/30 bg-amber/[0.06] px-4 text-[15px] text-neutral-100 hover:border-amber/60"
               >
                 {p.name}
@@ -246,21 +235,21 @@ export function PatternLibrary({ intro, history, focus, practice, scenarios, exi
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (
-          <PatternCard key={entry.key} entry={entry} mastery={scenarios[entry.key]} onOpen={() => open(entry.key)} />
+          <PatternCard key={entry.key} entry={entry} mastery={scenarios[entry.key]} onGo={go} />
         ))}
       </div>
     </div>
   )
 }
 
-function PatternCard({ entry, mastery, onOpen }: { entry: LibraryEntry; mastery?: { best: number }; onOpen: () => void }) {
+function PatternCard({ entry, mastery, onGo }: { entry: LibraryEntry; mastery?: { best: number }; onGo: (to: Place) => void }) {
   const example = useMemo(() => (entry.kind === 'candle' ? candleExample(entry.key) : chartExample(entry.key)), [entry])
   const best = mastery?.best ?? 0
   const mastered = best >= SCENARIO_MASTERY
   return (
-    <button
-      type="button"
-      onClick={onOpen}
+    <PlaceLink
+      to={placeOf(entry.name)}
+      onGo={onGo}
       id={`pattern-${entry.key}`}
       className={`group flex flex-col overflow-hidden rounded-3xl border bg-card text-left transition-colors hover:border-neutral-600 ${mastered ? 'border-up/30' : 'border-edge'}`}
     >
@@ -294,7 +283,7 @@ function PatternCard({ entry, mastery, onOpen }: { entry: LibraryEntry; mastery?
           </span>
         </div>
       </div>
-    </button>
+    </PlaceLink>
   )
 }
 

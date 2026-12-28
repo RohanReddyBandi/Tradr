@@ -237,7 +237,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
             </span>
             {!grade ? (
               <>
-                <h3 className="mt-3 text-[19px] leading-snug font-semibold">Where do your exits go?</h3>
+                <h2 className="mt-3 text-[19px] leading-snug font-semibold">Where do your exits go?</h2>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-soft">
                   You&rsquo;re {long ? 'buying' : 'selling'} this {inSentence(chart.name)}. The stop loss (SL) and take profit (TP) start far out: drag them to
                   where you&rsquo;d really get out.

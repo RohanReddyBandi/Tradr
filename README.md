@@ -57,7 +57,7 @@ What's different from the site:
 
 - a small tap you can feel when a card is far enough to count, and when a result comes in
 - links, videos and pictures go to the iPhone's own share menu
-- challenge and profile links open in the app when it's installed
+- challenge, profile and pattern links open in the app when it's installed
   (`public/.well-known/apple-app-site-association` is what tells the iPhone they can)
 - an optional daily reminder, off until it's switched on in Profile, and skipped on days
   you've already played
@@ -208,6 +208,7 @@ npm run videos                             # the whole line-up, into social/
 npm run videos -- guess:AAPL:2013-01-23    # just one
 npm run studio                             # pick any chart or pattern, preview it, save it
 npm run art                                # app icons and link preview pictures
+npm run art -- patterns                    # the picture each pattern's link shows
 npm run art -- store                       # the App Store's pictures
 ```
 
@@ -260,6 +261,11 @@ like generated cards; afterwards the Breakdown reveals the stock and the dates.
   unused chart of that kind is dealt. The prices are untouched.
 
 ## Learn
+
+Every pattern and lesson has its own address, like `/learn/bull-flag`. `npm run build` writes a
+page for each one with its own title, words and picture, because a link in a message or a
+search result is read before any of the app runs. The pictures come from
+`npm run art -- patterns`; run it again after changing how a pattern is drawn.
 
 Learn is all about the patterns, in one place:
 
@@ -441,6 +447,8 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 | `src/brand.ts` | The app's name and address |
 | `src/later.ts` | Fetches everything but the first card once that's up, so a slow phone doesn't wait for the whole app |
 | `src/lib/words.ts` | Puts pattern names in sentences ("an inside bar", "three white soldiers") |
+| `src/lib/place.ts`, `src/game/usePlace.ts` | Every screen's address, and moving between them (Back works) |
+| `scripts/lib/learn-pages.ts` | Builds a page for each pattern, for links and search engines |
 | `src/lib/challenge.ts`, `src/lib/profileLink.ts` | What's inside a challenge link and a profile link |
 | `src/components/InviteSheet.tsx`, `src/pages/VersusCard.tsx`, `src/pages/ProfileView.tsx` | What a friend sees when they open one, and who did better |
 | `src/components/ShareSheet.tsx`, `src/lib/share.ts` | The share sheet, and handing things to the phone's share menu |

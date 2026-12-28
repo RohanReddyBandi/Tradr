@@ -41,7 +41,7 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-[26px] leading-tight font-bold tracking-tight">Stop loss & take profit</h2>
+          <h1 className="text-[26px] leading-tight font-bold tracking-tight">Stop loss & take profit</h1>
           <span className="text-[15px] text-muted">Place the exits</span>
         </div>
         <ExitDrill
@@ -124,7 +124,7 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
           <div className="flex flex-col gap-3 lg:sticky lg:top-0">
             <div className={`rounded-3xl border p-5 ${best >= 0.8 ? 'border-up/30 bg-up/[0.05]' : 'border-edge bg-card'}`}>
               <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Practice</div>
-              <h3 className="mt-1.5 text-[19px] leading-snug font-semibold">Place the exits</h3>
+              <h2 className="mt-1.5 text-[19px] leading-snug font-semibold">Place the exits</h2>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-soft">
                 {EXIT_ROUNDS} setups where you know the direction. The stop loss and take profit start far out: drag them where they belong, then watch the next
                 month play out.
@@ -163,7 +163,7 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
-      <h3 className="mb-3 text-[13px] font-semibold tracking-[0.08em] text-muted uppercase">{title}</h3>
+      <h2 className="mb-3 text-[13px] font-semibold tracking-[0.08em] text-muted uppercase">{title}</h2>
       {children}
     </section>
   )

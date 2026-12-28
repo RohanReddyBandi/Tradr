@@ -51,6 +51,7 @@ export function HeroChart({ entry, example, height }: HeroProps) {
         volume={volume}
         height={height}
         title={entry.name}
+        titleAs="h1"
         shadeFrom={shown ? candles.length : undefined}
         label={`${entry.name}, labeled${shown ? ', then a typical follow-through' : ''}`}
       />

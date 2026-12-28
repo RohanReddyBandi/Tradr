@@ -137,6 +137,7 @@ export function ExitsHero({ chart, height }: { chart: LessonChart; height: numbe
         volume={volume}
         height={height}
         title="Stop loss & take profit"
+        titleAs="h1"
         shadeFrom={shown ? candles.length : undefined}
         label={`A long trade with its stop loss just under the swing low and its take profit just under resistance${exited ? `. ${outcomeWords(chart.result)}` : ''}`}
       >

@@ -9,9 +9,6 @@ import { sign, simulateTrade, type Direction, type TradePlan, type TradeResult }
 // levels a trader would plan before entering (no hindsight), how a pair of
 // exits is graded, and the charts to practice on.
 
-// Opens the lesson when passed to Learn as its focus (in place of a pattern name).
-export const EXITS_FOCUS = 'stop-loss-and-take-profit'
-
 export interface Exits {
   stop: number
   target: number
