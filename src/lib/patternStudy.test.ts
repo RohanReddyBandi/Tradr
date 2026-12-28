@@ -10,6 +10,10 @@ describe('studying a pattern', () => {
     for (const e of LIBRARY) expect(SPOT[e.key]?.length, e.key).toBeGreaterThanOrEqual(3)
   })
 
+  it('says what each pattern points to, not just bullish or bearish (its tag says that)', () => {
+    for (const e of LIBRARY) expect(e.signals.toLowerCase(), e.key).not.toBe(e.bias)
+  })
+
   it('pairs patterns with their upside-down twins', () => {
     expect(twinOf('doubleBottom')).toBe('doubleTop')
     expect(twinOf('doubleTop')).toBe('doubleBottom')

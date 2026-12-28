@@ -164,6 +164,18 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
   const reward = Math.abs(target - entry)
   const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null
 
+  const ratio = <Readout label="Risk : reward" value={risk > 0 ? `1 : ${(reward / risk).toFixed(1)}` : '—'} tone="text-white" />
+  const mainButton = (
+    <button
+      type="button"
+      onClick={grade ? onNext : check}
+      disabled={!!grade && !played}
+      className="h-12 w-full rounded-2xl bg-up text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab] disabled:opacity-40"
+    >
+      {!grade ? 'Check my exits' : scores.length >= EXIT_ROUNDS ? 'See your score' : 'Next chart'}
+    </button>
+  )
+
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
       <section ref={chartPart} className="min-w-0">
@@ -240,18 +252,14 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
                   You&rsquo;re {long ? 'buying' : 'selling'} this {inSentence(chart.name)}. The stop loss (SL) and take profit (TP) start far out: drag them to
                   where you&rsquo;d really get out.
                 </p>
-                <div className="mt-4 grid grid-cols-3 divide-x divide-edge rounded-2xl border border-edge bg-card py-3 text-center">
+                <div className="mt-4 grid grid-cols-2 rounded-2xl border border-edge bg-card py-3 text-center lg:grid-cols-3">
                   <Readout label="Risk" value={risk.toFixed(2)} note={`${(risk / atr).toFixed(1)} days’ range`} tone="text-down" />
-                  <Readout label="Reward" value={reward.toFixed(2)} tone="text-up" />
-                  <Readout label="Risk : reward" value={risk > 0 ? `1 : ${(reward / risk).toFixed(1)}` : '—'} tone="text-white" />
+                  <div className="border-l border-edge">
+                    <Readout label="Reward" value={reward.toFixed(2)} tone="text-up" />
+                  </div>
+                  <div className="hidden border-l border-edge lg:block">{ratio}</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={check}
-                  className="mt-4 h-12 w-full rounded-2xl bg-up text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
-                >
-                  Check my exits
-                </button>
+                <div className="mt-4 hidden lg:block">{mainButton}</div>
                 {!moved && <p className="mt-2 text-[13px] text-muted pointer-coarse:hidden">Tip: the lines can also be moved with the arrow keys once focused.</p>}
               </>
             ) : (
@@ -284,19 +292,19 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
                     <span className="text-muted">Playing out the next month…</span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={onNext}
-                  disabled={!played}
-                  className="mt-4 h-12 w-full rounded-2xl bg-up text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab] disabled:opacity-40"
-                >
-                  {scores.length >= EXIT_ROUNDS ? 'See your score' : 'Next chart'}
-                </button>
+                <div className="mt-4 hidden lg:block">{mainButton}</div>
               </>
             )}
           </motion.div>
         </AnimatePresence>
       </aside>
+
+      {/* On a phone the button stays in view under the chart, with the ratio beside it while you drag. */}
+      <div className="sticky bottom-0 -mx-4 mt-4 -mb-12 flex items-center gap-4 bg-base px-4 pt-1 pb-3 sideways:static lg:hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-t from-base to-transparent sideways:hidden" />
+        {!grade && <div className="min-w-24 text-center">{ratio}</div>}
+        {mainButton}
+      </div>
     </div>
   )
 }
