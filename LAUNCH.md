@@ -71,6 +71,8 @@ Good to know:
   [rate limits page](https://supabase.com/dashboard/project/_/auth/rate-limits). Gmail stops
   at about 500 a day. If you get near that, buy a domain and send from there instead.
 - Look at the **reports** table now and then (see "Accounts" in `README.md`).
+- The phone app gets accounts with its next update, and two of its App Store answers change
+  with it: App Privacy and the age rating. `store/LISTING.md` has both.
 
 ## 4. The App Store
 

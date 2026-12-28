@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import manifest from '../../ios/App/App/PrivacyInfo.xcprivacy?raw'
 import vercel from '../../vercel.json'
 import project from './project.json'
-import { mayBePublic, withProject } from '../../scripts/lib/accounts-project.mjs'
+import { mayBePublic, withCollected, withProject } from '../../scripts/lib/accounts-project.mjs'
 
 const rules = vercel.headers[0].headers.find((h) => h.key === 'Content-Security-Policy')!.value
 
@@ -14,6 +15,21 @@ describe('the project behind accounts', () => {
 
   it('is the only other place the site can talk to', () => {
     expect(rules).toContain(`connect-src 'self'${project.url && ` ${project.url}`};`)
+  })
+})
+
+describe("the phone app's privacy file", () => {
+  it('says what accounts collect while they are on, and nothing while they are off', () => {
+    expect(withCollected(manifest, !!project.url)).toBe(manifest)
+  })
+
+  it('can go back and forth without leaving anything behind', () => {
+    const [off, on] = [withCollected(manifest, false), withCollected(manifest, true)]
+    expect(off).toMatch(/<key>NSPrivacyCollectedDataTypes<\/key>\n\t<array\/>/)
+    expect([...on.matchAll(/<string>NSPrivacyCollectedDataType(\w+)<\/string>\n\t\t\t<key>NSPrivacyCollectedDataTypeLinked<\/key>\n\t\t\t<true\/>/g)].map((m) => m[1])).toEqual(['Name', 'EmailAddress', 'UserID', 'GameplayContent'])
+    expect(on.match(/<true\/>/g)).toHaveLength(4) // linked to you, and never for tracking
+    expect(withCollected(on, true)).toBe(on)
+    expect(withCollected(on, false)).toBe(off)
   })
 })
 

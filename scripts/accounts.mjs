@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
-import { mayBePublic, withProject } from './lib/accounts-project.mjs'
+import { mayBePublic, withCollected, withProject } from './lib/accounts-project.mjs'
 
 // npm run accounts          connects Tradr to a Supabase project, and checks it
 // npm run accounts -- off   turns accounts back off
@@ -12,6 +12,7 @@ import { mayBePublic, withProject } from './lib/accounts-project.mjs'
 
 const PROJECT = new URL('../src/accounts/project.json', import.meta.url)
 const SITE = new URL('../vercel.json', import.meta.url)
+const PRIVACY = new URL('../ios/App/App/PrivacyInfo.xcprivacy', import.meta.url)
 
 const stop = (message) => {
   console.error(`\n${message}\n`)
@@ -21,6 +22,7 @@ const stop = (message) => {
 function save(url, key) {
   writeFileSync(PROJECT, `${JSON.stringify({ url, key }, null, 2)}\n`)
   writeFileSync(SITE, withProject(readFileSync(SITE, 'utf8'), url)) // lets the site talk to it
+  writeFileSync(PRIVACY, withCollected(readFileSync(PRIVACY, 'utf8'), Boolean(url))) // tells the App Store what's kept
 }
 
 const given = process.argv.slice(2)
