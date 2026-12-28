@@ -14,7 +14,7 @@ import { buzz } from '../device'
 import { findEntry } from '../lib/library'
 import { COLORS } from '../theme'
 import { dateRange, formatMoney, formatShare, formatShares, formatSignedMoney, formatSignedPercent } from '../format'
-import type { BestLevels } from '../lib/bestLevels'
+import { explainBest, type BestLevels } from '../lib/bestLevels'
 import { LEARN } from '../lib/place'
 import { riskAndReward, sign, type TradePlan, type TradeResult } from '../lib/trade'
 import { the } from '../lib/words'
@@ -386,23 +386,8 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
 function BestLevelsSection({ b, best }: { b: Breakdown; best: BestLevels }) {
   const plan = b.plan ?? b.missed?.plan
   if (!plan) return null
-  const long = plan.direction === 'long'
-  const position = formatMoney(plan.size)
-  const extreme = long ? 'high' : 'low'
-  const dip = long ? 'dip' : 'bounce'
-  const made = best.result.pnl >= 0 ? `made ${formatMoney(best.result.pnl)}` : `lost ${formatMoney(-best.result.pnl)}`
-
-  let text: string
-  const logical = `the logical stop at ${best.logicalStop.toFixed(2)}, just past the recent swing`
-  if (best.target === null && best.result.exit.reason === 'stop') {
-    text = `Price never really moved your way before breaking ${logical}. The best you could do was a planned loss: with the same ${position} position, a stop there would have ${made}. Sometimes the best trade is a quick exit.`
-  } else if (best.target === null) {
-    text = `Price never really moved your way, but it never reached ${logical}, either. There was no move to catch: with the same ${position} position, holding on with a stop there would have ${made}.`
-  } else {
-    text = `In hindsight, the best take profit was ${best.target.toFixed(2)}, just inside the ${extreme} of ${best.peak.toFixed(2)} on day ${best.peakDay}, and the best stop was ${best.stop.toFixed(2)}, just past the deepest ${dip} on the way there. With the same ${position} position, those levels would have ${made}.`
-  }
-
-  if (!b.plan || !b.result) {
+  const text = explainBest(best, plan, b.result)
+  if (!b.result) {
     return (
       <p className="mt-2 text-[16px] leading-relaxed text-neutral-200">
         Had you traded it: {text.charAt(0).toLowerCase()}
@@ -410,12 +395,9 @@ function BestLevelsSection({ b, best }: { b: Breakdown; best: BestLevels }) {
       </p>
     )
   }
-  const yours = b.result.pnl >= 0 ? `made ${formatMoney(b.result.pnl)}` : `lost ${formatMoney(-b.result.pnl)}`
   return (
     <>
-      <p className="mt-2 text-[16px] leading-relaxed text-neutral-200">
-        {text} Yours {yours}.
-      </p>
+      <p className="mt-2 text-[16px] leading-relaxed text-neutral-200">{text}</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         Hindsight is perfect and nobody hits these exactly. Accuracy compares distances from your entry: 100% is the same distance as the
         best level, 50% is twice as far away (or half as far).

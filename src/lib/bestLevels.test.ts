@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Candle } from '../types'
-import { bestLevels } from './bestLevels'
-import type { TradePlan } from './trade'
+import { bestLevels, explainBest } from './bestLevels'
+import { makeDealer } from './generator'
+import { makeRng } from './random'
+import { averageTrueRange, simulateTrade, type TradePlan } from './trade'
 
 // 20 steady candles climbing from 81 to 100: each opens at the last close,
 // closes $1 higher, and has 50-cent wicks, so every day's range (the ATR) is $2.
@@ -59,6 +61,44 @@ describe('bestLevels', () => {
       expect(best.target).toBeNull()
       expect(best.result.exit.reason).toBe('end')
       expect(best.result.pnl).toBeCloseTo(-20)
+    }
+  })
+
+  // The logical stop here is 89: just under the last 10 lows. Price breaks it on day 1, then runs to 112.
+  const ride = [bar(100, 100.4, 88, 90, 20), bar(90, 104, 89.8, 103, 21), bar(103, 112, 102.5, 111.5, 22)]
+  const wide: TradePlan = { ...long, stop: 80, target: 111 }
+
+  it('covers the whole ride when your wider stop outlasted the break and won more', () => {
+    const best = bestLevels(history, ride, wide)
+    expect(best.logicalStop).toBe(89)
+    expect(best.stop).toBeCloseTo(87.8) // 0.1 ATR past the 88 dip, wider than the logical stop
+    expect(best.target).toBeCloseTo(111.8)
+    expect(explainBest(best, wide, simulateTrade(wide, ride))).toContain('That dip went past the logical stop at 89.00, so it took a wider one to catch the move.')
+  })
+
+  it('says so when your loss was smaller than the planned one', () => {
+    const falling = [bar(100, 100.3, 96, 96.5, 20), bar(96.5, 97, 88, 88.5, 21)]
+    const words = (stop: number) => {
+      const plan = { ...long, stop }
+      return explainBest(bestLevels(history, falling, plan), plan, simulateTrade(plan, falling))
+    }
+    expect(words(98)).toMatch(/That left only a planned loss: .* would have lost \$220\.00\. Yours lost less: \$40\.00\.$/)
+    expect(words(85)).toMatch(/Yours lost \$230\.00\. Sometimes the best trade is a quick exit\.$/)
+  })
+
+  it('never does worse than your own trade, and never loses with a target', () => {
+    for (let n = 1; n <= 300; n++) {
+      const rng = makeRng(n)
+      const card = makeDealer(() => rng.range(0, 1))(n)
+      const entry = card.candles[card.candles.length - 1].close
+      const atr = averageTrueRange(card.candles)
+      for (const s of [1, -1]) {
+        const plan: TradePlan = { direction: s > 0 ? 'long' : 'short', entry, size: 1000, stop: entry - s * atr * rng.range(0.4, 10), target: entry + s * atr * rng.range(0.5, 9) }
+        const yours = simulateTrade(plan, card.future)
+        const best = bestLevels(card.candles, card.future, plan)
+        if (yours.pnl > 0) expect(best.result.pnl, `card ${n}, ${plan.direction}`).toBeGreaterThanOrEqual(yours.pnl)
+        if (yours.pnl > 0 || best.target !== null) expect(best.result.pnl, `card ${n}, ${plan.direction}`).toBeGreaterThan(0)
+      }
     }
   })
 })

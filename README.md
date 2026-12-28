@@ -404,7 +404,8 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
    `lib/bestLevels.ts` then works out, with hindsight, where they should have gone: the
    best target sits just inside the best price reached before the idea broke, and the best
    stop just past the deepest dip on the way there. When price never went your way, there's
-   no best target, only a planned loss at the logical stop.
+   no best target, only a planned loss at the logical stop. When your own trade outlasted
+   that break and won more, the whole ride counts, so the best levels never do worse than yours.
 5. `pages/BreakdownView.tsx` replays the future candles, then `components/Markup.tsx`
    draws the patterns on the chart.
 6. The pattern scanner (`lib/chartPatterns.ts`) reads the same candles with no answer
