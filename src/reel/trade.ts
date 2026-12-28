@@ -1,5 +1,5 @@
 import type { Candle, Decision, RealInfo } from '../types'
-import { BRAND } from '../brand'
+import { ADDRESS } from '../brand'
 import type { Breakdown } from '../lib/analyze'
 import { GRADE_LABEL, isGoodGrade } from '../lib/analyze'
 import { aOrAn } from '../lib/words'
@@ -105,7 +105,7 @@ export function tradeReel(s: TradeStory): Reel {
   const behind = clamp(Math.round(ahead * 1.25), 16, Math.min(36, seen - 1))
 
   function draw(ctx: Ctx, t: number) {
-    if (t >= END) return drawEnding(ctx, t - END, { line: 'Same chart. Can you beat me?', where: BRAND.site.replace(/^https?:\/\//, '') })
+    if (t >= END) return drawEnding(ctx, t - END, { line: 'Same chart. Can you beat me?', where: ADDRESS })
     drawBackdrop(ctx)
     drawTopRow(ctx, s.real ? 'Real stock, real day' : 'Practice trade')
     drawHeadline(ctx, lines, t, END)

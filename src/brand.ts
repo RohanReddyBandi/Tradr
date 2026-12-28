@@ -8,3 +8,6 @@ export const BRAND = {
   tagline: 'Swipe real stock charts. Learn to read them.',
   site: 'https://tradr-ebon.vercel.app',
 } as const
+
+// The address the way people say it, for pictures and videos.
+export const ADDRESS = BRAND.site.replace('https://', '')

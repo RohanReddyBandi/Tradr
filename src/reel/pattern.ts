@@ -7,7 +7,7 @@ import { aOrAn, the } from '../lib/words'
 import { COLORS } from '../theme'
 import { cameraRange, drawCandles, drawFuture, drawGrid, drawNotes, mixRange, rangeOf, scaleOf, type View } from './chart'
 import { clamp, drawText, during, ease, fade, INK, lerp, SAFE, type Box } from './kit'
-import { drawBackdrop, drawCard, drawEnding, drawHeadline, drawTopRow, END_LENGTH, type Ending, type Line } from './parts'
+import { drawBackdrop, drawCard, drawEnding, drawHeadline, drawTopRow, END_LENGTH, PLAY_FREE, type Ending, type Line } from './parts'
 import type { Cue, Reel } from './reel'
 
 // "Learn the bull flag": one pattern, taught in about twenty seconds. The
@@ -111,7 +111,7 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
     },
     { at: TRAP, text: [{ text: 'The trap:', color: COLORS.marker }, { text: trap }], size: trap.length > 70 ? 62 : 72 },
   ]
-  const ending: Ending = { line: `Now spot ${aOrAn(entry.name)} on a real chart.`, where: 'Play free · link in bio', ...options.ending }
+  const ending: Ending = { line: `Now spot ${aOrAn(entry.name)} on a real chart.`, where: PLAY_FREE, ...options.ending }
 
   const shown = (t: number) => (t < GO + 0.5 ? lerp(last * (chart ? 0.45 : 0.6), candles.length, clamp(t / DRAWN)) : candles.length + (t - GO - 0.5) / 0.13)
   const whole = rangeOf(candles, [], 0.14)

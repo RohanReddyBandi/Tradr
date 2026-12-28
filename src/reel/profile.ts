@@ -1,4 +1,4 @@
-import { BRAND } from '../brand'
+import { ADDRESS } from '../brand'
 import { formatR } from '../format'
 import type { PublicProfile } from '../lib/profileLink'
 import { COLORS } from '../theme'
@@ -60,13 +60,12 @@ export function profileReel(p: PublicProfile): Reel {
       }),
     )
 
-    const where = BRAND.site.replace(/^https?:\/\//, '')
     const style = { size: 36, weight: 700, color: '#04120b' }
-    const w = measure(ctx, where, style) + 80
+    const w = measure(ctx, ADDRESS, style) + 80
     roundRect(ctx, { x: SAFE.left, y: 1398, w, h: 88 }, 34)
     ctx.fillStyle = COLORS.up
     ctx.fill()
-    drawText(ctx, where, SAFE.left, 1423, w, { ...style, align: 'center' })
+    drawText(ctx, ADDRESS, SAFE.left, 1423, w, { ...style, align: 'center' })
   }
 
   // The balance over time, drawn left to right with a dot at its end.

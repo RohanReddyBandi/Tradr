@@ -1,5 +1,5 @@
 import type { Candle } from '../types'
-import { BRAND } from '../brand'
+import { ADDRESS, BRAND } from '../brand'
 import { avatarAt } from '../lib/avatars'
 import { COLORS } from '../theme'
 import { generateCard } from '../lib/generator'
@@ -272,8 +272,12 @@ const endDeck = () => (deck ??= [31, 77, 12].map((seed, k) => generateCard(1, se
 
 export interface Ending {
   line: Rich // what the video asks you to do
-  where: string // "Free · link in bio"
+  where: string
 }
+
+// Where to find it. The address itself, and not "link in bio": TikTok only gives
+// an account a link once it has 1,000 followers.
+export const PLAY_FREE = `Play free · ${ADDRESS}`
 
 // Cards get swiped away one after another, then the name and where to find it.
 export function drawEnding(ctx: Ctx, t: number, { line, where }: Ending) {

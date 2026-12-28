@@ -5,7 +5,7 @@ import { inSentence, isPlural, the } from '../lib/words'
 import { COLORS } from '../theme'
 import { drawCandles, drawGrid, drawNotes, rangeOf, scaleOf, type View } from './chart'
 import { around, clamp, drawMark, drawText, during, ease, fade, INK, lerp, roundRect, SAFE, type Box, type Ctx } from './kit'
-import { drawBackdrop, drawCountdown, drawEnding, drawHeadline, drawTopRow, END_LENGTH, type Ending, type Line } from './parts'
+import { drawBackdrop, drawCountdown, drawEnding, drawHeadline, drawTopRow, END_LENGTH, PLAY_FREE, type Ending, type Line } from './parts'
 import type { Cue, Reel } from './reel'
 
 // "One of these is a real double bottom": two charts, three seconds, then the
@@ -52,7 +52,7 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
     { at: GO, text: [{ text: answer, color: COLORS.up }, { text: `${isPlural(entry.name) ? 'shows' : 'is'} ${the(entry.name)}.` }] },
     { at: WHY, text: [{ text: `${answer === 'A' ? 'B' : 'A'}:`, color: COLORS.down }, { text: why }], size: why.length > 60 ? 62 : 76 },
   ]
-  const end: Ending = { line: `Practice ${the(entry.name)} on real charts.`, where: 'Play free · link in bio', ...ending }
+  const end: Ending = { line: `Practice ${the(entry.name)} on real charts.`, where: PLAY_FREE, ...ending }
 
   const markup = pair.map(({ s }) =>
     annotate(s.shapes, s.candles, s.is ? entry.bias : 'neutral').notes

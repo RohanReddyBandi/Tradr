@@ -3,7 +3,7 @@ import type { RealWindow } from '../lib/realCards'
 import { COLORS } from '../theme'
 import { cameraRange, drawCandles, drawFuture, drawGrid, rangeOf, scaleOf, type Scale, type View } from './chart'
 import { around, during, ease, INK, lerp, W, type Box, type Ctx } from './kit'
-import { CARD, chartBox, drawBackdrop, drawButtons, drawCard, drawCountdown, drawEnding, drawHeadline, drawTopRow, END_LENGTH, type Ending, type Line } from './parts'
+import { CARD, chartBox, drawBackdrop, drawButtons, drawCard, drawCountdown, drawEnding, drawHeadline, drawTopRow, END_LENGTH, PLAY_FREE, type Ending, type Line } from './parts'
 import type { Cue, Reel } from './reel'
 
 // "Buy, sell or skip?": a real stock on a real day. The chart draws itself,
@@ -93,7 +93,7 @@ export function guessReel(w: RealWindow, options: GuessOptions = {}): Reel {
 
   const ending: Ending = {
     line: jump ? 'No chart saw that coming. Practice the ones you can read.' : 'Think you can read the next one?',
-    where: 'Play free · link in bio',
+    where: PLAY_FREE,
     ...options.ending,
   }
 
