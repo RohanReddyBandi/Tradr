@@ -3,7 +3,7 @@
 // message or a search result is read before any of the app runs. Without
 // JavaScript they're still a short page about the pattern.
 
-import type { Plugin } from 'vite'
+import type { Rolldown } from 'vite'
 import { BRAND } from '../../src/brand'
 import { entryBySlug } from '../../src/lib/library'
 import { descriptionOf, pathOf, places, titleOf, type Place } from '../../src/lib/place'
@@ -60,21 +60,19 @@ ${[line('/'), ...learnPages.map((place) => line(pathOf(place), pictureOf(place))
 }
 const robots = `User-agent: *\nAllow: /\nSitemap: ${BRAND.site}/sitemap.xml\n`
 
-export const learnPagesPlugin: Plugin = {
-  name: 'learn-pages',
-  apply: 'build',
-  enforce: 'post',
-  generateBundle(_, bundle) {
-    const front = bundle['index.html']
-    if (front?.type !== 'asset') throw new Error('The front page has to be built before the Learn pages.')
-    // Learn is needed right away here, so it's asked for along with everything else.
-    const learn = Object.values(bundle).find((file) => file.type === 'chunk' && file.name === 'LearnPage')
-    if (learn?.type !== 'chunk') throw new Error('There is no Learn file to load early.')
-    const here = String(front.source)
-    const early = [learn.fileName, ...learn.imports].filter((file) => !here.includes(file)).map((file) => `    <link rel="modulepreload" crossorigin href="/${file}" />\n`)
-    const html = here.replace('  </head>', () => `${early.join('')}  </head>`)
-    for (const place of learnPages) this.emitFile({ type: 'asset', fileName: `${pathOf(place).slice(1)}/index.html`, source: pageFrom(html, place) })
-    this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
-    this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots })
-  },
+// Everything to add to the site, given what the build made.
+export function filesFor(bundle: Rolldown.OutputBundle): Record<string, string> {
+  const front = bundle['index.html']
+  if (front?.type !== 'asset') throw new Error('The front page has to be built before the Learn pages.')
+  // Learn is needed right away here, so it's asked for along with everything else.
+  const learn = Object.values(bundle).find((file) => file.type === 'chunk' && file.name === 'LearnPage')
+  if (learn?.type !== 'chunk') throw new Error('There is no Learn file to load early.')
+  const here = String(front.source)
+  const early = [learn.fileName, ...learn.imports].filter((file) => !here.includes(file)).map((file) => `    <link rel="modulepreload" crossorigin href="/${file}" />\n`)
+  const html = here.replace('  </head>', () => `${early.join('')}  </head>`)
+  return {
+    ...Object.fromEntries(learnPages.map((place) => [`${pathOf(place).slice(1)}/index.html`, pageFrom(html, place)])),
+    'sitemap.xml': sitemap(),
+    'robots.txt': robots,
+  }
 }

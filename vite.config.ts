@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig, type Connect, type Plugin } from 'vite'
-import { learnPagesPlugin } from './scripts/lib/learn-pages'
+import { defineConfig, runnerImport, type Connect, type Plugin } from 'vite'
 
 // The security headers and the addresses of shared links live in vercel.json.
 // `npm run preview` follows the same ones, so the built app can be checked
@@ -79,6 +78,18 @@ const splash: Plugin = {
     ),
 }
 
+// A page for each pattern and lesson, with its own title and picture. It's made
+// from the app's own list of them, so the app's code is only loaded for this.
+const learnPages: Plugin = {
+  name: 'learn-pages',
+  apply: 'build',
+  enforce: 'post', // once the front page is ready
+  async generateBundle(_, bundle) {
+    const { module } = await runnerImport<typeof import('./scripts/lib/learn-pages')>('./scripts/lib/learn-pages.ts')
+    for (const [fileName, source] of Object.entries(module.filesFor(bundle))) this.emitFile({ type: 'asset', fileName, source })
+  },
+}
+
 // The privacy, terms and help pages only describe what's switched on. Anything
 // between <!-- accounts --> and <!-- /accounts --> is left out while there are
 // no accounts, <!-- no accounts --> is the other way round, and the same for ads.
@@ -105,7 +116,7 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app'
   const accounts = mode === 'accounts' ? LOCAL_PROJECT : project.url ? project : null
   return {
-    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), splash, ...(app ? [phoneApp] : [sharedLinks, learnPagesPlugin])],
+    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), splash, ...(app ? [phoneApp] : [sharedLinks, learnPages])],
     define: { __IN_APP__: JSON.stringify(app), __ACCOUNTS__: JSON.stringify(accounts), __ADS__: JSON.stringify(app && unit ? { unit } : null) },
     preview: { headers: securityHeaders },
     publicDir: app ? false : 'public',
