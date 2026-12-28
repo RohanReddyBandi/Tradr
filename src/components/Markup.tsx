@@ -93,8 +93,10 @@ export function Markup({
   const slants = drawn.flatMap((f) => f.shapes.flatMap((s): Segment[] => (s.kind === 'line' ? [[x(s.from.index), y(s.from.price), x(s.to.index), y(s.to.price)]] : [])))
   const at = placeLabels(
     [
-      ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)).map(besideItsOwn),
-      ...yours.map((l) => endLabel(l.key, l.y, width)).map(besideItsOwn),
+      ...yours.map((l) => endLabel(l.key, l.y, width, divider)).map(besideItsOwn),
+      ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider, width)).map(besideItsOwn),
+      // At the top of its zone, or the bottom if one of those needs the top.
+      { key: 'replay', bare: true, spots: [6, height - 20].map((top) => ({ x: divider + 8, y: top, width: 38, height: 13 })) },
       ...drawn.filter((f) => f.type === 'candle').flatMap((f) => nameLabel(f, x, y, candles, divider)),
       ...patterns.filter((f) => f.labelAt).flatMap((f) => nameLabel(f, x, y, candles, divider)),
       // Turning points before lines: a line has more places its words can go.
@@ -108,7 +110,6 @@ export function Markup({
       width,
       height,
       taken: [
-        { x: divider + 8, y: 6, width: textWidth('Replay', 11), height: 13 },
         around(x(entryIndex), y(entry.close), 7),
         ...(marker ? [around(x(marker.index), y(marker.price), 7)] : []),
         ...drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'candles' ? [outlineAndArrow(s, f, x, y, candles)] : s.kind === 'dot' ? [around(x(s.at.index), y(s.at.price), 5)] : []))),
@@ -127,6 +128,8 @@ export function Markup({
     },
   )
 
+  const replayAt = at.get('replay')!
+
   return (
     <>
       {/* Clipped to the chart: long trendlines must not spill onto the rest of the page. */}
@@ -134,7 +137,7 @@ export function Markup({
         {/* The replay zone: slightly lighter, split off by a dotted line. */}
         <rect x={divider} y={0} width={Math.max(0, width - divider)} height={height} fill="#ffffff" opacity={0.035} />
         <line x1={divider} y1={0} x2={divider} y2={height} stroke="#5c5c5c" strokeDasharray="2 4" />
-        <text x={divider + 8} y={16} fill={COLORS.axisText} fontSize={11}>
+        <text x={replayAt.x} y={replayAt.y + 10} fill={COLORS.axisText} fontSize={11}>
           Replay
         </text>
 
@@ -193,7 +196,7 @@ export function Markup({
           return box && <Words key={l.key} box={box} text={l.key} color={l.color} weight={600} opacity={0.9} />
         })}
 
-        {/* The best stop and target, in hindsight: dotted, with their tags at the left of the replay zone. */}
+        {/* The best stop and target, in hindsight: dotted, with their tags. */}
         {hindsight.map((h) => {
           const box = at.get(h.key)
           return (
@@ -250,15 +253,19 @@ const tagWidth = (text: string) => text.length * 6 + 12
 const flat = (x1: number, x2: number, lineY: number): Box => ({ x: x1, y: lineY - 1, width: x2 - x1, height: 2 })
 
 // "Best SL 201.47", on its line at the left of the replay zone, or just above or below it.
-function bestLabel(key: string, tag: string, lineY: number, divider: number): Label {
+// Or further along the line, if that would cover where you got out.
+function bestLabel(key: string, tag: string, lineY: number, divider: number, width: number): Label {
   const size = { width: tagWidth(tag), height: 18 }
-  return { key, spots: [0, -11, 11, -21, 21, -30, 30].map((shift) => ({ x: divider + 6, y: lineY - 9 + shift, ...size })) }
+  const [left, right] = [divider + 6, width - 6 - size.width]
+  const row = (...shifts: number[]) => [left, right, (left + right) / 2].flatMap((x) => shifts.map((shift) => ({ x, y: lineY - 9 + shift, ...size })))
+  return { key, spots: [...row(0, -11, 11), ...row(-21, 21), ...row(-30, 30)] }
 }
 
 // "SL" and "TP": at the right end of their lines, above or below, or further along if that's taken.
-function endLabel(key: string, lineY: number, width: number): Label {
+function endLabel(key: string, lineY: number, width: number, divider: number): Label {
   const size = { width: 16, height: 11 }
-  return { key, bare: true, spots: [0, 24, 48].flatMap((along) => [-15, 4].map((shift) => ({ x: width - 6 - size.width - along, y: lineY + shift, ...size }))) }
+  const lefts = [0, 24, 48, 72, 96, 120].map((along) => width - 6 - size.width - along).filter((x) => x > divider + 4)
+  return { key, bare: true, spots: lefts.flatMap((x) => [-15, 4].map((shift) => ({ x, y: lineY + shift, ...size }))) }
 }
 
 // A pattern's name. Candlestick patterns get theirs on the side the arrow

@@ -4,15 +4,16 @@ import { describe, expect, it } from 'vitest'
 import { analyze, findingsToDraw } from '../lib/analyze'
 import { textbookExits } from '../lib/exits'
 import { makeDealer } from '../lib/generator'
-import { isPast } from '../lib/labels'
+import { around, isPast, overlap } from '../lib/labels'
 import { makeRng } from '../lib/random'
 import type { Projector } from './CandleChart'
 import { Markup } from './Markup'
 
 const SIZE = 298 // a phone's chart
 
-// The stop and target lines on a finished card, yours and the best ones, and where their names went.
-function levels(number: number) {
+// The stop and target lines on a finished card, yours and the best ones, and where their
+// names went. And the ring where you got out, with the tags that could cover it.
+function finished(number: number) {
   const rng = makeRng(number)
   const card = makeDealer(() => rng.range(0, 1))(number)
   const direction = card.setup.bias === 'bearish' ? 'short' : 'long'
@@ -33,6 +34,7 @@ function levels(number: number) {
     toPrice: () => 0,
     toIndex: () => 0,
   }
+  const exit = { index: card.candles.length + b.result!.exit.index, price: b.result!.exit.price }
   const html = renderToStaticMarkup(
     createElement(Markup, {
       project,
@@ -46,23 +48,32 @@ function levels(number: number) {
       activeId: null,
       levels: plan,
       best: b.best,
-      exit: null,
+      exit,
       mine: null,
       mineFocus: null,
     }),
   )
   const lines = { TP: plan.target, SL: plan.stop, 'Best TP': b.best!.target, 'Best SL': b.best!.stop }
-  return Object.entries(lines).map(([name, price]) => {
+  const levels = Object.entries(lines).map(([name, price]) => {
     const words = [...html.matchAll(/ y="([\d.-]+)"[^>]*>([^<]+)</g)].find(([, , text]) => text.replace(/ [\d.]+$/, '') === name)
     return { name, line: project.y(price)!, middle: Number(words![1]) - 4 }
   })
+  const tags = [...html.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="(18)" rx="5"/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), width: Number(m[3]), height: Number(m[4]) }))
+  return { levels, tags, ring: around(project.x(exit.index)!, project.y(exit.price)!, 6) }
 }
+
+const cards = Array.from({ length: 250 }, (_, k) => finished(k + 1))
 
 describe('the stop and target on a result chart', () => {
   it('are named beside their own lines, not each other’s', () => {
-    const cards = Array.from({ length: 250 }, (_, k) => levels(k + 1))
-    const swapped = cards.flatMap((all, k) => all.filter(({ line, middle }) => isPast(line, middle, all.map((l) => l.line))).map(({ name }) => `card ${k + 1}: ${name}`))
+    const swapped = cards.flatMap(({ levels }, k) => levels.filter(({ line, middle }) => isPast(line, middle, levels.map((l) => l.line))).map(({ name }) => `card ${k + 1}: ${name}`))
     // Now and then four lines are so close together that one of them has nowhere better.
     expect(swapped.length, swapped.join(', ')).toBeLessThanOrEqual(cards.length * 4 * 0.01)
+  })
+
+  it('leave the ring where you got out in view', () => {
+    expect(cards.every(({ tags }) => tags.length === 2)).toBe(true)
+    const covered = cards.flatMap(({ tags, ring }, k) => (tags.some((tag) => overlap(tag, ring) > 8) ? [`card ${k + 1}`] : []))
+    expect(covered.length, covered.join(', ')).toBeLessThanOrEqual(cards.length * 0.02)
   })
 })
