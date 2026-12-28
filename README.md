@@ -250,6 +250,8 @@ like generated cards; afterwards the Breakdown reveals the stock and the dates.
 - **Grading:** a real chart has no built-in answer, so the pattern scanner reads it and
   its read is the answer key: bullish patterns add to a score, bearish ones subtract,
   and a weak or mixed score counts as "no clear setup".
+- **One pattern at a time:** about half of them hold two or three patterns at once. The
+  result draws the one the read is about, and tapping another's name shows that instead.
 - **Picked, like textbook examples:** trading with the scanner's read only pays off about
   40% of the time on these charts (real markets are harsh). To keep the game's odds the
   same as on generated cards, each real card is first given a kind (no edge 20% of the

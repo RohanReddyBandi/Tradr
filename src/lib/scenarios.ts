@@ -10,7 +10,7 @@ import { LIBRARY, entryByKey, findEntry } from './library'
 
 import { drawPattern, followThrough, lookAlikes } from './patternStudy'
 import { lineAt, type Line } from './userMarkup'
-import { illustrativeVolume } from './annotate'
+import { areSwings, illustrativeVolume } from './annotate'
 import { makeRealCard, type RealWindow } from './realCards'
 
 // Real-world practice for the Learn tab: a full, messy chart (the same kind
@@ -67,6 +67,10 @@ export function trendOf(candles: Candle[]): Trend | null {
 // Which swipe-card setups draw which pattern
 // ---------------------------------------------------------------------------
 
+// What a chart is about: the pattern it's named after, or else the first one
+// marked on it. (A false breakdown also marks the support it happened at.)
+const mainFinding = ({ setup }: ChartCard) => setup.chartFindings.find((f) => f.name === setup.name) ?? setup.chartFindings[0]
+
 let tickets: Map<string, SetupTicket[]> | null = null
 
 function ticketsFor(key: string): SetupTicket[] {
@@ -75,11 +79,9 @@ function ticketsFor(key: string): SetupTicket[] {
     for (const s of SETUPS) {
       const biases: Bias[] = s.neutral ? ['neutral'] : ['bullish', 'bearish']
       for (const bias of biases) {
-        const card = generateCard(1, 4242, 'medium', { key: s.key, bias })
-        for (const f of card.setup.chartFindings) {
-          const k = findEntry(f.name)?.key
-          if (k) tickets.set(k, [...(tickets.get(k) ?? []), { key: s.key, bias }])
-        }
+        const main = mainFinding(generateCard(1, 4242, 'medium', { key: s.key, bias }))
+        const k = main && findEntry(main.name)?.key
+        if (k) tickets.set(k, [...(tickets.get(k) ?? []), { key: s.key, bias }])
       }
     }
   }
@@ -126,11 +128,12 @@ function tagSpot(shapes: Shape[]): ChartPoint | null {
   return { index: (Math.min(...indexes) + Math.max(...indexes)) / 2, price: Math.max(...points.map((p) => p.price)) }
 }
 
-// The lines worth drawing: levels and trendlines from the answer markup (not the flagpole).
+// The lines worth drawing: a pattern's levels and trendlines (not a flagpole, or price's own swings).
 function keyLines(shapes: Shape[]): Line[] {
+  const swings = areSwings(shapes)
   return shapes.flatMap((s): Line[] => {
     if (s.kind === 'level') return [{ kind: 'level', price: s.price }]
-    if (s.kind === 'line' && !/pole/i.test(s.label ?? '')) return [{ kind: 'trend', from: s.from, to: s.to }]
+    if (s.kind === 'line' && !swings && !/pole/i.test(s.label ?? '')) return [{ kind: 'trend', from: s.from, to: s.to }]
     return []
   })
 }
@@ -152,7 +155,8 @@ function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | n
   const focusKind = focus ? entryByKey(focus)?.kind : null
 
   // The chart pattern question.
-  const patternKey = focusKind === 'chart' ? focus! : (findingKeys[0] ?? null)
+  const about = mainFinding(card)
+  const patternKey = focusKind === 'chart' ? focus! : ((about && findEntry(about.name)?.key) ?? findingKeys[0] ?? null)
   if (focusKind === 'chart' && !findingKeys.includes(focus!)) return null
   const pattern = patternKey ? { key: patternKey, options: choices(patternKey, [...findingKeys, ...scanned], rng) } : null
 
@@ -162,7 +166,7 @@ function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | n
   const sameSpot = signal ? findCandlePatterns(candles, [signal.end]).map((m) => m.pattern.key) : []
   const candle = signal ? { key: signal.pattern.key, from: signal.start, to: signal.end, options: choices(signal.pattern.key, sameSpot, rng) } : null
 
-  const main = card.setup.chartFindings.find((f) => findEntry(f.name)?.key === patternKey) ?? card.setup.chartFindings[0]
+  const main = card.setup.chartFindings.find((f) => findEntry(f.name)?.key === patternKey) ?? about
   // The scanner often finds two or three patterns on a real chart. Mark up just
   // the one being asked about: drawn all at once, they bury it.
   const marked = card.source === 'real' && main ? [main] : card.setup.chartFindings
@@ -179,8 +183,8 @@ function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | n
     pattern,
     broke: brokeAgainst(patternKey, card.setup.bias),
     candle,
-    lines: keyLines(marked.flatMap((f) => f.shapes)),
-    otherLines: keyLines(others.flatMap((f) => f.shapes)),
+    lines: marked.flatMap((f) => keyLines(f.shapes)),
+    otherLines: others.flatMap((f) => keyLines(f.shapes)),
     shapes,
     tag: patternKey && tagAt ? { at: tagAt, text: entryByKey(patternKey)?.name ?? main.name } : null,
     atr,

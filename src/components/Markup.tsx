@@ -63,6 +63,7 @@ export function Markup({
   const dim = (f: Finding) => (activeId && activeId !== f.id ? 0.15 : 1)
   const activeScan = showFindings ? scanned.find((f) => f.id === activeId) : undefined
   const drawn = showFindings ? [...findings, ...(activeScan ? [activeScan] : [])] : []
+  const patterns = drawn.filter((f) => f.type === 'chart')
 
   // Your stop and target, and where the best ones were in hindsight.
   const yours = levels
@@ -85,9 +86,11 @@ export function Markup({
     [
       ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)),
       ...drawn.filter((f) => f.type === 'candle').flatMap((f) => nameLabel(f, x, y, candles, divider)),
-      ...drawn.filter((f) => f.type === 'chart').flatMap((f) => nameLabel(f, x, y, candles, divider)),
+      ...patterns.filter((f) => f.labelAt).flatMap((f) => nameLabel(f, x, y, candles, divider)),
       ...yours.map((l) => endLabel(l.key, l.y, width)),
       ...drawn.flatMap((f) => f.shapes.flatMap((shape, s) => shapeLabel(`${f.id} ${s}`, shape, x, y, candles))),
+      // A pattern with no set place for its name gets it last, wherever there's room left.
+      ...(patterns.length === 1 && !patterns[0].labelAt ? nameLabel(patterns[0], x, y, candles, divider) : []),
     ],
     {
       width,
@@ -258,10 +261,29 @@ function nameLabel(f: Finding, x: Scale, y: Scale, candles: Candle[], divider: n
     center = x(f.labelAt.index)
     const over = y(f.labelAt.price) - TAG_HEIGHT
     tops = [over, over - 14, over - 28, over + 28, over + 42, over - 42]
-  } else return []
+  } else {
+    const middle = middleOf(f, candles)
+    if (!middle) return []
+    center = x(middle.index)
+    const [over, under] = [y(middle.high) - TAG_HEIGHT - 6, y(middle.low) + 8]
+    tops = [over, under, over - 14, under + 14, over - 28, under + 28]
+  }
   // Centered if possible, or slid left to stay out of the replay zone, or to the right.
   const lefts = [center - size.width / 2, Math.min(center - 12, divider - 5) - size.width + 12, center - 12]
-  return [{ key: f.id, spots: tops.flatMap((top) => lefts.map((left) => ({ x: left, y: top, ...size }))) }]
+  return [{ key: f.id, optional: f.type === 'chart' && !f.labelAt, spots: tops.flatMap((top) => lefts.map((left) => ({ x: left, y: top, ...size }))) }]
+}
+
+// The middle of a pattern's lines and dots, and how high and low price went around there.
+// (null when the chart already says the name: "Support" on a support level.)
+function middleOf(f: Finding, candles: Candle[]) {
+  const name = f.name.toLowerCase()
+  const says = (word = '') => word !== '' && (name === word.toLowerCase() || name === `${word.toLowerCase()} level`)
+  if (f.shapes.some((s) => 'label' in s && says(s.label))) return null
+  const spans = f.shapes.flatMap((s) => (s.kind === 'dot' ? [s.at.index] : s.kind === 'line' ? [s.from.index, s.to.index] : s.kind === 'level' ? [s.fromIndex, s.toIndex] : []))
+  if (!spans.length) return null
+  const index = (Math.min(...spans) + Math.max(...spans)) / 2
+  const near = candles.slice(Math.max(0, Math.round(index) - 9), Math.round(index) + 10)
+  return { index, high: Math.max(...near.map((c) => c.high)), low: Math.min(...near.map((c) => c.low)) }
 }
 
 // The small words on a pattern's lines and turning points.
@@ -282,12 +304,13 @@ function shapeLabel(key: string, shape: Shape, x: Scale, y: Scale, candles: Cand
   }
   // A level's words go on the side the candles aren't: under a floor, over a ceiling.
   const [x1, x2, lineY] = [x(shape.fromIndex), x(shape.toIndex), y(shape.price)]
-  const along = candles.slice(Math.max(0, Math.ceil(shape.fromIndex)), Math.floor(shape.toIndex) + 1)
-  const floor = along.filter((c) => c.close > shape.price).length > along.length / 2
+  const over = candles.slice(Math.max(0, Math.ceil(shape.fromIndex)), Math.floor(shape.toIndex) + 1)
+  const floor = over.filter((c) => c.close > shape.price).length > over.length / 2
   const sides = floor ? [lineY + 4, lineY - 16] : [lineY - 16, lineY + 4]
   // Or before the line starts: level with it, or a little higher or lower if a line you drew runs through there.
   const before = x1 - size.width - 4
-  const spots = sides.flatMap((top) => [[x1 + 4, top], [before, lineY - 6], [(x1 + x2 - size.width) / 2, top], [x2 - size.width - 4, top]])
+  const along = (share: number) => x1 + (x2 - x1) * share - size.width / 2
+  const spots = sides.flatMap((top) => [[x1 + 4, top], [before, lineY - 6], [along(0.5), top], [x2 - size.width - 4, top], [along(0.25), top], [along(0.75), top]])
   return [{ key, optional: true, bare: true, spots: [...spots, [before, lineY - 18], [before, lineY + 6]].map(([left, top]) => ({ x: left, y: top, ...size })) }]
 }
 

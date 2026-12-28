@@ -35,6 +35,29 @@ describe('annotate', () => {
     expect(plain.notes.some((n) => n.kind === 'arrow')).toBe(false)
   })
 
+  // The zigzag of an uptrend is price's own path. Coloring each leg as support
+  // or resistance made it change style halfway.
+  it('draws swings in one plain style, not as support and resistance', () => {
+    for (const key of ['higherHighsHigherLows', 'lowerHighsLowerLows', 'vTop', 'vBottom', 'buyingClimax', 'sellingClimax', 'bullishFibPullback']) {
+      for (let seed = 100; seed < 104; seed++) {
+        const d = drawPattern(key, makeRng(seed))
+        const roles = annotate(d.shapes, d.candles, entryByKey(key)!.bias).notes.flatMap((n) => (n.kind === 'line' ? [n.role] : []))
+        expect(new Set(roles), `${key}, seed ${seed}`).toEqual(new Set(['trend']))
+      }
+    }
+    // A diamond's edges do meet at its points, but they're still edges.
+    const d = drawPattern('diamondTop', makeRng(100))
+    expect(annotate(d.shapes, d.candles, 'bearish').notes.flatMap((n) => (n.kind === 'line' ? [n.role] : [])).sort()).toEqual(['resistance', 'resistance', 'support', 'support'])
+  })
+
+  it('draws the line a breakout breaks', () => {
+    for (const [key, role] of [['breakout', 'resistance'], ['breakdown', 'support']]) {
+      const d = drawPattern(key, makeRng(100))
+      const line = annotate(d.shapes, d.candles, entryByKey(key)!.bias).notes.find((n) => n.kind === 'line')
+      expect(line, key).toMatchObject({ role })
+    }
+  })
+
   it('makes one positive volume bar per candle', () => {
     const ex = chartExample('bullFlag')!
     const volume = illustrativeVolume(ex.candles)

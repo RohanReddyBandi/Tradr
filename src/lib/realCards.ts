@@ -75,12 +75,13 @@ export function makeRealCard(w: RealWindow, number: number, about?: string): Cha
   const leaning = [...matches.map((m) => m.bias), ...signals.map((s) => s.pattern.bias)]
   const mixed = leaning.includes('bullish') && leaning.includes('bearish')
   const primary = matches.find((m) => m.pattern.key === about) ?? matches.find((m) => m.bias === bias) ?? matches[0]
+  const listed = primary ? [primary, ...matches.filter((m) => m !== primary)] : [] // the main one first
 
   const intro = "This is a real chart, so there's no built-in answer: the read comes from the pattern scanner."
   let story: string
   if (!primary) story = `${intro} It found no clear chart pattern.`
   else {
-    const names = matches.map((m) => m.pattern.name.toLowerCase())
+    const names = listed.map((m) => m.pattern.name.toLowerCase())
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
     story = `${intro} It found: ${list}. ${primary.pattern.name}: ${primary.pattern.meaning.charAt(0).toLowerCase()}${primary.pattern.meaning.slice(1)}`
     // The scanner's lean only differs from the usual one when price has left the pattern on the other side.
@@ -111,7 +112,7 @@ export function makeRealCard(w: RealWindow, number: number, about?: string): Cha
       name: bias === 'neutral' ? 'No clear setup' : primary?.pattern.name ?? (bias === 'bullish' ? 'Bullish candles' : 'Bearish candles'),
       bias,
       story,
-      chartFindings: matches.map(toFinding),
+      chartFindings: listed.map(toFinding),
     },
     real: { ticker: w.ticker, name: w.name, from: w.from, decision: w.decision, to: w.to },
   }

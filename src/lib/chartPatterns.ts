@@ -1017,6 +1017,7 @@ function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternM
       const c = candles[edge]
       matches.push(
         found(broke === 'up' ? 'breakout' : 'breakdown', [
+          shapes[broke === 'up' ? 0 : 1], // the line it broke
           { kind: 'dot', at: { index: edge, price: broke === 'up' ? c.high : c.low }, label: broke === 'up' ? 'Breakout' : 'Breakdown', place: broke === 'up' ? 'above' : 'below' },
         ], last, last),
       )

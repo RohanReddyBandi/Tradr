@@ -23,6 +23,7 @@ const SUPPORT = /support|floor|range low|bottom line/i
 const RESISTANCE = /resistance|ceiling|range high|top line/i
 const NECKLINE = /neckline|rim/i
 const POLE = /pole/i
+const LEG = /^move (up|down)$|^panic$|^frenzy$/i
 // Dot labels that just count ("1st low") add nothing to a numbered marker.
 const COUNTING = /^(1st|2nd|3rd|\d+(st|nd|rd|th))\s/i
 
@@ -48,6 +49,14 @@ function roleOf(label: string | undefined, candles: Candle[], at: (i: number) =>
   if (label && SUPPORT.test(label)) return 'support'
   if (label && RESISTANCE.test(label)) return 'resistance'
   return sideOf(candles, at, from, to)
+}
+
+// Are these lines price's own swings, joined end to end (a zigzag, a V), rather
+// than the edges of a pattern?
+export function areSwings(shapes: Shape[]): boolean {
+  const lines = shapes.filter((s): s is Extract<Shape, { kind: 'line' }> => s.kind === 'line')
+  if (lines.length === 1) return LEG.test(lines[0].label ?? '')
+  return lines.length > 1 && lines.every((l, k) => k === 0 || (l.from.index === lines[k - 1].to.index && l.from.price === lines[k - 1].to.price))
 }
 
 // The words to print by a line: its role, unless the pattern gave it a better name.
@@ -80,6 +89,7 @@ const MEASURES: Record<Measure, string[]> = {
   width: [
     'ascendingTriangle', 'descendingTriangle', 'symmetricalTriangle', 'risingWedge', 'fallingWedge', 'diamondBottom', 'diamondTop',
     'broadeningFormation', 'ascendingBroadeningWedge', 'descendingBroadeningWedge', 'bullishRectangle', 'bearishRectangle', 'horizontalChannel', 'volatilitySqueeze',
+    'breakout', 'breakdown', // out of a range
   ],
   channel: ['ascendingChannel', 'descendingChannel'],
   trendline: ['uptrendLineBreak', 'downtrendLineBreak'],
@@ -165,6 +175,7 @@ interface Options {
 export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, { last = candles.length - 1, arrow = false, measure = null }: Options = {}): Annotated {
   const notes: Note[] = []
   let markers = 0
+  const swings = areSwings(shapes)
   const dots = shapes.filter((s): s is Extract<Shape, { kind: 'dot' }> => s.kind === 'dot').sort((a, b) => a.at.index - b.at.index)
 
   for (const s of shapes) {
@@ -173,7 +184,7 @@ export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, { last 
       notes.push({ kind: 'hline', price: s.price, from: s.fromIndex, to: s.toIndex, role, label: lineLabel(role, s.label) })
     } else if (s.kind === 'line') {
       const at = along(s.from, s.to)
-      const role = roleOf(s.label, candles, at, Math.min(s.from.index, s.to.index), Math.max(s.from.index, s.to.index))
+      const role = swings ? 'trend' : roleOf(s.label, candles, at, Math.min(s.from.index, s.to.index), Math.max(s.from.index, s.to.index))
       notes.push({ kind: 'line', from: s.from, to: s.to, role, label: s.label })
     } else if (s.kind === 'curve') {
       notes.push({ kind: 'curve', points: s.points })

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { motion, useReducedMotion } from 'motion/react'
 import type { Review } from '../game/useGame'
 import type { ProfileState } from '../game/useProfile'
-import { GRADE_LABEL, isGoodGrade, type Breakdown } from '../lib/analyze'
+import { findingsToDraw, GRADE_LABEL, isGoodGrade, type Breakdown } from '../lib/analyze'
 import { FUTURE_CANDLES } from '../lib/generator'
 import { CandleChart } from '../components/CandleChart'
 import { Markup } from '../components/Markup'
@@ -178,7 +178,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
                   entryIndex={entryIndex}
                   shownCount={shown}
                   exitColor={exitColor}
-                  findings={b.findings}
+                  findings={findingsToDraw(card, b.findings, activeId)}
                   scanned={b.scanned}
                   showFindings={done}
                   activeId={activeId}

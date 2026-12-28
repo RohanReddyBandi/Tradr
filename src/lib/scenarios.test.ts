@@ -80,6 +80,43 @@ describe('scenarios', () => {
   })
 })
 
+describe('what a chart is about', () => {
+  // A falling channel can hold one "higher low", but it doesn't teach an uptrend.
+  it('practices a pattern on charts named after it, not ones that happen to contain it', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      expect(makeScenario('higherHighsHigherLows', seed).name).toBe('Pullback in an uptrend')
+      expect(makeScenario('lowerHighsLowerLows', seed).name).toBe('Bounce in a downtrend')
+      expect(makeScenario('supportLevel', seed).name).toBe('Support bounce')
+      expect(['Range breakout', 'Breakout retest']).toContain(makeScenario('breakout', seed).name)
+    }
+  })
+
+  it('asks for the pattern the chart is named after', () => {
+    const asks: Record<string, string> = {
+      'False breakdown': 'falseBreakdown', 'False breakout': 'falseBreakout', 'Descending channel breakout': 'descendingChannel',
+      'Range breakout': 'breakout', 'Breakdown retest': 'breakdown', 'High and tight flag': 'bullFlag',
+    }
+    const seen = new Set<string>()
+    for (let seed = 1; seed <= 600; seed++) {
+      const s = makeScenario(null, seed)
+      if (!asks[s.name]) continue
+      expect(s.pattern?.key, s.name).toBe(asks[s.name])
+      seen.add(s.name)
+    }
+    expect(seen.size).toBe(Object.keys(asks).length)
+  })
+})
+
+describe('the key lines to draw', () => {
+  it("never asks you to trace price's own swings", () => {
+    for (const key of ['vTop', 'vBottom']) {
+      for (let seed = 1; seed < 5; seed++) expect(makeScenario(key, seed).lines, `${key}, seed ${seed}`).toHaveLength(0)
+    }
+    // Four at most: the edges of a diamond.
+    for (let seed = 1; seed <= 200; seed++) expect(makeScenario(null, seed).lines.length).toBeLessThanOrEqual(4)
+  })
+})
+
 describe('real-world scenarios', () => {
   // Stand-ins for real price history (the real file isn't in the repo): generated
   // charts packed the way the fetch script saves real ones, with volume.
@@ -132,6 +169,7 @@ describe('real-world scenarios', () => {
     let checked = 0
     for (let n = 0; n < realChoices(windows, null).length; n++) {
       const s = makeRealScenario(windows, null, 5, n)!
+      if (!s.lines.length) continue
       for (const line of s.otherLines) {
         if (s.lines.some((l) => lineMatches(line, l, s.atr, s.candles.length - 1))) continue // it's an asked-for line too
         const graded = gradeLines(s, [line])

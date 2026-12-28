@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { drawRealCard, makeRealCard, readPaidOff, type RealData, type RealWindow } from './realCards'
-import { analyze } from './analyze'
+import { analyze, findingsToDraw } from './analyze'
+import { generateCard } from './generator'
 import { defaultPlan } from './trade'
 
 // These tests run when the data file is there (`npm run fetch-charts` makes
@@ -58,6 +59,40 @@ describe.skipIf(!hasData)('makeRealCard', () => {
     expect(b.scanned).toEqual([]) // the scanner's read is already the findings
     expect(b.scannerAgrees).toBeNull()
     expect(b.chartText).toMatch(/real chart/)
+  })
+})
+
+describe.skipIf(!hasData)('several patterns on one real chart', () => {
+  const crowded = pool.map((w, i) => makeRealCard(w, i + 1)).filter((c) => c.setup.chartFindings.length > 1)
+
+  it('lists the one the read is about first', () => {
+    expect(crowded.length).toBeGreaterThan(50)
+    for (const c of crowded) {
+      if (c.setup.bias === 'neutral') continue
+      expect(c.setup.chartFindings[0].name, c.id).toBe(c.setup.name)
+      expect(c.setup.story, c.id).toContain(`It found: ${c.setup.name.toLowerCase()}`)
+    }
+  })
+
+  it('draws one at a time: the main one, or the one you tap', () => {
+    for (const c of crowded) {
+      const { findings } = analyze(c, 'skip', null, 0)
+      const chart = findings.filter((f) => f.type === 'chart')
+      const drawn = (active: string | null) => findingsToDraw(c, findings, active).filter((f) => f.type === 'chart')
+      expect(drawn(null)).toEqual([chart[0]])
+      expect(drawn(chart[1].id)).toEqual([chart[1]])
+      // The signal candles stay, and tapping one leaves the main pattern in place.
+      const candles = findings.filter((f) => f.type === 'candle')
+      expect(findingsToDraw(c, findings, null).filter((f) => f.type === 'candle')).toEqual(candles)
+      if (candles[0]) expect(drawn(candles[0].id)).toEqual([chart[0]])
+    }
+  })
+
+  it('leaves made-up charts as they were drawn', () => {
+    const c = generateCard(1, 4242, 'medium', { key: 'falseBreak', bias: 'bullish' })
+    const { findings } = analyze(c, 'skip', null, 0)
+    expect(findings.filter((f) => f.type === 'chart').length).toBeGreaterThan(1)
+    expect(findingsToDraw(c, findings, null)).toEqual(findings)
   })
 })
 

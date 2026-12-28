@@ -142,6 +142,16 @@ export function analyze(card: ChartCard, decision: Decision, plan: TradePlan | n
   }
 }
 
+// What to draw on the result. A real chart can hold three patterns at once, and
+// their lines can't be read on top of each other, so it shows the main one, or
+// the one you tap.
+export function findingsToDraw(card: ChartCard, findings: Finding[], activeId: string | null): Finding[] {
+  if (card.source !== 'real') return findings
+  const patterns = findings.filter((f) => f.type === 'chart')
+  const main = patterns.find((f) => f.id === activeId) ?? patterns[0]
+  return findings.filter((f) => f.type !== 'chart' || f === main)
+}
+
 function headlineFor(grade: Grade, outcome: Outcome): string {
   const lines: Record<Grade, Record<Outcome, string>> = {
     'good-read': { win: 'Good read, and it paid', loss: 'Good read, unlucky result', flat: 'Good read, no follow-through' },

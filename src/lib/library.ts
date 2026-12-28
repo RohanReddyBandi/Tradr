@@ -62,6 +62,12 @@ const ALIASES: Record<string, string> = {
   'choppy range': 'horizontal channel',
   'higher low': 'higher highs and higher lows',
   'lower high': 'lower highs and lower lows',
+  'range breakout': 'breakout',
+  'range breakdown': 'breakdown',
+  'breakout retest': 'breakout',
+  'breakdown retest': 'breakdown',
+  'high and tight flag': 'bull flag',
+  'low and tight flag': 'bear flag',
 }
 
 // Look a pattern up by the name shown in a Breakdown ("Bull flag").

@@ -73,7 +73,9 @@ export function AnnotatedChart({ candles, slots, range, notes = [], volume, heig
   const min = lo - room
   const max = hi + room
   const count = slots ?? candles.length
-  const slot = (plot - padX * 2) / Math.max(1, count)
+  // Small charts end at the last candle, so the arrow after it needs its own room.
+  const arrowRoom = compact && notes.some((n) => n.kind === 'arrow') ? 14 : 0
+  const slot = (plot - padX * 2 - arrowRoom) / Math.max(1, count)
   const scale: Scale = {
     slot,
     x: (i) => padX + (i + 0.5) * slot,
