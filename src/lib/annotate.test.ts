@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { annotate, illustrativeVolume } from './annotate'
+import { annotate, illustrativeVolume, measureOf } from './annotate'
 import { chartExample } from './examples'
+import { LIBRARY, entryByKey } from './library'
+import { drawPattern } from './patternStudy'
+import { makeRng } from './random'
+import { makeScenario } from './scenarios'
 
 describe('annotate', () => {
   it('labels a double bottom the textbook way', () => {
     const ex = chartExample('doubleBottom')!
-    const { notes, target, breakout } = annotate(ex.shapes, ex.candles, 'bullish')
+    const { notes, target, breakout } = annotate(ex.shapes, ex.candles, 'bullish', { arrow: true, measure: measureOf('doubleBottom') })
     const roles = notes.flatMap((n) => (n.kind === 'hline' ? [n.role] : []))
     expect(roles).toContain('support')
     expect(roles).toContain('neckline')
@@ -18,14 +22,17 @@ describe('annotate', () => {
 
   it('aims a bearish target down', () => {
     const ex = chartExample('headAndShoulders')!
-    const { target } = annotate(ex.shapes, ex.candles, 'bearish')
+    const { target } = annotate(ex.shapes, ex.candles, 'bearish', { measure: measureOf('headAndShoulders') })
     expect(target!).toBeLessThan(ex.candles[ex.candles.length - 1].close)
   })
 
-  it('draws no target or arrow when told not to measure, or for neutral patterns', () => {
+  it('draws no target or arrow unless asked, or for a neutral read', () => {
     const ex = chartExample('horizontalChannel')!
-    expect(annotate(ex.shapes, ex.candles, 'neutral').target).toBeNull()
-    expect(annotate(ex.shapes, ex.candles, 'bullish', undefined, false).notes.some((n) => n.kind === 'arrow')).toBe(false)
+    const measure = measureOf('horizontalChannel')
+    expect(annotate(ex.shapes, ex.candles, 'neutral', { arrow: true, measure }).target).toBeNull()
+    const plain = annotate(ex.shapes, ex.candles, 'bullish')
+    expect(plain.target).toBeNull()
+    expect(plain.notes.some((n) => n.kind === 'arrow')).toBe(false)
   })
 
   it('makes one positive volume bar per candle', () => {
@@ -33,5 +40,66 @@ describe('annotate', () => {
     const volume = illustrativeVolume(ex.candles)
     expect(volume).toHaveLength(ex.candles.length)
     expect(volume.every((v) => v > 0)).toBe(true)
+  })
+})
+
+// Where a pattern's target goes: textbook rules, and never behind the price.
+describe('measured moves', () => {
+  const drawn = (key: string, seed = 100) => {
+    const d = drawPattern(key, makeRng(seed))
+    const bias = entryByKey(key)!.bias
+    return { ...d, bias, ...annotate(d.shapes, d.candles, bias, { measure: measureOf(key) }) }
+  }
+  const lineValue = (s: { from: { index: number; price: number }; to: { index: number; price: number } }, i: number) =>
+    s.from.price + ((s.to.price - s.from.price) * (i - s.from.index)) / (s.to.index - s.from.index)
+
+  it('always puts the target ahead of price', () => {
+    for (const e of LIBRARY.filter((x) => x.kind === 'chart' && x.bias !== 'neutral')) {
+      for (let seed = 100; seed < 106; seed++) {
+        const { candles, target, bias } = drawn(e.key, seed)
+        if (target === null) continue
+        const { close } = candles[candles.length - 1]
+        expect(bias === 'bullish' ? target > close : target < close, `${e.key}, seed ${seed}`).toBe(true)
+      }
+    }
+    for (let seed = 1; seed <= 150; seed++) {
+      const s = makeScenario(null, seed)
+      const { target } = annotate(s.shapes, s.candles, s.bias, { measure: measureOf(s.pattern?.key) })
+      if (target === null) continue
+      const { close } = s.candles[s.candles.length - 1]
+      expect(s.bias === 'bullish' ? target > close : target < close, `${s.name}, seed ${seed}`).toBe(true)
+    }
+  })
+
+  it('measures a wedge at its widest end, not where it pinches', () => {
+    for (const key of ['fallingWedge', 'risingWedge']) {
+      const { shapes, target, breakout } = drawn(key)
+      const [a, b] = shapes.filter((s) => s.kind === 'line')
+      const start = Math.max(a.from.index, b.from.index)
+      const widest = Math.abs(lineValue(a, start) - lineValue(b, start))
+      expect(Math.abs(target! - breakout!)).toBeCloseTo(widest, 5)
+    }
+  })
+
+  it("uses a flag's pole", () => {
+    const { shapes, target, breakout } = drawn('bullFlag')
+    const pole = shapes.find((s) => s.kind === 'line' && /pole/i.test(s.label ?? ''))!
+    expect(pole.kind === 'line' && target! - breakout!).toBeCloseTo(pole.kind === 'line' ? Math.abs(pole.to.price - pole.from.price) : 0, 5)
+  })
+
+  it('gives most of the classic patterns one', () => {
+    const classic = ['doubleBottom', 'doubleTop', 'tripleBottom', 'headAndShoulders', 'inverseHeadAndShoulders', 'cupAndHandle', 'ascendingTriangle', 'descendingTriangle', 'risingWedge', 'fallingWedge', 'bullFlag', 'bearFlag', 'bullishRectangle', 'diamondTop', 'uptrendLineBreak']
+    for (const key of classic) {
+      const found = [100, 101, 102, 103, 104, 105].filter((seed) => drawn(key, seed).target !== null)
+      expect(found.length, key).toBeGreaterThanOrEqual(5)
+    }
+  })
+
+  it('gives none to patterns without a textbook target', () => {
+    for (const key of ['higherHighsHigherLows', 'lowerHighsLowerLows', 'islandTop', 'islandBottom', 'vTop', 'vBottom', 'buyingClimax', 'sellingClimax', 'supportLevel']) {
+      expect(measureOf(key), key).toBeNull()
+    }
+    // A channel's usual trade is a bounce inside it, so it only gets one once price has left.
+    expect(drawn('ascendingChannel').target).toBeNull()
   })
 })

@@ -58,7 +58,8 @@ const direction = (bias: Bias) => (bias === 'bullish' ? 1 : bias === 'bearish' ?
 // Turn a window of real prices into a card. There's no built-in answer, so the
 // scanner reads the chart: bullish patterns add to a score, bearish ones
 // subtract, and only a clear score (2 or more either way) counts as a setup.
-export function makeRealCard(w: RealWindow, number: number): ChartCard {
+// The story explains the pattern that fits that read, or the one named by `about`.
+export function makeRealCard(w: RealWindow, number: number, about?: string): ChartCard {
   const start = Date.UTC(2024, 0, 2) / 1000 // dates stay hidden, so any evenly spaced days will do
   const all: Candle[] = w.bars.map(([open, high, low, close], i) => ({ time: start + i * 86400, open, high, low, close }))
   const candles = all.slice(0, VISIBLE_CANDLES)
@@ -73,7 +74,7 @@ export function makeRealCard(w: RealWindow, number: number): ChartCard {
 
   const leaning = [...matches.map((m) => m.bias), ...signals.map((s) => s.pattern.bias)]
   const mixed = leaning.includes('bullish') && leaning.includes('bearish')
-  const primary = matches.find((m) => m.bias === bias) ?? matches[0]
+  const primary = matches.find((m) => m.pattern.key === about) ?? matches.find((m) => m.bias === bias) ?? matches[0]
 
   const intro = "This is a real chart, so there's no built-in answer: the read comes from the pattern scanner."
   let story: string
@@ -82,6 +83,10 @@ export function makeRealCard(w: RealWindow, number: number): ChartCard {
     const names = matches.map((m) => m.pattern.name.toLowerCase())
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
     story = `${intro} It found: ${list}. ${primary.pattern.name}: ${primary.pattern.meaning.charAt(0).toLowerCase()}${primary.pattern.meaning.slice(1)}`
+    // The scanner's lean only differs from the usual one when price has left the pattern on the other side.
+    if (primary.bias !== 'neutral' && primary.pattern.bias !== 'neutral' && primary.bias !== primary.pattern.bias) {
+      story += ` This time price broke ${primary.bias === 'bullish' ? 'above' : 'below'} it, which turns the read around.`
+    }
     if (mixed) story += ' Some signals pointed different ways, which is normal on real charts.'
   }
 

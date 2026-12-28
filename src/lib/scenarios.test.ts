@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIBRARY } from './library'
+import { LIBRARY, entryByKey, findEntry } from './library'
 import { gradeLines, lineMatches, makeRealScenario, makeScenario, realChoices, rightCall, scoreScenario, trendOf } from './scenarios'
 import { generateCard } from './generator'
 import type { RealWindow } from './realCards'
@@ -112,5 +112,76 @@ describe('real-world scenarios', () => {
   it('only uses charts where the scanner found the pattern being practiced', () => {
     const key = realChoices(windows, null)[0].patterns[0]
     for (let n = 0; n < 4; n++) expect(makeRealScenario(windows, key, 3, n)!.pattern?.key).toBe(key)
+  })
+
+  // The scanner often finds two or three patterns on a real chart. Drawing them
+  // all buries the one you were asked about.
+  it('marks up only the pattern it asks about', () => {
+    const many = realChoices(windows, null).filter((e) => e.card.setup.chartFindings.length > 1)
+    expect(many.length).toBeGreaterThan(0)
+    for (let n = 0; n < realChoices(windows, null).length; n++) {
+      const s = makeRealScenario(windows, null, 5, n)!
+      const entry = realChoices(windows, null).find((e) => e.window.ticker === s.real!.ticker)!
+      const asked = entry.card.setup.chartFindings.find((f) => findEntry(f.name)?.key === s.pattern!.key)!
+      expect(s.shapes.filter((sh) => sh.kind !== 'candles')).toEqual(asked.shapes)
+      expect(s.name).toBe(asked.name)
+    }
+  })
+
+  it("doesn't mark a line wrong when it belongs to another pattern on the chart", () => {
+    let checked = 0
+    for (let n = 0; n < realChoices(windows, null).length; n++) {
+      const s = makeRealScenario(windows, null, 5, n)!
+      for (const line of s.otherLines) {
+        if (s.lines.some((l) => lineMatches(line, l, s.atr, s.candles.length - 1))) continue // it's an asked-for line too
+        const graded = gradeLines(s, [line])
+        expect(graded.stray).toHaveLength(0)
+        expect(graded.others).toBe(1)
+        expect(graded.share).toBe(0) // it isn't one of the lines asked for, either
+        checked++
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+
+  // A falling channel is taught as bearish, but a break out of its top is a buy.
+  // The lesson has to say why, and it has to be true.
+  it('says so when price broke out of the pattern the other way', () => {
+    const breakouts: RealWindow[] = []
+    for (let seed = 40; breakouts.length < 8; seed++) {
+      const card = generateCard(1, seed, 'medium', { key: 'channel', bias: seed % 2 ? 'bullish' : 'bearish' })
+      const i = breakouts.length
+      if (card.candles.length < 60) continue
+      const bars = [...card.candles.slice(-60), ...card.future.slice(0, 30)].map((c) => [c.open, c.high, c.low, c.close, 1000])
+      breakouts.push({ ticker: `B${i}`, name: `Break ${i}`, from: '2021-01-04', decision: '2021-03-31', to: '2021-05-12', bars })
+    }
+    let against = 0
+    for (let n = 0; n < realChoices(breakouts, null).length; n++) {
+      const s = makeRealScenario(breakouts, null, 3, n)!
+      const usual = entryByKey(s.pattern!.key)!.bias
+      if (usual === 'neutral' || usual === s.bias) {
+        expect(s.broke).toBeNull()
+        continue
+      }
+      against++
+      expect(s.broke).toBe(s.bias === 'bullish' ? 'above' : 'below')
+      expect(s.story).toContain(`price broke ${s.broke} it`)
+      const edges = s.shapes.flatMap((sh) => (sh.kind === 'line' ? [sh.to.price] : []))
+      const { close } = s.candles[s.candles.length - 1]
+      expect(s.broke === 'above' ? close > Math.max(...edges) : close < Math.min(...edges)).toBe(true)
+    }
+    expect(against).toBeGreaterThan(2)
+  })
+
+  it("never practices a pattern on a chart that reads the other way", () => {
+    for (const e of LIBRARY.filter((x) => x.kind === 'chart')) {
+      for (const { card } of realChoices(windows, e.key)) {
+        const own = card.setup.chartFindings.find((f) => findEntry(f.name)?.key === e.key)!
+        expect(['neutral', card.setup.bias], `${e.key} on a ${card.setup.bias} chart`).toContain(own.bias)
+      }
+    }
+    for (const e of LIBRARY.filter((x) => x.kind === 'candle')) {
+      for (const { card } of realChoices(windows, e.key)) expect(['neutral', card.setup.bias], `${e.key} on a ${card.setup.bias} chart`).toContain(e.bias)
+    }
   })
 })

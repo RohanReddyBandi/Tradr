@@ -559,7 +559,7 @@ const roundingBottom: Detector = ({ candles, atr, last, close }, side) => {
     const low = lowestLow(candles, Math.round(bottomAt) - 4, Math.round(bottomAt) + 4)
     return found(
       pick(side, 'roundingBottom', 'roundingTop'),
-      [{ kind: 'curve', points: arc }, { kind: 'dot', at: low, label: 'Bottom', place: 'below' }],
+      [{ kind: 'curve', points: arc }, { kind: 'dot', at: low, label: pick(side, 'Bottom', 'Top'), place: 'below' }],
       start,
       last,
       { index: Math.round(bottomAt), price: low.price - 2 * atr },
@@ -708,7 +708,7 @@ const gaps: Detector = ({ candles, atr, last, close }, side) => {
     if (baseHigh - baseLow <= 7 * atr && candles[g].low > baseHigh) {
       return found(
         pick(side, 'breakawayGapUp', 'breakawayGapDown'),
-        [{ kind: 'level', price: baseHigh, fromIndex: g - 15, toIndex: g, label: 'Range high' }, gapShape(g, gapBottom, 'Gap')],
+        [{ kind: 'level', price: baseHigh, fromIndex: g - 15, toIndex: g, label: pick(side, 'Range high', 'Range low') }, gapShape(g, gapBottom, 'Gap')],
         g - 15,
         last,
         label,
@@ -925,6 +925,8 @@ const marketStructure: Detector = ({ pivots, atr, last }, side) => {
   return found(pick(side, 'higherHighsHigherLows', 'lowerHighsLowerLows'), shapes, run[0].index, last)
 }
 
+const BREAK_FRESH = 10 // trading days a breakout stays worth mentioning: two weeks
+
 // Channels, triangles, and wedges: fit one line through the swing highs and
 // one through the swing lows, then look at how the two lines relate.
 function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternMatch[] {
@@ -988,8 +990,18 @@ function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternM
     }
     if (!key) return []
 
-    // Has the latest close already left the pattern?
-    const broke = close > upper.at(last) + 0.25 * atr ? 'up' : close < lower.at(last) - 0.25 * atr ? 'down' : null
+    // Has price left the pattern? Squeezing lines meet in the end, and past that
+    // point there's nothing left to break out of, so look no further than there.
+    const outside = (i: number, price: number) => (price > upper.at(i) + 0.25 * atr ? 'up' : price < lower.at(i) - 0.25 * atr ? 'down' : null)
+    const meet = lower.slope > upper.slope ? end + widthEnd / (lower.slope - upper.slope) : Infinity
+    const stop = Math.min(last, Math.ceil(meet) - 1)
+    const broke = outside(stop, candles[stop].close)
+    // The lines end at the candle that broke out, or carry on to the latest one.
+    let edge = stop
+    if (broke) while (edge - 1 > end && outside(edge - 1, candles[edge - 1].close) === broke) edge--
+    if (!broke && stop < last) continue // the lines met with price still inside: it fizzled out
+    if (broke && outside(edge, close) !== broke) continue // it broke out, then came back
+    if (last - edge > BREAK_FRESH) continue // it broke out weeks ago: price has moved on
     const typical = CHART_PATTERNS[key].bias
     const bias: Bias = broke === 'up' ? 'bullish' : broke === 'down' ? 'bearish' : typical
 
@@ -997,15 +1009,15 @@ function trendLines({ candles, pivots, atr, last, close }: Chart): ChartPatternM
     const upperFrom = highs[0].index
     const lowerFrom = lows[0].index
     const shapes: Shape[] = [
-      { kind: 'line', from: { index: upperFrom, price: upper.at(upperFrom) }, to: { index: last, price: upper.at(last) } },
-      { kind: 'line', from: { index: lowerFrom, price: lower.at(lowerFrom) }, to: { index: last, price: lower.at(last) } },
+      { kind: 'line', from: { index: upperFrom, price: upper.at(upperFrom) }, to: { index: edge, price: upper.at(edge) } },
+      { kind: 'line', from: { index: lowerFrom, price: lower.at(lowerFrom) }, to: { index: edge, price: lower.at(edge) } },
     ]
     const matches = [found(key, shapes, start, last, { index: start + 3, price: upper.at(start + 3) + 1.5 * atr }, bias)]
     if (broke) {
-      const c = candles[last]
+      const c = candles[edge]
       matches.push(
         found(broke === 'up' ? 'breakout' : 'breakdown', [
-          { kind: 'dot', at: { index: last, price: broke === 'up' ? c.high : c.low }, label: broke === 'up' ? 'Breakout' : 'Breakdown', place: broke === 'up' ? 'above' : 'below' },
+          { kind: 'dot', at: { index: edge, price: broke === 'up' ? c.high : c.low }, label: broke === 'up' ? 'Breakout' : 'Breakdown', place: broke === 'up' ? 'above' : 'below' },
         ], last, last),
       )
     }

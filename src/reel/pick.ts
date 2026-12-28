@@ -53,7 +53,7 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
   const end: Ending = { line: `Practice ${article(name)} ${name} on real charts.`, where: 'Play free · link in bio', ...ending }
 
   const markup = pair.map(({ s }) =>
-    annotate(s.shapes, s.candles, s.is ? entry.bias : 'neutral', s.candles.length - 1, false).notes
+    annotate(s.shapes, s.candles, s.is ? entry.bias : 'neutral').notes
       .filter((n) => n.kind !== 'vline' && n.kind !== 'tag')
       .map((n) => (n.kind === 'marker' ? { ...n, caption: undefined } : n)), // too little room here for "Left shoulder"
   )

@@ -123,6 +123,29 @@ describe('findChartPatterns on hand-drawn shapes', () => {
     expect(names(shape([[0, 90], [14, 108], [20, 101], [26, 108.2], [32, 101.2], [38, 108], [44, 104]]))).not.toContain('Horizontal channel')
   })
 
+  // A falling channel, then price leaves through the top.
+  const falling: [number, number][] = [[0, 140], [6, 128], [12, 134], [18, 120], [24, 126], [30, 112]]
+
+  it('stops a channel where price breaks out of it', () => {
+    const candles = shape([...falling, [40, 134]])
+    const channel = findChartPatterns(candles).find((m) => m.pattern.key === 'descendingChannel')!
+    expect(channel).toBeDefined()
+    expect(channel.bias).toBe('bullish')
+    const [upper, lower] = channel.shapes
+    if (upper.kind !== 'line' || lower.kind !== 'line') throw new Error('a channel is two lines')
+    const at = upper.to.index
+    expect(at).toBeLessThan(candles.length - 1)
+    expect(lower.to.index).toBe(at)
+    // That candle is the first to close above the top line.
+    const top = (i: number) => upper.from.price + ((upper.to.price - upper.from.price) * (i - upper.from.index)) / (upper.to.index - upper.from.index)
+    expect(candles[at].close).toBeGreaterThan(top(at))
+    expect(candles[at - 1].close).toBeLessThan(top(at - 1) + 1)
+  })
+
+  it('forgets a channel price left weeks ago', () => {
+    expect(names(shape([...falling, [40, 134], [58, 150]]))).not.toContain('Descending channel')
+  })
+
   it('does not call an ordinary pullback in a channel a climax', () => {
     expect(names(shape(SHAPES[6][1]))).not.toContain('Buying climax')
   })
@@ -143,6 +166,28 @@ describe('pickChartPatterns', () => {
 
 // The generator knows which pattern it built, so it can grade the scanner.
 describe('findChartPatterns on generated charts', () => {
+  // Once a triangle's two lines have met, there's no triangle left to break out of.
+  it('never draws a triangle, wedge, or channel past where its lines meet', () => {
+    let seen = 0
+    for (let seed = 1; seed <= 240; seed++) {
+      const { candles } = generateCard(1, 9000 + seed, seed % 2 ? 'medium' : 'hard')
+      const last = candles.length - 1
+      for (const m of findChartPatterns(candles)) {
+        const [upper, lower] = m.shapes
+        if (!/triangle|wedge|channel|rectangle|broadening/i.test(m.pattern.name) || upper.kind !== 'line' || lower.kind !== 'line') continue
+        seen++
+        expect(upper.to.price, `${m.pattern.name}, seed ${9000 + seed}`).toBeGreaterThan(lower.to.price)
+        // Lines that stop early stop at the breakout, and price is still out.
+        expect(upper.to.index).toBe(lower.to.index)
+        if (upper.to.index < last) {
+          const { close } = candles[last]
+          expect(close > upper.to.price || close < lower.to.price, `${m.pattern.name}, seed ${9000 + seed}`).toBe(true)
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(50)
+  })
+
   const EXPECTED = SCANNER_MATCHES
 
   const recall = (difficulty: 'easy' | 'medium' | 'hard') => {

@@ -4,7 +4,7 @@ import type { Candle, Shape } from '../../types'
 import { buzz } from '../../device'
 import { entryByKey } from '../../lib/library'
 import { SPOT } from '../../lib/spotting'
-import { annotate, type Note } from '../../lib/annotate'
+import { annotate, measureOf, type Note } from '../../lib/annotate'
 import { gradeLines, makeRealScenario, makeScenario, rightCall, scoreScenario, SCENARIO_MASTERY, type Answers, type Call, type Scenario, type Trend } from '../../lib/scenarios'
 import { useRealWindows } from '../../game/useRealWindows'
 import { dateRange } from '../../format'
@@ -142,7 +142,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
   // went. Once you've made your call it widens to fit the replay and the
   // target (worked out up front, so the reveal can't push it into the title).
   const range = useMemo(() => {
-    const { target } = annotate(s.shapes, s.candles, s.bias, s.candles.length - 1, true)
+    const { target } = annotate(s.shapes, s.candles, s.bias, { measure: measureOf(s.pattern?.key) })
     const fit = (prices: number[], pad: number) => {
       const lo = Math.min(...prices)
       const hi = Math.max(...prices)
@@ -152,13 +152,15 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
     return allDone ? fit([...seen, ...s.future.flatMap((c) => [c.low, c.high]), ...(target ? [target] : [])], 0.08) : fit(seen, 0.06)
   }, [s, allDone])
   // What's drawn so far: the pattern itself (lines, levels, swing points) once
-  // you've checked your lines or named it, its name once you've named it, the
-  // signal candles once you've named those, and the target with the call.
+  // you've checked your lines or named it, its name once you've named it (until
+  // the finished chart's title says it), the signal candles once you've named
+  // those, and the target with the call.
   const notes: Note[] = useMemo(() => {
     const patternShown = done('lines') || done('pattern') || allDone
     const shapes: Shape[] = s.shapes.filter((sh) => (sh.kind === 'candles' ? done('candle') || allDone : patternShown))
-    const { notes: made } = annotate(shapes, s.candles, s.bias, last, allDone)
-    const named: Note[] = (done('pattern') || allDone) && s.tag ? [{ kind: 'tag', at: s.tag.at, text: s.tag.text }] : []
+    const { notes: made } = annotate(shapes, s.candles, s.bias, { arrow: allDone, measure: allDone ? measureOf(s.pattern?.key) : null })
+    const titled = allDone && s.tag?.text === s.name
+    const named: Note[] = (done('pattern') || allDone) && s.tag && !titled ? [{ kind: 'tag', at: s.tag.at, text: s.tag.text }] : []
     return [...made.map((n) => (n.kind === 'box' && s.candle ? { ...n, label: nameOf(s.candle.key) } : n)), ...named]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s, answers, last, allDone])
@@ -365,7 +367,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                   verdict={
                     answers.call && (
                       <>
-                        {s.bias === 'neutral' ? 'No edge either way: skipping was the call.' : `The chart pointed ${s.bias === 'bullish' ? 'up, so buying' : 'down, so selling'} was the call.`}{' '}
+                        {whyCall(s)}{' '}
                         <Outcome s={s} shown={shown} />
                       </>
                     )
@@ -493,7 +495,8 @@ function LinesStep({ count, drawn, tool, onTool, onUndo, onCheck, result }: Line
           </span>{' '}
           The real ones are drawn now: <span style={{ color: LEARN.support }}>support in blue</span>,{' '}
           <span style={{ color: LEARN.resistance }}>resistance and necklines in amber</span>, yours in white.
-          {result.stray.length > 0 && ` ${result.stray.length} of yours didn't sit on a key line (it's faded).`}
+          {result.others > 0 && ` ${result.others} of yours ${result.others === 1 ? 'is on a real line' : 'are on real lines'} too, just not this pattern's.`}
+          {result.stray.length > 0 && ` ${result.stray.length} of yours didn't sit on a key line (${result.stray.length === 1 ? "it's" : "they're"} faded).`}
         </p>
       </div>
     )
@@ -565,6 +568,14 @@ function TickerChip({ real, show, revealed, showing, onToggle }: ChipProps) {
       )}
     </div>
   )
+}
+
+// Why the right call was right, in a sentence.
+function whyCall(s: Scenario): string {
+  if (s.bias === 'neutral') return 'No edge either way: skipping was the call.'
+  const call = s.bias === 'bullish' ? 'buying' : 'selling'
+  if (s.broke && s.pattern) return `Price broke ${s.broke} the ${nameOf(s.pattern.key).toLowerCase()}, so ${call} was the call.`
+  return `The chart pointed ${s.bias === 'bullish' ? 'up' : 'down'}, so ${call} was the call.`
 }
 
 function Outcome({ s, shown }: { s: Scenario; shown: number }) {

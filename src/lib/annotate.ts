@@ -59,11 +59,110 @@ function lineLabel(role: Role, label: string | undefined) {
 export interface Annotated {
   notes: Note[]
   target: number | null // where a measured move would take price
-  breakout: number | null // the line price has to clear
+  breakout: number | null // the line it's measured from
 }
 
-// `last` is the decision point (the last candle you can see).
-export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, last = candles.length - 1, measure = true): Annotated {
+// How far a pattern is expected to carry price, the textbook way: take its
+// height and lay it off from the line price breaks. What counts as the height
+// depends on the pattern.
+export type Measure =
+  | 'neckline' // from the neckline (or rim, or key level) to the far end of the pattern
+  | 'width' // from one side of the pattern to the other, at its widest
+  | 'channel' // the same, but only once price has left: until then the trade is a bounce inside it
+  | 'trendline' // the furthest price got from the trendline before breaking it
+  | 'pole' // the length of the flagpole
+
+const MEASURES: Record<Measure, string[]> = {
+  neckline: [
+    'doubleBottom', 'doubleTop', 'tripleBottom', 'tripleTop', 'inverseHeadAndShoulders', 'headAndShoulders', 'cupAndHandle', 'invertedCupAndHandle',
+    'bullishChangeOfCharacter', 'bearishChangeOfCharacter', 'breakawayGapUp', 'breakawayGapDown',
+  ],
+  width: [
+    'ascendingTriangle', 'descendingTriangle', 'symmetricalTriangle', 'risingWedge', 'fallingWedge', 'diamondBottom', 'diamondTop',
+    'broadeningFormation', 'ascendingBroadeningWedge', 'descendingBroadeningWedge', 'bullishRectangle', 'bearishRectangle', 'horizontalChannel', 'volatilitySqueeze',
+  ],
+  channel: ['ascendingChannel', 'descendingChannel'],
+  trendline: ['uptrendLineBreak', 'downtrendLineBreak'],
+  pole: ['bullFlag', 'bearFlag', 'bullishPennant', 'bearishPennant'],
+}
+
+// How to measure a pattern, or null for the ones with no standard target
+// (levels, swings, islands, spikes, and so on).
+export function measureOf(key: string | null | undefined): Measure | null {
+  return (Object.keys(MEASURES) as Measure[]).find((how) => key && MEASURES[how].includes(key)) ?? null
+}
+
+// What the target line is, in words.
+export const TARGET_NOTE: Record<Measure, string> = {
+  neckline: 'Target: the pattern’s height, measured from the breakout',
+  width: 'Target: the pattern’s height, measured from the breakout',
+  channel: 'Target: the channel’s width, measured from the breakout',
+  trendline: 'Target: price’s widest gap from the line, measured from the break',
+  pole: 'Target: the flagpole’s length, measured from the breakout',
+}
+
+// Work out the target. Null when price has already covered the distance, or it
+// would land somewhere that makes no sense.
+function measuredMove(notes: Note[], candles: Candle[], up: boolean, last: number, how: Measure) {
+  interface Edge {
+    role: Role
+    from: number
+    to: number
+    at: (i: number) => number
+  }
+  const edges = notes.flatMap((n): Edge[] => {
+    if (n.kind === 'hline') return [{ role: n.role, from: n.from, to: Math.max(n.to, last), at: () => n.price }]
+    if (n.kind !== 'line') return []
+    const [from, to] = [Math.min(n.from.index, n.to.index), Math.max(n.from.index, n.to.index)]
+    // Past its end, a line holds its last price: that's where it was broken.
+    return [{ role: n.role, from, to, at: (i) => along(n.from, n.to)(Math.min(i, to)) }]
+  })
+  const near = edges.filter((e) => e.role === (up ? 'resistance' : 'support'))
+  const necks = edges.filter((e) => e.role === 'neckline')
+  // The side price breaks through: the neckline, or else the latest line on that side.
+  const barrier = (how === 'neckline' && necks.length ? necks : near.length ? near : necks).sort((a, b) => b.to - a.to || b.from - a.from)[0]
+  if (!barrier) return null
+
+  // Where it broke: the first candle of the run that's now beyond the line.
+  const beyond = (i: number) => (up ? candles[i].close > barrier.at(i) : candles[i].close < barrier.at(i))
+  if (how === 'channel' && !beyond(last)) return null
+  let broke = last
+  if (beyond(last)) while (broke - 1 > barrier.from && beyond(broke - 1)) broke--
+  const breakout = barrier.at(broke)
+
+  const heights: number[] = []
+  if (how === 'pole') {
+    const pole = notes.find((n): n is Extract<Note, { kind: 'line' }> => n.kind === 'line' && n.role === 'pole')
+    if (pole) heights.push(Math.abs(pole.to.price - pole.from.price))
+  } else if (how === 'width' || how === 'channel') {
+    const far = edges.filter((e) => e.role === (up ? 'support' : 'resistance'))
+    for (let i = Math.ceil(barrier.from); i <= Math.min(barrier.to, last); i++) {
+      for (const e of far) if (i >= e.from && i <= e.to) heights.push(Math.abs(barrier.at(i) - e.at(i)))
+    }
+  } else {
+    // From the line to the furthest price got from it. A level counts for the
+    // whole pattern, even when it's only drawn from partway through.
+    const starts = notes.flatMap((n) => (n.kind === 'hline' ? [n.from] : n.kind === 'line' ? [n.from.index, n.to.index] : n.kind === 'marker' ? [n.at.index] : []))
+    const start = barrier.at(barrier.from) === barrier.at(last) ? Math.min(...starts) : barrier.from
+    for (let i = Math.max(0, Math.round(start)); i <= last; i++) heights.push(up ? barrier.at(i) - candles[i].low : candles[i].high - barrier.at(i))
+  }
+  const height = Math.max(0, ...heights)
+  const target = up ? breakout + height : breakout - height
+
+  const { close } = candles[last]
+  const prices = candles.flatMap((c) => [c.low, c.high])
+  const ahead = up ? target - close : close - target
+  if (target <= 0 || ahead < 0.5 * averageTrueRange(candles, last) || ahead > 1.6 * (Math.max(...prices) - Math.min(...prices))) return null
+  return { breakout, target }
+}
+
+interface Options {
+  last?: number // the decision point: the last candle you can see
+  arrow?: boolean // point the way the pattern leans
+  measure?: Measure | null // draw a target, worked out this way
+}
+
+export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, { last = candles.length - 1, arrow = false, measure = null }: Options = {}): Annotated {
   const notes: Note[] = []
   let markers = 0
   const dots = shapes.filter((s): s is Extract<Shape, { kind: 'dot' }> => s.kind === 'dot').sort((a, b) => a.at.index - b.at.index)
@@ -87,43 +186,15 @@ export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, last = 
     notes.push({ kind: 'marker', at: d.at, n: markers, place: d.place, caption: d.label && !COUNTING.test(d.label) ? d.label : undefined })
   }
 
-  // The measured move: the line price breaks, plus the pattern's height (or the pole's length).
-  let target: number | null = null
-  let breakout: number | null = null
-  if (measure && bias !== 'neutral') {
-    const up = bias === 'bullish'
-    const barrier = notes.flatMap((n) => {
-      if (n.kind === 'hline' && (n.role === (up ? 'resistance' : 'support') || n.role === 'neckline')) return [n.price]
-      if (n.kind === 'line' && (n.role === (up ? 'resistance' : 'support') || n.role === 'neckline')) return [along(n.from, n.to)(last)]
-      return []
-    })
-    const pole = notes.find((n): n is Extract<Note, { kind: 'line' }> => n.kind === 'line' && n.role === 'pole')
-    const start = Math.min(
-      ...notes.flatMap((n) => (n.kind === 'hline' ? [n.from] : n.kind === 'line' ? [n.from.index, n.to.index] : n.kind === 'marker' ? [n.at.index] : [])),
-      last,
-    )
-    const span = candles.slice(Math.max(0, start), last + 1)
-    if (barrier.length && span.length) {
-      breakout = up ? Math.min(...barrier.filter((p) => p >= candles[last].close - 4 * averageTrueRange(candles))) : Math.max(...barrier)
-      if (!Number.isFinite(breakout)) breakout = up ? Math.max(...barrier) : Math.min(...barrier)
-      const extreme = up ? Math.min(...span.map((c) => c.low)) : Math.max(...span.map((c) => c.high))
-      const height = pole ? Math.abs(pole.to.price - pole.from.price) : Math.abs(breakout - extreme)
-      target = up ? breakout + height : breakout - height
-    } else if (pole) {
-      const height = Math.abs(pole.to.price - pole.from.price)
-      breakout = candles[last].close
-      target = up ? breakout + height : breakout - height
-    }
-    // A target past zero, or wildly beyond the chart, isn't a sensible thing to draw.
-    const prices = candles.flatMap((c) => [c.low, c.high])
-    const range = Math.max(...prices) - Math.min(...prices)
-    if (target !== null && (target <= 0 || Math.abs(target - candles[last].close) > 1.6 * range)) target = null
-    if (target !== null) notes.push({ kind: 'hline', price: target, from: 0, to: last + 40, role: 'target', label: 'Target' })
+  const up = bias === 'bullish'
+  const move = measure && bias !== 'neutral' ? measuredMove(notes, candles, up, last, measure) : null
+  if (move) notes.push({ kind: 'hline', price: move.target, from: 0, to: last + 40, role: 'target', label: 'Target' })
+  if (arrow && bias !== 'neutral') {
     const c = candles[last]
     notes.push({ kind: 'arrow', at: { index: last, price: up ? c.low : c.high }, dir: up ? 'up' : 'down' })
   }
   notes.push({ kind: 'vline', index: last + 0.5 })
-  return { notes, target, breakout }
+  return { notes, target: move?.target ?? null, breakout: move?.breakout ?? null }
 }
 
 // Made-up but believable volume for each candle: busier on big candles and

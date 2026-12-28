@@ -128,7 +128,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
   const volume = allVolume.slice(offset)
   const at = (spot: { index: number; price: number } | null) => spot && { index: Math.max(0, spot.index - offset), price: spot.price }
   // The setup's own lines, for context: where the support and resistance are.
-  const notes = useMemo(() => annotate(chart.shapes, candles, chart.bias, last, false).notes.filter((n) => n.kind !== 'vline'), [chart, candles, last])
+  const notes = useMemo(() => annotate(chart.shapes, candles, chart.bias, { last }).notes.filter((n) => n.kind !== 'vline'), [chart, candles, last])
   const atr = useMemo(() => averageTrueRange(candles), [candles])
 
   // Once checked, the next month plays out.

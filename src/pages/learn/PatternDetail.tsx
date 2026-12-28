@@ -118,7 +118,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
           {entry.kind === 'chart' ? 'Chart pattern' : 'Candlestick'} · {entry.group}
         </span>
         <span className={`rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium capitalize ${BIAS_STYLE[entry.bias]}`}>{entry.bias}</span>
-        <span className="text-[13px] text-muted">· {entry.signals}</span>
+        <span className="text-[13px] text-muted">{entry.signals}</span>
         {mastered && <span className="rounded-full border border-up/40 bg-up/10 px-2.5 py-0.5 text-[12.5px] font-medium text-up">✓ Mastered</span>}
       </div>
 

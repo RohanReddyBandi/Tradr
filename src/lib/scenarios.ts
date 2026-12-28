@@ -32,8 +32,10 @@ export interface Scenario {
   bias: Bias
   trend: Trend | null // null when the chart has no clear trend to ask about
   pattern: { key: string; options: string[] } | null
+  broke: 'above' | 'below' | null // the pattern usually points the other way, but price broke out of it on this side
   candle: { key: string; from: number; to: number; options: string[] } | null
   lines: Line[] // the key lines to find
+  otherLines: Line[] // lines of other patterns on the chart: not asked for, but not wrong either
   shapes: Shape[] // the full answer markup
   tag: { at: ChartPoint; text: string } | null // where to write the pattern's name once it's out
   atr: number
@@ -133,6 +135,14 @@ function keyLines(shapes: Shape[]): Line[] {
   })
 }
 
+// A falling channel usually keeps falling, until price breaks out of the top.
+// Then the break decides the call, and the lesson has to say so.
+function brokeAgainst(key: string | null, call: Bias): Scenario['broke'] {
+  const usual = key ? entryByKey(key)!.bias : 'neutral'
+  if (usual === 'neutral' || call === 'neutral' || usual === call) return null
+  return call === 'bullish' ? 'above' : 'below'
+}
+
 function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | null {
   const candles = card.candles
   const last = candles.length - 1
@@ -152,8 +162,12 @@ function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | n
   const sameSpot = signal ? findCandlePatterns(candles, [signal.end]).map((m) => m.pattern.key) : []
   const candle = signal ? { key: signal.pattern.key, from: signal.start, to: signal.end, options: choices(signal.pattern.key, sameSpot, rng) } : null
 
-  const shapes: Shape[] = [...card.setup.chartFindings.flatMap((f) => f.shapes), ...(signal ? [{ kind: 'candles', fromIndex: signal.start, toIndex: signal.end } as Shape] : [])]
   const main = card.setup.chartFindings.find((f) => findEntry(f.name)?.key === patternKey) ?? card.setup.chartFindings[0]
+  // The scanner often finds two or three patterns on a real chart. Mark up just
+  // the one being asked about: drawn all at once, they bury it.
+  const marked = card.source === 'real' && main ? [main] : card.setup.chartFindings
+  const others = card.setup.chartFindings.filter((f) => !marked.includes(f))
+  const shapes: Shape[] = [...marked.flatMap((f) => f.shapes), ...(signal ? [{ kind: 'candles', fromIndex: signal.start, toIndex: signal.end } as Shape] : [])]
   const tagAt = tagSpot(main?.shapes ?? [])
   return {
     focus,
@@ -163,8 +177,10 @@ function fromCard(card: ChartCard, focus: string | null, rng: Rng): Scenario | n
     bias: card.setup.bias,
     trend: trendOf(candles),
     pattern,
+    broke: brokeAgainst(patternKey, card.setup.bias),
     candle,
-    lines: keyLines(card.setup.chartFindings.flatMap((f) => f.shapes)),
+    lines: keyLines(marked.flatMap((f) => f.shapes)),
+    otherLines: keyLines(others.flatMap((f) => f.shapes)),
     shapes,
     tag: patternKey && tagAt ? { at: tagAt, text: entryByKey(patternKey)?.name ?? main.name } : null,
     atr,
@@ -190,8 +206,10 @@ function fromDrawing(key: string, rng: Rng): Scenario | null {
     bias: entry.bias,
     trend: trendOf(d.candles),
     pattern: { key, options: choices(key, d.detected, rng) },
+    broke: null,
     candle: null,
     lines: keyLines(d.shapes),
+    otherLines: [],
     shapes: d.shapes,
     tag: tagSpot(d.shapes) && { at: tagSpot(d.shapes)!, text: entry.name },
     atr: averageTrueRange(d.candles, d.candles.length - 1),
@@ -270,10 +288,16 @@ function realPool(windows: RealWindow[]): RealEntry[] {
 // real chart makes a confusing lesson), and for a pattern's practice, ones
 // where it found that pattern; otherwise any with a chart pattern to name.
 export function realChoices(windows: RealWindow[], focus: string | null): RealEntry[] {
-  const kind = focus ? entryByKey(focus)?.kind : null
-  return realPool(windows).filter(
-    (e) => e.card.setup.bias !== 'neutral' && (!focus ? e.patterns.length > 0 : kind === 'chart' ? e.patterns.includes(focus) : e.signal === focus),
-  )
+  const entry = focus ? entryByKey(focus) : null
+  return realPool(windows).filter(({ card, patterns, signal }) => {
+    if (card.setup.bias === 'neutral') return false
+    if (!entry) return patterns.length > 0
+    // The chart as a whole has to agree with the pattern: naming a bullish one
+    // and then being told to sell would teach it backwards.
+    const found = card.setup.chartFindings.find((f) => findEntry(f.name)?.key === entry.key)
+    const bias = entry.kind === 'chart' ? found?.bias : signal === entry.key ? entry.bias : undefined
+    return bias === 'neutral' || bias === card.setup.bias
+  })
 }
 
 // The nth real chart of a run: the run's seed shuffles the charts that fit,
@@ -290,7 +314,9 @@ export function makeRealScenario(windows: RealWindow[], focus: string | null, ru
   }
   const unique = deck.filter((e, k) => deck.indexOf(e) === k)
   const pick = unique[nth % unique.length]
-  const s = fromCard(pick.card, focus, makeRng(runSeed + nth * 7919))
+  // Practicing one chart pattern: have the wrap-up explain that one.
+  const card = entryByKey(focus ?? '')?.kind === 'chart' ? makeRealCard(pick.window, 1, focus!) : pick.card
+  const s = fromCard(card, focus, makeRng(runSeed + nth * 7919))
   if (!s) return null
   const bars = pick.window.bars
   const hasVolume = bars.every((b) => (b[4] ?? 0) > 0)
@@ -320,12 +346,15 @@ export function lineMatches(yours: Line, truth: Line, atr: number, last: number)
   return total / (to - from + 1) < 0.7 * atr
 }
 
-// Which key lines you found, and which of your lines found nothing.
+// Which key lines you found, how many of yours belong to another pattern on
+// the chart, and which found nothing.
 export function gradeLines(s: Scenario, drawn: Line[]) {
   const last = s.candles.length - 1
+  const on = (truths: Line[]) => (d: Line) => truths.some((t) => lineMatches(d, t, s.atr, last))
   const found = s.lines.map((t) => drawn.some((d) => lineMatches(d, t, s.atr, last)))
-  const stray = drawn.filter((d) => !s.lines.some((t) => lineMatches(d, t, s.atr, last)))
-  return { found, stray, share: s.lines.length ? found.filter(Boolean).length / s.lines.length : 1 }
+  const extra = drawn.filter((d) => !on(s.lines)(d))
+  const stray = extra.filter((d) => !on(s.otherLines)(d))
+  return { found, others: extra.length - stray.length, stray, share: s.lines.length ? found.filter(Boolean).length / s.lines.length : 1 }
 }
 
 export const rightCall = (bias: Bias): Call => (bias === 'bullish' ? 'buy' : bias === 'bearish' ? 'sell' : 'skip')

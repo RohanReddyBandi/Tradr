@@ -263,7 +263,11 @@ Learn is all about the patterns, in one place:
 - **The patterns**: every chart and candlestick pattern, searchable and filterable, drawn
   in a textbook style: support in blue, resistance and necklines in amber, numbered swing
   points, a measured-move target, a breakout arrow, and illustrative volume underneath
-  (made up for Learn charts only; the swipe cards have no volume). The drawings are
+  (made up for Learn charts only; the swipe cards have no volume). The target follows
+  each pattern's own textbook rule (`measureOf` in `lib/annotate.ts`): the height from the
+  neckline, the widest gap between the two sides, the flagpole's length, or how far price
+  strayed from a broken trendline. Patterns with no standard target, like islands and
+  plain levels, get none, and one is never drawn behind the price. The drawings are
   textured like real charts: uneven candles, the odd one against the move, wandering
   flat stretches and varied wicks, with the pattern's turning points kept exact so the
   detector still finds it. Tap one to study it:
@@ -279,7 +283,8 @@ Learn is all about the patterns, in one place:
   - **Build one yourself** (candlesticks) or **Draw one yourself** (chart patterns)
   - **Find it in the wild**: practice on three full, realistic charts (the same kind the
     swipe cards use) with the pattern in them, alternating with real stocks' charts where
-    the scanner found it, when the real data is there. Averaging 80% masters it.
+    the scanner found it and the rest of the chart agrees with it, when the real data is
+    there. Averaging 80% masters it.
 - **Practice scenarios**: the same thing with any pattern and no hints.
 - **Real-world charts**: the same questions on real stocks' history (when the real data
   is there): charts the scanner reads clearly one way, with a pattern to name, and their
@@ -312,12 +317,15 @@ Each scenario is read the way a trader reads a chart, one question at a time
 3. **The pattern**: four choices, with anything else the scanner sees on the chart left
    out. The pattern is drawn on the chart here (its lines, levels, and numbered swing
    points), and its name is written on it once you answer. Lines come first so that
-   finding the structure is a real question, and naming it is the next one.
+   finding the structure is a real question, and naming it is the next one. The scanner
+   often finds two or three patterns on a real chart: only the one you're asked about is
+   drawn, and a line of yours that belongs to another one isn't marked wrong.
 4. **The signal candle**: name the candles in the box, with a close-up that keeps the
    candles' real proportions (as many recent candles as that allows, not a few stretched flat)
 5. **Your call**: buy, sell, or skip. Then the next 30 days play out, and the chart is
    labeled in full. Your own lines are only shown on the lines question, next to the
-   real ones, so the finished chart is just the answer.
+   real ones, so the finished chart is just the answer. If price had already broken out of
+   the pattern the other way (a falling channel, left through the top), it says that's why.
 
 Until you make your call, the chart's price range fits only the candles you can see, so
 the empty space can't hint at which way price went; it widens for the replay.
@@ -389,8 +397,10 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
    draws the patterns on the chart.
 6. The pattern scanner (`lib/chartPatterns.ts`) reads the same candles with no answer
    key: it finds swing points (`lib/pivots.ts`), then looks for each chart pattern in
-   them. The Breakdown shows what it found and whether it matched the pattern the
-   generator built, and the tests grade it against thousands of generated charts.
+   them. A pattern's lines end where price breaks out of it, a breakout more than two weeks
+   old is ignored, and so is a triangle whose lines have already met. The Breakdown shows
+   what it found and whether it matched the pattern the generator built, and the tests
+   grade it against thousands of generated charts.
 
 ## Where things live
 

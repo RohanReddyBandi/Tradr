@@ -1,4 +1,4 @@
-import { annotate, type Note } from '../lib/annotate'
+import { annotate, measureOf, type Measure, type Note } from '../lib/annotate'
 import { chartExample } from '../lib/examples'
 import { entryByKey, type LibraryEntry } from '../lib/library'
 import { examplesOf, followThrough, patternSize } from '../lib/patternStudy'
@@ -41,12 +41,22 @@ function stepFor(note: Note, steps: string[]) {
   return found >= 0 ? found : kind === 'marker' ? 0 : steps.length - 1
 }
 
+// How far the target is, to finish "a move up about as...".
+const HOW_FAR: Record<Measure, string> = {
+  neckline: 'tall as the pattern',
+  width: 'tall as the pattern',
+  channel: 'wide as the channel',
+  trendline: 'far as price had strayed from the line',
+  pole: 'long as the flagpole',
+}
+
 export function patternReel(key: string, options: PatternOptions = {}): Reel {
   const entry = entryByKey(key) as LibraryEntry
   const chart = entry.kind === 'chart'
   const { candles, shapes } = chart ? chartExample(key)! : examplesOf(key, options.seed ?? 3, 1)[0]
   const last = candles.length - 1
-  const { notes: all, target } = annotate(shapes, candles, entry.bias, last, chart)
+  const measure = chart ? measureOf(key) : null
+  const { notes: all, target } = annotate(shapes, candles, entry.bias, chart ? { arrow: true, measure } : {})
   const future = followThrough({ candles, shapes }, entry.bias, 5, target)
   const everything = [...candles, ...future]
   const name = entry.name.toLowerCase()
@@ -92,9 +102,9 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
       text:
         entry.bias === 'neutral'
           ? 'On its own it points neither way. Wait for price to pick a side.'
-          : target
-            ? `Traders look for a move ${up ? 'up' : 'down'} about as tall as the pattern.`
-            : `Traders take it as a sign price could turn ${up ? 'up' : 'down'}.`,
+          : target && measure
+            ? `Traders look for a move ${up ? 'up' : 'down'} about as ${HOW_FAR[measure]}.`
+            : `Traders take it as a sign price could head ${up ? 'higher' : 'lower'}.`,
       size: 72,
     },
     { at: TRAP, text: [{ text: 'The trap:', color: COLORS.marker }, { text: trap }], size: trap.length > 70 ? 62 : 72 },

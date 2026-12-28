@@ -3,7 +3,7 @@ import type { Bias, Candle, Shape } from '../../types'
 import type { LibraryEntry } from '../../lib/library'
 import type { PatternExample } from '../../lib/examples'
 import { followThrough } from '../../lib/patternStudy'
-import { annotate, illustrativeVolume } from '../../lib/annotate'
+import { annotate, illustrativeVolume, measureOf, TARGET_NOTE, type Measure } from '../../lib/annotate'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 
 // The Learn tab's charts, all in the textbook style: the big example on a
@@ -19,8 +19,8 @@ interface HeroProps {
 // runs a typical follow-through toward the measured target.
 export function HeroChart({ entry, example, height }: HeroProps) {
   const { candles, shapes } = example
-  const last = candles.length - 1
-  const { notes, target } = useMemo(() => annotate(shapes, candles, entry.bias, last, entry.kind === 'chart'), [shapes, candles, entry, last])
+  const measure = measureOf(entry.key)
+  const { notes, target } = useMemo(() => annotate(shapes, candles, entry.bias, { arrow: entry.kind === 'chart', measure }), [shapes, candles, entry, measure])
   const next = useMemo(() => followThrough(example, entry.bias, 5, target), [example, entry.bias, target])
   const all = useMemo(() => [...candles, ...next], [candles, next])
   const volume = useMemo(() => illustrativeVolume(all, entry.key.length * 97), [all, entry.key])
@@ -55,7 +55,7 @@ export function HeroChart({ entry, example, height }: HeroProps) {
         label={`${entry.name}, labeled${shown ? ', then a typical follow-through' : ''}`}
       />
       <div className="flex items-center justify-between gap-3 px-2 pt-1">
-        <span className="text-[12.5px] text-muted">{target ? 'Target: the pattern’s height, measured from the breakout' : ' '}</span>
+        <span className="text-[12.5px] text-muted">{target && measure ? TARGET_NOTE[measure] : ' '}</span>
         <button
           type="button"
           onClick={() => {
@@ -79,12 +79,13 @@ interface ThumbProps {
   height: number
   label: string
   box?: number // outline the last this-many candles (a question, not an answer)
-  measure?: boolean // draw the target and breakout arrow
+  arrow?: boolean // point the way it leans
+  measure?: Measure | null // draw its target
 }
 
 // A small labelled chart for cards and galleries.
-export function Thumb({ candles, shapes, bias, height, label, box = 0, measure = false }: ThumbProps) {
-  const { notes } = useMemo(() => annotate(shapes, candles, bias, candles.length - 1, measure), [shapes, candles, bias, measure])
+export function Thumb({ candles, shapes, bias, height, label, box = 0, arrow = false, measure = null }: ThumbProps) {
+  const { notes } = useMemo(() => annotate(shapes, candles, bias, { arrow, measure }), [shapes, candles, bias, arrow, measure])
   const volume = useMemo(() => illustrativeVolume(candles, candles.length * 31), [candles])
   return (
     <AnnotatedChart candles={candles} notes={notes.filter((n) => n.kind !== 'vline')} volume={volume} height={height} compact label={label}>
