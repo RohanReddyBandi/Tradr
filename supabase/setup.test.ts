@@ -140,44 +140,72 @@ describe('pages', () => {
 })
 
 describe('reports', () => {
-  const reports = async () => (await base.db.query('select username, name, reason, times from reports order by reason, name')).rows
+  interface Report {
+    reason: string
+    times: number
+    usernames: string[]
+    names: string[]
+  }
+  const reports = async () => (await base.db.query<Report>('select reason, times, usernames, names from reports order by reason')).rows
+  const report = (who: string, why: string, from: string | null = null) => base.as(from, 'select report_profile($1, $2)', [who, why])
+  const rename = (name: string) => base.as(ana, 'update profiles set card = $1', [CARD.replace('Rohan', name)])
 
   it('can come from anyone, and add up on one line', async () => {
-    await base.as(null, "select report_profile('ana_1', 'name')")
-    await base.as(ben, "select report_profile('ANA_1', 'name')")
-    await base.as(null, "select report_profile('ana_1', 'pretending')")
-    await base.as(null, "select report_profile('nobody', 'name')")
+    await report('ana_1', 'name')
+    await report('ANA_1', 'name', ben)
+    await report('ana_1', 'pretending')
+    await report('nobody', 'name')
     expect(await reports()).toEqual([
-      { username: 'ana_1', name: 'Rohan', reason: 'name', times: 2 },
-      { username: 'ana_1', name: 'Rohan', reason: 'pretending', times: 1 },
+      { reason: 'name', times: 2, usernames: ['ana_1'], names: ['Rohan'] },
+      { reason: 'pretending', times: 1, usernames: ['ana_1'], names: ['Rohan'] },
     ])
   })
 
-  it('keep the name that was there, whatever it changes to', async () => {
-    const rename = (name: string) => base.as(ana, 'update profiles set card = $1', [CARD.replace('Rohan', name)])
+  it('remember what the page was called, whatever it changes to', async () => {
     await rename('Something~Awful')
-    await base.as(null, "select report_profile('ana_1', 'name')")
+    await report('ana_1', 'name')
     await rename('Rohan')
-    await base.as(null, "select report_profile('ana_1', 'name')")
-    expect((await reports()).slice(0, 2)).toEqual([
-      { username: 'ana_1', name: 'Rohan', reason: 'name', times: 3 },
-      { username: 'ana_1', name: 'Something~Awful', reason: 'name', times: 1 },
-    ])
+    await report('ana_1', 'name')
+    expect((await reports())[0]).toEqual({ reason: 'name', times: 4, usernames: ['ana_1'], names: ['Rohan', 'Something~Awful'] })
+  })
+
+  it("can't be crowded out", async () => {
+    for (let k = 0; k < 40; k++) {
+      await rename(`Harmless${k}`)
+      await report('ana_1', 'name', ana) // reporting herself, to use up the space
+    }
+    await rename('Awful')
+    await report('ana_1', 'name')
+    const [line, ...others] = await reports()
+    expect(others).toHaveLength(1)
+    expect(line.times).toBe(45)
+    expect(line.names).toHaveLength(30)
+    expect(line.names.slice(0, 2)).toEqual(['Rohan', 'Something~Awful'])
+    expect(line.names.at(-1)).toBe('Awful')
+  })
+
+  it('block the name a page was reported under, even if it changes before you get there', async () => {
+    const [gus, hal] = [await base.addUser('gus@example.com'), await base.addUser('hal@example.com')]
+    await claim(gus, 'awful_name')
+    await report('awful_name', 'name')
+    await claim(gus, 'just_gus')
+    await claim(gus, 'gus')
+    await base.db.query("update profiles set hidden = true where username = 'gus'")
+    expect(await claim(hal, 'awful_name')).toBe('not allowed')
+    expect(await claim(hal, 'gus')).toBe('not allowed')
+    expect(await claim(hal, 'just_gus')).toBe('ok') // nobody complained about that one
+
+    await base.db.query("update profiles set hidden = false where username = 'gus'")
+    expect(await claim(hal, 'awful_name')).toBe('ok')
+    for (const who of [gus, hal]) await base.as(who, 'select delete_account()')
   })
 
   it("can't carry a message, and can't be read", async () => {
-    await expect(base.as(null, "select report_profile('ana_1', 'some long rant')")).rejects.toThrow(/reports_reason/)
-    await expect(base.as(ana, 'select * from reports')).rejects.toThrow(/permission denied/)
-    await expect(base.as(ana, 'select * from blocked_usernames')).rejects.toThrow(/permission denied/)
-    await expect(base.as(null, 'select * from reports')).rejects.toThrow(/permission denied/)
-  })
-
-  it("can't flood the table", async () => {
-    for (let k = 0; k < 40; k++) {
-      await base.as(ana, 'update profiles set card = $1', [CARD.replace('Rohan', `Name${k}`)])
-      await base.as(null, "select report_profile('ana_1', 'other')")
+    await expect(report('ana_1', 'some long rant')).rejects.toThrow(/reports_reason/)
+    for (const who of [ana, null]) {
+      await expect(base.as(who, 'select * from reports')).rejects.toThrow(/permission denied/)
+      await expect(base.as(who, 'select * from blocked_usernames')).rejects.toThrow(/permission denied/)
     }
-    expect((await reports()).length).toBe(30)
   })
 })
 

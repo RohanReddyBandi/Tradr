@@ -38,8 +38,24 @@ create table if not exists public.profiles (
   constraint profiles_card check (length(card) <= 400 and card ~ '^[0-9]{1,2}~[-A-Za-z0-9~._!*''()%]+$')
 );
 
--- The names of pages you've taken down. Nobody can take one again, even after
--- its account is deleted.
+-- Reports, for you to look at: Table Editor > reports. There's one line for each
+-- page, reason and day, so nobody can flood it, and nothing about who sent it.
+-- It lists what the page was called every time, so a change of name afterwards
+-- doesn't hide anything. (Past 30 names it keeps the first 29 and the latest.)
+
+create table if not exists public.reports (
+  profile uuid not null references public.profiles on delete cascade,
+  reason text not null,
+  day date not null default current_date,
+  times integer not null default 1,
+  usernames text[] not null,
+  names text[] not null, -- as they're written in a link, so %20 is a space
+  primary key (profile, reason, day),
+  constraint reports_reason check (reason in ('name', 'pretending', 'other'))
+);
+
+-- The usernames of pages you've taken down, along with any others they were
+-- reported under. Nobody can take one again, even after the account is deleted.
 
 create table if not exists public.blocked_usernames (
   username text primary key,
@@ -50,12 +66,18 @@ create or replace function public.guard_usernames()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  used text[];
 begin
   if tg_op = 'UPDATE' and new.hidden <> old.hidden then
+    select array_agg(u) into used from (
+      select old.username as u
+      union select unnest(r.usernames) from public.reports r where r.profile = old.id and r.reason <> 'other'
+    ) every_one;
     if new.hidden then
-      insert into public.blocked_usernames (username) values (old.username) on conflict do nothing;
+      insert into public.blocked_usernames (username) select unnest(used) on conflict do nothing;
     else -- you changed your mind
-      delete from public.blocked_usernames where username = old.username;
+      delete from public.blocked_usernames where username = any (used);
     end if;
   end if;
   if (tg_op = 'INSERT' or new.username <> old.username)
@@ -68,22 +90,6 @@ $$;
 
 create or replace trigger guard_usernames before insert or update of username, hidden on public.profiles
   for each row execute function public.guard_usernames();
-
--- Reports, for you to look at: Table Editor > reports. Each line has the names
--- as they were, so changing them afterwards doesn't hide anything. The same
--- report again only adds to `times`, and a page gets 30 lines a day at most, so
--- nobody can flood it. There's nothing about who sent it.
-
-create table if not exists public.reports (
-  profile uuid not null references public.profiles on delete cascade,
-  reason text not null,
-  day date not null default current_date,
-  username text not null,
-  name text not null, -- as it's written in a link, so %20 is a space
-  times integer not null default 1,
-  primary key (profile, reason, day, username, name),
-  constraint reports_reason check (reason in ('name', 'pretending', 'other'))
-);
 
 -- Close the tables, then open only your own row -----------------------------
 
@@ -196,12 +202,14 @@ create or replace function public.report_profile(who text, why text)
 returns void
 language sql security definer set search_path = ''
 as $$
-  insert into public.reports as r (profile, reason, username, name)
-  select p.id, why, p.username, regexp_replace(p.card, '^([^~]*~){10}', '') -- the name is what's left after ten numbers
+  insert into public.reports as r (profile, reason, usernames, names)
+  select p.id, why, array[p.username], array[regexp_replace(p.card, '^([^~]*~){10}', '')] -- the name comes after ten numbers
   from public.profiles p
   where p.username = lower(who) and p.shared and not p.hidden
-    and (select count(*) from public.reports today where today.profile = p.id and today.day = current_date) < 30
-  on conflict (profile, reason, day, username, name) do update set times = least(r.times + 1, 9999)
+  on conflict (profile, reason, day) do update set
+    times = least(r.times + 1, 9999),
+    usernames = case when r.usernames @> excluded.usernames then r.usernames else r.usernames[:29] || excluded.usernames end,
+    names = case when r.names @> excluded.names then r.names else r.names[:29] || excluded.names end
 $$;
 
 -- Supabase's Security Advisor points out that delete_account, public_profile and
