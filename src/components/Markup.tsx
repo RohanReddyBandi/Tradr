@@ -182,7 +182,7 @@ export function Markup({
 
         {yours.map((l) => {
           const box = at.get(l.key)
-          return box && <Words key={l.key} box={box} text={l.key} color={l.color} weight={600} opacity={0.85} />
+          return box && <Words key={l.key} box={box} text={l.key} color={l.color} weight={600} opacity={0.9} />
         })}
 
         {/* The best stop and target, in hindsight: dotted, with their tags at the left of the replay zone. */}

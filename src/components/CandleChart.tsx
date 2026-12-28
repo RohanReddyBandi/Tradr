@@ -57,7 +57,7 @@ export function CandleChart({ candles, slots, priceRange, overlay, label }: Prop
         textColor: COLORS.axisText,
         fontFamily: MONO_FONT,
         fontSize: 11,
-        attributionLogo: false, // credited on the Stats page instead
+        attributionLogo: false, // credited on the Profile page instead
       },
       grid: {
         vertLines: { visible: false },
@@ -155,10 +155,18 @@ export function CandleChart({ candles, slots, priceRange, overlay, label }: Prop
 
   return (
     <div className="relative h-full w-full">
-      <div ref={containerRef} role="img" aria-label={label ?? `Candlestick chart of ${candles.length} daily candles`} className="h-full w-full" />
+      <div ref={containerRef} role="img" aria-label={label ?? inWords(candles)} className="h-full w-full" />
       {/* z-10 lifts the drawing above the chart's own canvases. It ignores the
           mouse except where a drawing opts back in (like the draggable lines). */}
       {project && project.width > 0 && <div className="pointer-events-none absolute inset-0 z-10">{overlay?.(project)}</div>}
     </div>
   )
+}
+
+// The chart's shape, as far as a sentence can carry it.
+function inWords(candles: Candle[]) {
+  const high = Math.max(...candles.map((c) => c.high))
+  const low = Math.min(...candles.map((c) => c.low))
+  const [from, to] = [candles[0].open, candles[candles.length - 1].close]
+  return `Candlestick chart of ${candles.length} daily candles, from ${from.toFixed(2)} to ${to.toFixed(2)}. High ${high.toFixed(2)}, low ${low.toFixed(2)}.`
 }

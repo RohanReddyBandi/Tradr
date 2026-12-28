@@ -7,6 +7,7 @@ import { SPOT } from '../../lib/spotting'
 import { annotate, measureOf, type Note } from '../../lib/annotate'
 import { SCENARIO_MASTERY } from '../../lib/mastery'
 import { gradeLines, makeRealScenario, makeScenario, rightCall, scoreScenario, type Answers, type Call, type Scenario, type Trend } from '../../lib/scenarios'
+import { useKeys } from '../../game/useKeys'
 import { useRealWindows } from '../../game/useRealWindows'
 import { dateRange } from '../../format'
 import type { Drawing, Line } from '../../lib/userMarkup'
@@ -422,17 +423,10 @@ interface QuestionProps {
 
 function Question({ above, prompt, options, picked, right, onPick, verdict }: QuestionProps) {
   // Keys 1 to 4 answer.
-  useEffect(() => {
-    if (picked) return
-    function onKeyDown(event: KeyboardEvent) {
-      const n = Number(event.key)
-      if (n >= 1 && n <= options.length) {
-        event.preventDefault()
-        onPick(options[n - 1].id)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+  useKeys((key) => {
+    const option = picked ? undefined : options[Number(key) - 1]
+    if (option) onPick(option.id)
+    return !!option
   })
   return (
     <div>

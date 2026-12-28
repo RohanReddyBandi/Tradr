@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react'
 import type { Decision } from '../types'
 import { BRAND } from '../brand'
 import { STARTING_BALANCE, type Game } from '../game/useGame'
+import { useKeys } from '../game/useKeys'
 import type { ProfileState } from '../game/useProfile'
 import { SwipeCard, type SwipeCardHandle } from '../components/SwipeCard'
 import { Page } from '../components/Page'
@@ -84,17 +85,11 @@ function Deck({ game, onHowItWorks }: { game: Game; onHowItWorks: () => void }) 
   const backY = useTransform(progress, [0, 1], [12, 2])
 
   // Arrow keys do the same thing as swiping.
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      const decision = KEY_TO_DECISION[event.key]
-      // Not while a panel (like the walkthrough) is open over the deck.
-      if (!decision || document.querySelector('[aria-modal="true"]')) return
-      event.preventDefault()
-      topCard.current?.swipe(decision)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  useKeys((key) => {
+    const decision = KEY_TO_DECISION[key]
+    if (decision) topCard.current?.swipe(decision)
+    return !!decision
+  })
 
   // Only the top two cards are drawn, back one first so the top one sits in front.
   const [top, behind] = game.deck
@@ -102,6 +97,7 @@ function Deck({ game, onHowItWorks }: { game: Game; onHowItWorks: () => void }) 
   return (
     <div className="flex h-full flex-col lg:mx-auto lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8">
       <section className="flex min-h-0 flex-1 flex-col">
+        <h1 className="sr-only">{BRAND.title}</h1>
         {/* On desktop the top bar shows the logo and balance instead. */}
         <header className="flex items-center justify-between px-6 pt-6 pb-4 lg:hidden">
           <div className="flex items-center gap-2.5">
@@ -117,6 +113,7 @@ function Deck({ game, onHowItWorks }: { game: Game; onHowItWorks: () => void }) 
         <div className="relative mx-4 min-h-0 flex-1 lg:mx-0">
           <motion.div
             key={behind.id}
+            aria-hidden="true"
             className="absolute inset-0 origin-bottom"
             style={{ scale: backScale, y: backY }}
             initial={{ opacity: 0 }}

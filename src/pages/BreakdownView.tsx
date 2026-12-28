@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { Review } from '../game/useGame'
+import { useKeys } from '../game/useKeys'
 import type { ProfileState } from '../game/useProfile'
 import { findingsToDraw, GRADE_LABEL, isGoodGrade, type Breakdown } from '../lib/analyze'
 import { FUTURE_CANDLES } from '../lib/generator'
@@ -75,17 +76,12 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
   }, [done, review.settled, won])
 
   // Enter, Space, or → moves on once the replay is done.
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (!['Enter', ' ', 'ArrowRight'].includes(event.key)) return
-      if (document.querySelector('[aria-modal="true"]')) return // typing in the share sheet, say
-      event.preventDefault()
-      if (done) onNext()
-      else setShown(allCandles.length) // first press skips to the end of the replay
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [done, allCandles.length, onNext])
+  useKeys((key) => {
+    if (!['Enter', ' ', 'ArrowRight'].includes(key)) return false
+    if (done) onNext()
+    else setShown(allCandles.length) // first press skips to the end of the replay
+    return true
+  })
 
   // Keep the price axis still during the replay, and tall enough to show
   // your stop and target even if price never got near them.
@@ -135,7 +131,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
                 {card.challenge ? `${card.challenge.name}’s chart` : `Card ${card.number}`}
               </span>
             </div>
-            <h1 className="mt-2 text-[28px] leading-[1.1] font-bold tracking-tight text-balance lg:text-[38px]">
+            <h1 aria-live="polite" className="mt-2 text-[28px] leading-[1.1] font-bold tracking-tight text-balance lg:text-[38px]">
               {done ? (
                 <motion.span initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="block">
                   {b.headline}

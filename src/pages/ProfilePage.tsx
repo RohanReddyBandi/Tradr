@@ -339,8 +339,9 @@ function ScoreRow({ name, detail, share, onClick, progress }: { name: string; de
     </>
   )
   return onClick ? (
-    <button onClick={onClick} className="block w-full text-left" aria-label={`${name}: ${detail}. Open in Learn.`}>
+    <button onClick={onClick} className="block w-full text-left">
       {content}
+      <span className="sr-only">Open in Learn</span>
     </button>
   ) : (
     <div>{content}</div>

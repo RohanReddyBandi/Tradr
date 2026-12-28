@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import type { Candle } from '../types'
 import type { PendingTrade } from '../game/useGame'
+import { useKeys } from '../game/useKeys'
 import { CandleChart } from '../components/CandleChart'
 import { TradeLines } from '../components/TradeLines'
 import { DrawingLayer, type Tool } from '../components/DrawingLayer'
@@ -135,13 +136,10 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
   }
 
   // Escape goes back to the card (a picker that's open closes first; it handles its own Escape).
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !sheet) onCancel()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onCancel, sheet])
+  useKeys((key) => {
+    if (key === 'Escape') onCancel()
+    return key === 'Escape'
+  })
 
   // Switching between long and short sends the stop and target back out, on their new sides.
   function chooseDirection(next: Direction) {

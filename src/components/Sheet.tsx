@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 // the middle on desktop. Escape or a tap outside closes it.
 export function Sheet({ title, onClose, children }: Props) {
   const panel = useRef<HTMLDivElement>(null)
+  const name = useId()
   // The latest onClose, so the effect below runs once rather than on every render.
   const close = useRef(onClose)
   useEffect(() => {
@@ -23,6 +24,7 @@ export function Sheet({ title, onClose, children }: Props) {
     // Capture phase, and stopped there, so the page's own Escape (like
     // "back to the card") doesn't fire as well.
     function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Tab') keepInside(event, panel.current!)
       if (event.key !== 'Escape') return
       event.stopPropagation()
       close.current()
@@ -48,6 +50,7 @@ export function Sheet({ title, onClose, children }: Props) {
         ref={panel}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={name}
         tabIndex={-1}
         className="relative flex max-h-[min(88dvh,100%)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-edge bg-card outline-none lg:max-h-[80vh] lg:rounded-3xl"
         // iPhone Safari colors its toolbar from whatever is at the bottom edge as this appears.
@@ -59,7 +62,9 @@ export function Sheet({ title, onClose, children }: Props) {
       >
         <motion.div className="flex min-h-0 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
           <div className="flex items-start justify-between gap-3 border-b border-edge px-5 pt-4 pb-3">
-            <div className="min-w-0 pt-1.5">{title}</div>
+            <div id={name} className="min-w-0 pt-1.5">
+              {title}
+            </div>
             <button
               type="button"
               onClick={onClose}
@@ -76,4 +81,14 @@ export function Sheet({ title, onClose, children }: Props) {
       </motion.div>
     </div>
   )
+}
+
+// Tab goes round inside the panel, not out to the page behind it.
+function keepInside(event: KeyboardEvent, panel: HTMLElement) {
+  const stops = [...panel.querySelectorAll<HTMLElement>('a[href], button:enabled, input:enabled, textarea:enabled, [tabindex="0"]')].filter((el) => el.offsetParent)
+  const [first, last] = event.shiftKey ? [stops[stops.length - 1], stops[0]] : [stops[0], stops[stops.length - 1]]
+  const at = document.activeElement
+  if (at !== last && at !== panel && panel.contains(at)) return
+  event.preventDefault()
+  first?.focus()
 }

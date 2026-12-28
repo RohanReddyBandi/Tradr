@@ -64,7 +64,7 @@ export function Walkthrough({ onDone }: { onDone: () => void }) {
       title={
         <div>
           <div className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">How {BRAND.name} works</div>
-          <div className="mt-1.5 flex gap-1.5" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
+          <div className="mt-1.5 flex gap-1.5" role="img" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
             {STEPS.map((_, k) => (
               <span key={k} className={`h-1 w-6 rounded-full transition-colors ${k <= index ? 'bg-up' : 'bg-neutral-800'}`} />
             ))}
