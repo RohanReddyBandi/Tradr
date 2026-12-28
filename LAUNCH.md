@@ -1,7 +1,8 @@
 # Launching Tradr
 
 What's left needs you: things in your name, passwords, and a fee or two. Everything else
-is built. Do part 1 first. After that, any order works.
+is built. Do part 1 first. After that, any order works, except that ads (part 5) come after
+the App Store (part 4).
 
 ## 1. An email address for Tradr
 
@@ -11,6 +12,9 @@ is built. Do part 1 first. After that, any order works.
 3. Make an [app password](https://myaccount.google.com/apppasswords) and name it Tradr. You
    get 16 letters, shown once. They're for part 3. Treat them like any password: they go
    into Supabase and nowhere else.
+4. Put the address on the help page. Apple checks that page for a way to reach you, and right
+   now it only sends people to GitHub. Tell Claude the address, or change the last paragraph
+   of `support.html` yourself.
 
 ## 2. TikTok and Instagram
 
@@ -67,3 +71,64 @@ Good to know:
   [rate limits page](https://supabase.com/dashboard/project/_/auth/rate-limits). Gmail stops
   at about 500 a day. If you get near that, buy a domain and send from there instead.
 - Look at the **reports** table now and then (see "Accounts" in `README.md`).
+
+## 4. The App Store
+
+The first version is easiest to get through with accounts and ads both off, the way it is
+now: there's less for Apple to look at, and you don't collect anything. Both can come in an
+update.
+
+1. **Try it on your own phone.** Run `npm run app`, open `ios/App/App.xcodeproj`, plug in your
+   phone, pick it at the top of Xcode and press Run. Check the things a simulator can't: the
+   small buzz on a swipe, the daily reminder, and saving a video to Photos.
+2. **Make its page.** In [App Store Connect](https://appstoreconnect.apple.com/apps), press
+   **+ → New App**: iOS, the name from `store/LISTING.md`, English (U.S.), bundle ID
+   `com.rohanreddybandi.tradr` (it's in the list once step 1 has run), SKU `tradr`, Full
+   Access.
+3. **Upload it.** In Xcode, pick **Any iOS Device (arm64)**, then **Product → Archive →
+   Distribute App → App Store Connect → Upload**.
+4. **Play that copy** through TestFlight for a day. It's the exact one Apple will look at.
+5. **Fill in the page.** `store/LISTING.md` has every answer, ready to paste, and the pictures
+   are in the folders next to it.
+6. **Send it.** Press **Add for Review**, then **Submit for Review**.
+
+For an update later: raise the version in Xcode (the App target's **General** tab), run
+`npm run app`, and do steps 3 and 6 again.
+
+## 5. Ads
+
+[AdMob](https://admob.google.com) only shows a full supply of ads in an app that's already in
+the App Store, so these go in an update.
+
+1. **Make an account** with the Gmail from part 1, and fill in how to pay you. You have to be
+   18. If you're not, a parent or guardian can use their own Google account, and the money
+   goes to them.
+2. **Add Tradr.** Apps → **Add app** → iOS → "Yes, it's listed on a supported app store", then
+   search for it. Google looks it over, which usually takes 2 or 3 days.
+3. **Make the ad.** Apps → Tradr → Ad units → **Add ad unit** → **Interstitial**. Call it
+   "Between cards".
+4. **Ask people in Europe.** Privacy & messaging → European regulations → **Create**. Choose
+   Tradr, turn on **Do not consent**, target the countries under GDPR, give it the privacy
+   page's address, and publish. Without this, people there simply see no ads. Skip the other
+   message, the one about tracking: Tradr doesn't track anyone.
+5. **Block two kinds.** Under Blocking controls, turn off **Get rich quick** and **Social
+   casino games**. They're the wrong company for an app that teaches.
+6. **Connect it.** Run `npm run ads` and paste the app ID and the ad unit ID. Then commit and
+   push, which puts `app-ads.txt` on the site. That's how Google knows the ads are yours.
+7. **Send the update.** Change the answers in `store/LISTING.md` marked for ads (App Privacy
+   and the age rating), then follow "For an update later" above.
+
+Good to know:
+
+- An ad only ever comes up between cards, never to someone who has played fewer than 10, and
+  at most once every 5 cards and 3 minutes.
+- Never tap a real ad in your own app. Google closes accounts for that. Running it from Xcode
+  shows practice ads, but TestFlight and the App Store show real ones.
+- To see one first: `npm run ads -- try`, then `npm run app` and Run. `npm run ads -- off`
+  takes it back out.
+- **Your address could become public in Europe.** Money from ads is one of the signs that you
+  count as a "trader" there, and Apple shows a trader's address, phone number and email on the
+  app's page. Decide first: use a P.O. box, or leave the EU countries out.
+  [Apple explains it here.](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements)
+- The website is on Vercel's free plan, which is for projects that don't make money. Once the
+  app does, check whether the site needs a paid plan or another home.

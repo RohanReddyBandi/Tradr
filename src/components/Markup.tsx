@@ -294,8 +294,16 @@ function shapeLabel(key: string, shape: Shape, x: Scale, y: Scale, candles: Cand
     const [cx, cy] = [x(shape.at.index), y(shape.at.price)]
     const middle = cx - size.width / 2
     const [over, under] = [cy - 20, cy + 8]
-    const near = shape.place === 'above' ? [over, over - 13, under] : [under, under + 13, over]
-    return [{ key, bare: true, spots: [...near.map((top) => ({ x: middle, y: top, ...size })), { x: cx - 9 - size.width, y: cy - 6, ...size }, { x: cx + 9, y: cy - 6, ...size }] }]
+    const [first, ...rest] = shape.place === 'above' ? [over, over - 13, under] : [under, under + 13, over]
+    const spots = [
+      [middle, first],
+      [cx + 5 - size.width, first], // or slid to one side of the dot
+      [cx - 5, first],
+      ...rest.map((top) => [middle, top]),
+      [cx - 9 - size.width, cy - 6],
+      [cx + 9, cy - 6],
+    ]
+    return [{ key, bare: true, spots: spots.map(([left, top]) => ({ x: left, y: top, ...size })) }]
   }
   if (shape.kind === 'line') {
     const [x1, y1, x2, y2] = [x(shape.from.index), y(shape.from.price), x(shape.to.index), y(shape.to.price)]

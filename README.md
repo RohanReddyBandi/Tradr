@@ -208,6 +208,7 @@ npm run videos                             # the whole line-up, into social/
 npm run videos -- guess:AAPL:2013-01-23    # just one
 npm run studio                             # pick any chart or pattern, preview it, save it
 npm run art                                # app icons and link preview pictures
+npm run art -- store                       # the App Store's pictures
 ```
 
 Each video is a function that draws one moment of a 1080 × 1920 canvas (`src/reel/`), so
@@ -442,7 +443,8 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 | `src/components/InviteSheet.tsx`, `src/pages/VersusCard.tsx`, `src/pages/ProfileView.tsx` | What a friend sees when they open one, and who did better |
 | `src/components/ShareSheet.tsx`, `src/lib/share.ts` | The share sheet, and handing things to the phone's share menu |
 | `src/reel/` | Everything that draws the videos and pictures, their sound, and MP4 export |
-| `src/studio/`, `scripts/make-videos.mjs`, `scripts/make-art.mjs` | The video maker for official posts, and the icons |
+| `src/studio/`, `scripts/make-videos.mjs`, `scripts/make-art.mjs` | The video maker for official posts, the icons, and the App Store's pictures |
+| `store/` | What the App Store asks for: the words, the answers, and the pictures |
 | `src/accounts/` | Signing in, keeping devices in step, usernames, and `/u/` pages. `server.ts` is the only file that talks to Supabase |
 | `src/accounts/saveFile.ts` | What an account keeps, and how two copies of it are put together |
 | `supabase/` | The database's tables and rules, their tests, and the sign-in email |

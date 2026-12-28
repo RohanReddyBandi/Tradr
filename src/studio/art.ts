@@ -10,11 +10,11 @@ import { COLORS } from '../theme'
 // drawn here instead of kept in a design file, so they always match the app:
 //   npm run art
 
-interface Art {
+export interface Art {
   file: string
   width: number
   height: number
-  draw: (ctx: Ctx) => void
+  draw: (ctx: Ctx) => void | Promise<void>
 }
 
 const fill = (ctx: Ctx, w: number, h: number) => {
@@ -101,14 +101,13 @@ export const ART: Art[] = [
 ]
 
 // One picture's pixels, for the script to save.
-export async function makeArt(k: number): Promise<{ file: string; width: number; height: number; pixels: string }> {
+export async function makeArt({ file, width, height, draw }: Art): Promise<{ file: string; width: number; height: number; pixels: string }> {
   await loadFonts()
-  const { file, width, height, draw } = ART[k]
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d', { alpha: false }) as Ctx
-  draw(ctx)
+  await draw(ctx)
   const { data } = ctx.getImageData(0, 0, width, height)
   let text = ''
   for (let i = 0; i < data.length; i += 0x8000) text += String.fromCharCode(...data.subarray(i, i + 0x8000))

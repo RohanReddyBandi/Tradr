@@ -7,6 +7,7 @@ import { ART, makeArt } from './art'
 import { fileName, reelFor } from './episodes'
 import { captionFor, LINEUP, type Episode } from './lineup'
 import { save } from './save'
+import { storeArt } from './store'
 import { Studio } from './Studio'
 
 // The video studio: a page for making posts. It isn't part of the site; it
@@ -32,7 +33,7 @@ async function make(job: Job) {
   if (job.caption) await save(`${name}.txt`, new Blob([captionFor(job)]))
   return { name: `${name}.mp4`, seconds: reel.length, megabytes: video.size / 1e6 }
 }
-Object.assign(window, { studio: { plan, make, reelFor: (id: string) => reelFor(id, windows), exportPicture, exportVideo, art: ART.map((a) => a.file), makeArt } })
+Object.assign(window, { studio: { plan, make, reelFor: (id: string) => reelFor(id, windows), exportPicture, exportVideo, art: { app: ART, store: storeArt('green'), 'store-dark': storeArt('dark') }, makeArt } })
 
 if (!location.search.includes('script')) {
   createRoot(document.getElementById('root')!).render(

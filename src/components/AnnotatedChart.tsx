@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Candle } from '../types'
 import type { Note, Role } from '../lib/annotate'
 import type { Projector } from './CandleChart'
@@ -52,6 +52,13 @@ function ticks(min: number, max: number, count = 5) {
 export function AnnotatedChart({ candles, slots, range, notes = [], volume, height, title, compact, shadeFrom, label, overlay, bodyWidth, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
+  // Where the title ends (it can take two lines), so the "now" line can start under it.
+  const heading = useRef<HTMLDivElement>(null)
+  const [titleEnd, setTitleEnd] = useState(0)
+  useLayoutEffect(() => {
+    const el = heading.current
+    setTitleEnd(el ? el.offsetTop + el.offsetHeight : 0)
+  }, [title, width])
   const axis = compact ? 0 : AXIS
   const plot = Math.max(0, width - axis)
   const volumeBand = volume ? Math.round(height * (compact ? 0.14 : 0.16)) : 0
@@ -123,12 +130,13 @@ export function AnnotatedChart({ candles, slots, range, notes = [], volume, heig
             })}
 
           <CandleLayer candles={candles} scale={scale} body={bodyWidth} />
-          <NoteLayer notes={notes} scale={scale} plot={plot} height={height} compact={!!compact} fontSize={fontSize} candles={candles} />
+          <NoteLayer notes={notes} scale={scale} plot={plot} nowFrom={titleEnd} height={height} compact={!!compact} fontSize={fontSize} candles={candles} />
           {children?.(scale, plot)}
         </svg>
       )}
       {title && width > 0 && (
         <div
+          ref={heading}
           className={`pointer-events-none absolute inset-x-0 px-4 text-center font-bold tracking-[0.05em] text-[#e4e9f1]/90 uppercase ${compact ? 'top-1.5 text-[12px]' : 'top-3.5 text-[19px] lg:text-[23px]'}`}
           style={{ textShadow: '0 0 12px rgba(110,180,255,0.3)', width: plot }}
         >
@@ -144,6 +152,7 @@ interface LayerProps {
   notes: Note[]
   scale: Scale
   plot: number
+  nowFrom: number // where the "now" line starts
   height: number
   compact: boolean
   fontSize: number
@@ -162,7 +171,7 @@ const overlaps = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.t
 // Draws the annotations. Lines, markers, and arrows go where their prices say;
 // labels then look for a free spot along their line (above it first, then
 // below), so they never sit on a numbered marker or on each other.
-function NoteLayer({ notes, scale, plot, height, compact, fontSize, candles }: LayerProps) {
+function NoteLayer({ notes, scale, plot, nowFrom, height, compact, fontSize, candles }: LayerProps) {
   const { x, y, slot } = scale
   const right = (to: number) => Math.min(plot - 2, x(to) + slot / 2)
   const caps = { fontSize, fontWeight: 700, letterSpacing: '0.06em' } as const
@@ -203,7 +212,7 @@ function NoteLayer({ notes, scale, plot, height, compact, fontSize, candles }: L
   const shapes = notes.map((n, k) => {
     switch (n.kind) {
       case 'vline':
-        return <line key={k} x1={x(n.index)} x2={x(n.index)} y1={0} y2={height} stroke={LEARN.now} strokeOpacity={0.55} strokeDasharray="4 5" />
+        return <line key={k} x1={x(n.index)} x2={x(n.index)} y1={nowFrom} y2={height} stroke={LEARN.now} strokeOpacity={0.55} strokeDasharray="4 5" />
       case 'curve':
         return (
           <polyline
