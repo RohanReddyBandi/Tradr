@@ -383,5 +383,3 @@ export function scoreScenario(s: Scenario, a: Answers) {
   return { parts, total }
 }
 
-export const SCENARIOS_PER_RUN = 3
-export const SCENARIO_MASTERY = 0.8 // average score over a run of SCENARIOS_PER_RUN to master a pattern

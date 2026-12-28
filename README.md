@@ -439,6 +439,8 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 | `src/lib/library.ts`, `src/lib/examples.ts` | The Learn tab's pattern list and example charts |
 | `src/pages/ProfilePage.tsx`, `src/components/EquityChart.tsx` | Your profile: name, stats and the equity curve |
 | `src/brand.ts` | The app's name and address |
+| `src/later.ts` | Fetches everything but the first card once that's up, so a slow phone doesn't wait for the whole app |
+| `src/lib/words.ts` | Puts pattern names in sentences ("an inside bar", "three white soldiers") |
 | `src/lib/challenge.ts`, `src/lib/profileLink.ts` | What's inside a challenge link and a profile link |
 | `src/components/InviteSheet.tsx`, `src/pages/VersusCard.tsx`, `src/pages/ProfileView.tsx` | What a friend sees when they open one, and who did better |
 | `src/components/ShareSheet.tsx`, `src/lib/share.ts` | The share sheet, and handing things to the phone's share menu |

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SCENARIO_MASTERY } from '../lib/scenarios'
+import { SCENARIO_MASTERY } from '../lib/mastery'
 import { isNumber, readSaved, writeSaved } from './saved'
 import { entryByKey } from '../lib/library'
 

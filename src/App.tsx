@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react'
 import { usernameInPath } from './accounts/names'
-import { PublicPage } from './accounts/PublicPage'
 import { useAccount } from './accounts/useAccount'
 import { BRAND } from './brand'
 import { InviteSheet } from './components/InviteSheet'
+import { Page } from './components/Page'
 import { TabBar, TopBar, type Tab } from './components/TabBar'
 import { Walkthrough } from './components/Walkthrough'
 import { useGame } from './game/useGame'
@@ -14,11 +14,14 @@ import { useLearn } from './game/useLearn'
 import { usePractice } from './game/usePractice'
 import { useProfile } from './game/useProfile'
 import { walkthroughSeen } from './game/walkthrough'
+import { later } from './later'
 import { decodeProfile, profileInPath } from './lib/profileLink'
-import { LearnPage } from './pages/LearnPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { ProfileView } from './pages/ProfileView'
 import { SwipePage } from './pages/SwipePage'
+
+const LearnPage = later(() => import('./pages/LearnPage').then((m) => m.LearnPage))
+const ProfilePage = later(() => import('./pages/ProfilePage').then((m) => m.ProfilePage))
+const ProfileView = later(() => import('./pages/ProfileView').then((m) => m.ProfileView))
+const PublicPage = later(() => import('./accounts/PublicPage').then((m) => m.PublicPage))
 
 // Shared links have people's names in them, so visits are counted without them.
 const withoutNames = (event: BeforeSendEvent) => ({ ...event, url: event.url.replace(/\/([cpu])\/[^?#]+/, '/$1/link') })
@@ -112,8 +115,10 @@ export default function App() {
           <main className="min-h-0 flex-1">
             {tab === 'swipe' && <SwipePage game={game} you={you} onLearn={openLearn} onHowItWorks={() => setShowIntro(true)} />}
             {/* The key makes Learn start fresh (and open the pattern) each time it opens on one. */}
-            {tab === 'learn' && <LearnPage key={learnFocus ?? 'all'} history={game.history} focus={learnFocus} practice={practice} learn={learn} />}
-            {tab === 'profile' && <ProfilePage game={game} you={you} practice={practice.progress} learn={learn.progress} account={account} onVisit={(username) => setVisiting({ username })} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
+            <Page>
+              {tab === 'learn' && <LearnPage key={learnFocus ?? 'all'} history={game.history} focus={learnFocus} practice={practice} learn={learn} />}
+              {tab === 'profile' && <ProfilePage game={game} you={you} practice={practice.progress} learn={learn.progress} account={account} onVisit={(username) => setVisiting({ username })} onPlay={() => changeTab('swipe')} onLearn={openLearn} />}
+            </Page>
           </main>
           {/* The trade setup is a focused step with its own back button, so the phone tabs step
               aside. They wait for the screen before it to fade, so it doesn't jump. */}
@@ -142,9 +147,13 @@ export default function App() {
           }}
         />
       ) : __ACCOUNTS__ && visiting && 'username' in visiting ? (
-        <PublicPage key={visiting.username} username={visiting.username} onPlay={endVisit} />
+        <Page cover>
+          <PublicPage key={visiting.username} username={visiting.username} onPlay={endVisit} />
+        </Page>
       ) : visiting && 'code' in visiting ? (
-        <ProfileView profile={decodeProfile(visiting.code)} onPlay={endVisit} />
+        <Page cover>
+          <ProfileView profile={decodeProfile(visiting.code)} onPlay={endVisit} />
+        </Page>
       ) : (
         tab === 'swipe' && showIntro && !game.pending && !game.review && <Walkthrough onDone={() => setShowIntro(false)} />
       )}

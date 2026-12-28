@@ -7,6 +7,7 @@ import { analyze, type Breakdown } from '../lib/analyze'
 import { DEFAULT_POSITION_SHARE, type Direction, type TradePlan } from '../lib/trade'
 import type { TradeRecord } from '../lib/stats'
 import { gradeMarkup, type ChartMarkup, type MarkupReview } from '../lib/userMarkup'
+import { fetchTheRest } from '../later'
 import { isNumber, isTradeRecord, readSaved, writeSaved } from './saved'
 
 export const STARTING_BALANCE = 10_000
@@ -77,11 +78,13 @@ export function useGame() {
   // Save whenever the balance or history changes.
   useEffect(() => writeSaved(STORAGE_KEY, saved), [saved])
 
-  // Start loading the real charts in the background; later cards can use them.
+  // With the first card up, load the other screens and then the real charts, which later cards can use.
   useEffect(() => {
-    loadRealWindows().catch(() => {
-      // If they can't load, every card is simply a generated one.
-    })
+    void fetchTheRest()
+      .then(loadRealWindows)
+      .catch(() => {
+        // If they can't load, every card is simply a generated one.
+      })
   }, [])
 
   // The usual position size, used as the default and to show what skips missed.

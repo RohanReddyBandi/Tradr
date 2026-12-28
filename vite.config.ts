@@ -54,6 +54,26 @@ const phoneApp: Plugin = {
   },
 }
 
+// What shows until the app has loaded: the logo, like the phone app's launch
+// screen. React replaces it.
+const splash: Plugin = {
+  name: 'splash',
+  transformIndexHtml: (html) =>
+    html.replace(
+      '<div id="root"></div>',
+      `<div id="root">
+      <div class="grid h-dvh place-items-center">
+        <svg width="72" height="72" viewBox="0 0 22 22" role="img" aria-label="Loading Tradr">
+          <path d="M6 3v16" stroke="#3ddc97" stroke-width="1.5" stroke-linecap="round" />
+          <rect x="3.5" y="7" width="5" height="8" rx="1.2" fill="#3ddc97" />
+          <path d="M16 3v16" stroke="#ef5b52" stroke-width="1.5" stroke-linecap="round" />
+          <rect x="13.5" y="8" width="5" height="8" rx="1.2" fill="#ef5b52" />
+        </svg>
+      </div>
+    </div>`,
+    ),
+}
+
 // The privacy, terms and help pages only describe what's switched on. Anything
 // between <!-- accounts --> and <!-- /accounts --> is left out while there are
 // no accounts, <!-- no accounts --> is the other way round, and the same for ads.
@@ -71,15 +91,19 @@ const describeOnly = (on: Record<string, boolean>): Plugin => ({
 })
 const PAGES = ['index.html', 'c.html', 'p.html', 'privacy.html', 'terms.html', 'support.html']
 
+// The big libraries change far less often than the game does, so they get a file
+// of their own: after an update, people only download what changed.
+const isLibrary = (file: string) => /node_modules\/(react|react-dom|scheduler|motion|motion-dom|motion-utils|framer-motion|lightweight-charts|fancy-canvas)\//.test(file) && !/react-dom.*server/.test(file)
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const app = mode === 'app'
   const accounts = mode === 'accounts' ? LOCAL_PROJECT : project.url ? project : null
   return {
-    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), app ? phoneApp : sharedLinks],
+    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), splash, app ? phoneApp : sharedLinks],
     define: { __IN_APP__: JSON.stringify(app), __ACCOUNTS__: JSON.stringify(accounts), __ADS__: JSON.stringify(app && unit ? { unit } : null) },
     preview: { headers: securityHeaders },
     publicDir: app ? false : 'public',
-    build: app ? { outDir: 'dist-app', target: 'safari17' } : { rolldownOptions: { input: PAGES } },
+    build: app ? { outDir: 'dist-app', target: 'safari17' } : { rolldownOptions: { input: PAGES, output: { codeSplitting: { groups: [{ name: 'libraries', test: isLibrary }] } } } },
   }
 })

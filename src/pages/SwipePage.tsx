@@ -5,11 +5,14 @@ import { BRAND } from '../brand'
 import { STARTING_BALANCE, type Game } from '../game/useGame'
 import type { ProfileState } from '../game/useProfile'
 import { SwipeCard, type SwipeCardHandle } from '../components/SwipeCard'
+import { Page } from '../components/Page'
 import { SessionPanel } from '../components/SessionPanel'
 import { LogoIcon } from '../components/icons'
-import { BreakdownView } from './BreakdownView'
-import { TradeSetupView } from './TradeSetupView'
+import { later } from '../later'
 import { formatMoney } from '../format'
+
+const TradeSetupView = later(() => import('./TradeSetupView').then((m) => m.TradeSetupView))
+const BreakdownView = later(() => import('./BreakdownView').then((m) => m.BreakdownView))
 
 const KEY_TO_DECISION: Record<string, Decision> = {
   ArrowRight: 'buy',
@@ -45,7 +48,9 @@ export function SwipePage({ game, you, onLearn, onHowItWorks }: Props) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
         >
-          <TradeSetupView pending={game.pending} balance={game.balance} onConfirm={game.enterTrade} onCancel={game.cancelTrade} />
+          <Page>
+            <TradeSetupView pending={game.pending} balance={game.balance} onConfirm={game.enterTrade} onCancel={game.cancelTrade} />
+          </Page>
         </motion.div>
       ) : game.review ? (
         <motion.div
@@ -56,7 +61,9 @@ export function SwipePage({ game, you, onLearn, onHowItWorks }: Props) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
         >
-          <BreakdownView review={game.review} you={you} onSettle={game.settle} onNext={next} onLearn={onLearn} />
+          <Page>
+            <BreakdownView review={game.review} you={you} onSettle={game.settle} onNext={next} onLearn={onLearn} />
+          </Page>
         </motion.div>
       ) : (
         <motion.div key="deck" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>

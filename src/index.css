@@ -62,6 +62,16 @@ body {
   }
 }
 
+/* A screen that's still on its way (src/components/Page.tsx). */
+.waiting {
+  animation: appear 0.3s 0.5s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The phone app is the same page, but it shouldn't feel like one: no selecting
    labels, no link menus, and buttons dim under your finger instead of flashing gray. */
 .in-app {
