@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Bias } from '../../types'
 import { GROUPS, LIBRARY, entryByKey, entryBySlug, findEntry, type LibraryEntry } from '../../lib/library'
 import { LEARN, placeOf, type Place } from '../../lib/place'
@@ -210,34 +210,56 @@ export function PatternLibrary({ intro, history, place, go, up, practice, scenar
         </label>
       </div>
 
-      {/* Narrow the list down to one group, e.g. just the gaps. */}
-      {!query && (
-        <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Show">
-          {[null, ...GROUPS[kind]].map((g) => (
-            <button
-              key={g ?? 'all'}
-              onClick={() => setGroup(g)}
-              aria-pressed={group === g}
-              className={`min-h-10 rounded-full border px-3.5 text-[14px] transition-colors ${
-                group === g ? 'border-neutral-300 bg-neutral-100 text-black' : 'border-neutral-800 text-soft hover:border-neutral-600'
-              }`}
-            >
-              {g ?? 'All'}
-            </button>
-          ))}
-        </div>
-      )}
+      {!query && <GroupPicker kind={kind} group={group} onPick={setGroup} />}
       {query && (
         <p className="mt-4 text-[14px] text-muted" aria-live="polite">
           {entries.length ? `${entries.length} pattern${entries.length === 1 ? '' : 's'} match “${search.trim()}”` : `Nothing matches “${search.trim()}”.`}
         </p>
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (
           <PatternCard key={entry.key} entry={entry} mastery={scenarios[entry.key]} onGo={go} />
         ))}
       </div>
+    </div>
+  )
+}
+
+// Narrows the list down to one group, e.g. just the gaps. On a phone it's a single
+// row that slides sideways, so the patterns stay near the top.
+function GroupPicker({ kind, group, onPick }: { kind: Kind; group: string | null; onPick: (group: string | null) => void }) {
+  const row = useRef<HTMLDivElement>(null)
+  const settled = useRef(false)
+
+  // Keep the picked one in view: sliding there when you pick it, and already there when you come back to the list.
+  useLayoutEffect(() => {
+    const picked = row.current?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (!picked || !row.current) return
+    const still = !settled.current || matchMedia('(prefers-reduced-motion: reduce)').matches
+    settled.current = true
+    row.current.scrollTo({ left: picked.offsetLeft - (row.current.clientWidth - picked.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' })
+  }, [kind, group])
+
+  return (
+    <div
+      ref={row}
+      role="group"
+      aria-label="Show"
+      className="relative -mx-4 mt-3 flex gap-1.5 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+    >
+      {[null, ...GROUPS[kind]].map((g) => (
+        <button
+          key={g ?? 'all'}
+          onClick={() => onPick(g)}
+          aria-pressed={group === g}
+          className={`min-h-10 shrink-0 rounded-full border px-3 text-[14px] transition-colors md:px-3.5 ${
+            group === g ? 'border-neutral-300 bg-neutral-100 text-black' : 'border-neutral-800 text-soft hover:border-neutral-600'
+          }`}
+        >
+          {g ?? 'All'}
+        </button>
+      ))}
     </div>
   )
 }

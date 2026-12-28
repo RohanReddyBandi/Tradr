@@ -18,6 +18,7 @@ import { averageTrueRange } from '../../lib/trade'
 import { aOrAn, the } from '../../lib/words'
 import { LEARN } from '../../theme'
 import { bringIntoView } from './bringIntoView'
+import { ScoreBars } from './ScoreBars'
 
 type Step = 'trend' | 'pattern' | 'lines' | 'candle' | 'call'
 
@@ -199,7 +200,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
           <span className={`font-mono text-[44px] leading-none ${mastered ? 'text-up' : average >= 0.5 ? 'text-amber' : 'text-down'}`}>{Math.round(average * 100)}%</span>
           <span className="text-[15px] text-soft">{mastered ? 'Mastered.' : `${Math.round(SCENARIO_MASTERY * 100)}% or more to master it.`}</span>
         </div>
-        <p className="mt-2 font-mono text-[13px] text-muted">{scores.map((x, i) => `#${i + 1} ${Math.round(x * 100)}%`).join('   ')}</p>
+        <ScoreBars scores={scores} written className="mt-5 max-w-sm" />
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" onClick={newRun} className="h-11 rounded-xl bg-up px-5 text-[15px] font-semibold text-black hover:bg-[#5fe6ab]">
             {runLength} more charts

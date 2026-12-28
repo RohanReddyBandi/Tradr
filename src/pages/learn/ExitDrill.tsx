@@ -10,6 +10,7 @@ import { TradeLines } from '../../components/TradeLines'
 import { questionChartHeight, tradeLinesRoom } from '../../components/chartScale'
 import { ExitLines } from './ExitCharts'
 import { bringIntoView } from './bringIntoView'
+import { ScoreBars } from './ScoreBars'
 import { formatR } from '../../format'
 
 interface Props {
@@ -64,7 +65,7 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
           <span className={`font-mono text-[44px] leading-none ${average >= 0.8 ? 'text-up' : average >= 0.5 ? 'text-amber' : 'text-down'}`}>{Math.round(average * 100)}%</span>
           <span className="text-[15px] text-soft">{average >= 0.8 ? 'Your exits are in the right places.' : 'Stops just past the swing, targets just short of the next level.'}</span>
         </div>
-        <p className="mt-2 font-mono text-[13px] text-muted">{scores.map((x, i) => `#${i + 1} ${Math.round(x * 100)}%`).join('   ')}</p>
+        <ScoreBars scores={scores} written className="mt-5 max-w-sm" />
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" onClick={newRun} className="h-11 rounded-xl bg-up px-5 text-[15px] font-semibold text-black hover:bg-[#5fe6ab]">
             {EXIT_ROUNDS} more charts
@@ -175,24 +176,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
             Back to the lesson
           </button>
         </div>
-        {/* One bar per chart, filled as far as you scored. */}
-        <ol className="mt-1 mb-3 flex gap-1.5" aria-label="Your scores">
-          {Array.from({ length: EXIT_ROUNDS }, (_, k) => {
-            const points = scores[k]
-            return (
-              <li key={k} className={`h-1 flex-1 overflow-hidden rounded-full ${k === round ? 'bg-neutral-600' : 'bg-neutral-800'}`}>
-                {points !== undefined && (
-                  <>
-                    <div className={`h-full rounded-full ${points === 1 ? 'bg-up' : points >= 0.5 ? 'bg-amber' : 'bg-down'}`} style={{ width: `${Math.max(points, 0.1) * 100}%` }} />
-                    <span className="sr-only">
-                      Chart {k + 1}: {Math.round(points * 100)}%
-                    </span>
-                  </>
-                )}
-              </li>
-            )
-          })}
-        </ol>
+        <ScoreBars scores={scores} count={EXIT_ROUNDS} current={round} className="mt-1 mb-3" />
         <div className="rounded-3xl border border-edge bg-[#07090c] px-1.5 py-2">
           <AnnotatedChart
             candles={grade ? [...candles.slice(offset), ...future.slice(0, shown)] : candles}

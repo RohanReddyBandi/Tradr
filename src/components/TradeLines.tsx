@@ -17,12 +17,14 @@ interface Props {
 }
 
 const HANDLE_HEIGHT = 28 // px of grabbable area around each line
+const TAG_GAP = 23 // px between the middles of two tags, so they stack without touching
 
 // The entry, stop loss, and take profit lines on the trade setup chart.
 // Stop and target can be dragged with a finger or mouse, or moved with the
 // arrow keys once focused.
 export function TradeLines({ project, direction, entry, stop, target, range, side = 'left', onChange }: Props) {
   const layer = useRef<HTMLDivElement>(null)
+  const grabbed = useRef(0) // how far from the line you took hold of it
   const { width, height } = project
   const y = (price: number) => project.y(price) ?? -100
 
@@ -36,11 +38,17 @@ export function TradeLines({ project, direction, entry, stop, target, range, sid
     return Math.round(p * 100) / 100
   }
 
+  const pointerY = (event: PointerEvent) => event.clientY - layer.current!.getBoundingClientRect().top
+
+  function grab(event: PointerEvent<HTMLDivElement>, lineY: number) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    grabbed.current = pointerY(event) - lineY
+  }
+
   function dragTo(level: Level, event: PointerEvent<HTMLDivElement>) {
     // Only while this handle "owns" the pointer (set on pointerdown).
-    if (!event.currentTarget.hasPointerCapture(event.pointerId) || !layer.current) return
-    const top = layer.current.getBoundingClientRect().top
-    const price = project.toPrice(event.clientY - top)
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+    const price = project.toPrice(pointerY(event) - grabbed.current)
     if (price !== null) onChange(level, clampLevel(level, price))
   }
 
@@ -75,8 +83,9 @@ export function TradeLines({ project, direction, entry, stop, target, range, sid
 
       {lines.map((l) => {
         const lineY = y(l.price)
-        // Slide the tag over if it would sit on top of the Entry tag.
-        const inset = Math.abs(lineY - entryY) < 22 ? 72 : 8
+        // Close to the entry, the tag stacks above or below the Entry tag.
+        const over = (l.level === 'target') === (direction === 'long')
+        const tagY = over ? Math.min(lineY, entryY - TAG_GAP) : Math.max(lineY, entryY + TAG_GAP)
         return (
           <div
             key={l.level}
@@ -87,13 +96,13 @@ export function TradeLines({ project, direction, entry, stop, target, range, sid
             aria-valuetext={l.price.toFixed(2)}
             aria-valuemin={range.min}
             aria-valuemax={range.max}
-            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerDown={(e) => grab(e, lineY)}
             onPointerMove={(e) => dragTo(l.level, e)}
             onKeyDown={(e) => nudge(l.level, e)}
             className="pointer-events-auto absolute left-0 cursor-ns-resize touch-none rounded-sm select-none"
             style={{ top: lineY - HANDLE_HEIGHT / 2, width, height: HANDLE_HEIGHT }}
           >
-            <Tag label={l.tag} color={l.color} place={{ top: HANDLE_HEIGHT / 2, [side]: inset }} />
+            <Tag label={l.tag} color={l.color} place={{ top: HANDLE_HEIGHT / 2 + tagY - lineY, [side]: 8, pointerEvents: 'auto' }} />
           </div>
         )
       })}
