@@ -3,7 +3,7 @@ import type { Bias, Candle, Shape } from '../../types'
 import type { LibraryEntry } from '../../lib/library'
 import type { PatternExample } from '../../lib/examples'
 import { followThrough } from '../../lib/patternStudy'
-import { annotate, illustrativeVolume, measureOf, TARGET_NOTE, type Measure } from '../../lib/annotate'
+import { annotate, illustrativeVolume, measureOf, targetNote, type Measure } from '../../lib/annotate'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 
 // The Learn tab's charts, all in the textbook style: the big example on a
@@ -57,7 +57,7 @@ export function HeroChart({ entry, example, height }: HeroProps) {
         label={`${entry.name}, labeled${shown ? ', then a typical follow-through' : ''}`}
       />
       <div className="flex items-center justify-between gap-3 px-2 pt-1">
-        <span className="text-[12.5px] text-muted">{target && measure ? TARGET_NOTE[measure] : ' '}</span>
+        <span className="text-[12.5px] text-muted">{target && measure ? targetNote(measure, entry.bias) : ' '}</span>
         <button
           type="button"
           onClick={() => {

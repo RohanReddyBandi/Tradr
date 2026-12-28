@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { annotate, illustrativeVolume, measureOf } from './annotate'
+import { annotate, illustrativeVolume, measureOf, targetNote } from './annotate'
 import { chartExample } from './examples'
 import { LIBRARY, entryByKey } from './library'
 import { drawPattern } from './patternStudy'
 import { makeRng } from './random'
 import { makeScenario } from './scenarios'
+import { howToTrade } from './spotting'
 
 describe('annotate', () => {
   it('labels a double bottom the textbook way', () => {
@@ -115,6 +116,17 @@ describe('measured moves', () => {
     for (const key of classic) {
       const found = [100, 101, 102, 103, 104, 105].filter((seed) => drawn(key, seed).target !== null)
       expect(found.length, key).toBeGreaterThanOrEqual(5)
+    }
+  })
+
+  it('says what it measures from the way the lesson does', () => {
+    for (const e of LIBRARY) {
+      const how = measureOf(e.key)
+      if (!how || e.bias === 'neutral') continue
+      const words = /breakdown|breakout/g
+      const advice = new Set(howToTrade(e).match(words) ?? [])
+      const note = targetNote(how, e.bias).match(words) ?? []
+      for (const word of note) expect(advice.size === 0 || advice.has(word), `${e.key}: ${word}, not ${[...advice]}`).toBe(true)
     }
   })
 

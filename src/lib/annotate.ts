@@ -102,13 +102,18 @@ export function measureOf(key: string | null | undefined): Measure | null {
   return (Object.keys(MEASURES) as Measure[]).find((how) => key && MEASURES[how].includes(key)) ?? null
 }
 
+const MEASURED: Record<Measure, string> = {
+  neckline: 'the pattern’s height',
+  width: 'the pattern’s height',
+  channel: 'the channel’s width',
+  trendline: 'price’s widest gap from the line',
+  pole: 'the flagpole’s length',
+}
+
 // What the target line is, in words.
-export const TARGET_NOTE: Record<Measure, string> = {
-  neckline: 'Target: the pattern’s height, measured from the breakout',
-  width: 'Target: the pattern’s height, measured from the breakout',
-  channel: 'Target: the channel’s width, measured from the breakout',
-  trendline: 'Target: price’s widest gap from the line, measured from the break',
-  pole: 'Target: the flagpole’s length, measured from the breakout',
+export function targetNote(how: Measure, bias: Bias): string {
+  const from = how === 'trendline' ? 'break' : bias === 'bearish' ? 'breakdown' : 'breakout'
+  return `Target: ${MEASURED[how]}, measured from the ${from}`
 }
 
 // Work out the target. Null when price has already covered the distance, or it
