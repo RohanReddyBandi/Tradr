@@ -27,7 +27,7 @@ function draw(seed: number, plot: number, mine?: { stop: number; target: number 
   const at = { TP: target, SL: stop, Entry: entry, ...(obstacle && { [direction === 'long' ? 'Resistance' : 'Support']: obstacle.price }) }
   const levels = Object.fromEntries(Object.entries(at).map(([name, price]) => [name, scale.y(price)]))
   const dot = swing && { x: scale.x(swing.index) - 5, y: scale.y(swing.price) - 5, width: 10, height: 10 }
-  return { words, dot, obstacle, long: direction === 'long', levels, dotted: mine ? [scale.y(textbook.stop), scale.y(textbook.target)] : [] }
+  return { words, dot, obstacle, start: scale.x(candles.length - 1) - scale.slot / 2, long: direction === 'long', levels, dotted: mine ? [scale.y(textbook.stop), scale.y(textbook.target)] : [] }
 }
 
 describe('the words on a stop loss and take profit chart', () => {
@@ -54,11 +54,22 @@ describe('the words on a stop loss and take profit chart', () => {
           const own = levels[text.split(' ')[0]]
           if (own === undefined) continue // the swing's name goes by its dot
           const middle = box.y + box.height / 2
-          const between = [...Object.values(levels), ...dotted].filter((y) => Math.abs(y - own) > 1.5 && y > Math.min(own, middle) && y < Math.max(own, middle))
+          const others = [...Object.values(levels).filter((y) => Math.abs(y - own) > 1.5), ...dotted.filter((y) => Math.abs(y - own) > 6)] // (one running right beside it doesn't count)
+          const between = others.filter((y) => y > Math.min(own, middle) && y < Math.max(own, middle))
           expect(between, `seed ${seed}, ${JSON.stringify(mine)}: ${text}`).toEqual([])
         }
       }
     }
+  })
+
+  // In front of its line is the last resort: it lands on the candles before the trade.
+  it('keeps yours over or under its line when the textbook’s runs right beside it', () => {
+    const seeds = Array.from({ length: 200 }, (_, k) => k * 101)
+    const inFront = seeds.filter((seed) => {
+      const { words, start } = draw(seed, PHONE, { stop: 1.04, target: 0.97 })
+      return words.some(({ text, box }) => /^(TP|SL)/.test(text) && box.x + box.width < start)
+    })
+    expect(inFront.length).toBeLessThanOrEqual(seeds.length * 0.04)
   })
 
   it('leaves the prices to the axis when there’s no room for them', () => {

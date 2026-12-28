@@ -43,7 +43,8 @@ export function ExitLines({ scale, plot, candles, from, direction, entry, stop, 
   const tall = (a: number, b: number) => Math.abs(y(a) - y(b))
 
   // The words. Each lists where it would like to go, best first, as a left edge
-  // and a height, and gets the one that's clearest (lib/labels.ts).
+  // and a height, and gets the one that's clearest (lib/labels.ts). One with a
+  // short form too gives way to it where the long one would cover candles.
   const wide = (text: string) => text.length * fontSize * 0.6 // in a monospaced font, every letter is as wide
   const end = compact ? plot - wide('TP') - 9 : plot // small charts have the words at the end of the lines
   const flush = (text: string) => right - wide(text) // against the right edge
@@ -51,39 +52,45 @@ export function ExitLines({ scale, plot, candles, from, direction, entry, stop, 
   const above = (price: number) => y(price) - 6
   const [ahead, behind] = long ? [above, below] : [below, above] // the side price is meant to go to, and the other
   const level = (price: number) => y(price) + fontSize * 0.35 // in line with it
-  const words: { text: string; color: string; spots: [left: number, base: number][] }[] = []
+  type Spot = [left: number, base: number]
+  const box = (text: string, [left, base]: Spot): Box => ({ x: left, y: base - fontSize * 0.8, width: wide(text), height: fontSize })
+  const words: { forms: string[]; color: string; spots: Box[] }[] = []
   // A spot across another line would read as that line's name, so it's out. In front of its own line always works.
-  const lines = [entry, stop, target, ...(ghost ? [ghost.stop, ghost.target] : []), ...(obstacle ? [obstacle.price] : [])].map(y)
-  const say = (text: string, color: string, price: number, spots: [number, number][]) => {
-    const before = [x0 - 6, ...(swing ? [x(swing.index) - 10] : [])].map((edge): [number, number] => [edge - wide(text), level(price)]) // (or in front of the swing's dot)
-    words.push({ text, color, spots: [...spots.filter(([, base]) => !isPast(y(price), base - fontSize * 0.35, lines)), ...before] })
+  // (Not across the textbook's dotted lines either, unless one runs right beside its own line.)
+  const lines = [entry, stop, target, ...(obstacle ? [obstacle.price] : [])].map(y)
+  const dotted = ghost ? [y(ghost.stop), y(ghost.target)] : []
+  const say = (forms: string[], color: string, price: number, spots: (text: string) => Spot[]) => {
+    const others = [...lines, ...dotted.filter((l) => Math.abs(l - y(price)) > 6)]
+    const beside = (text: string) => spots(text).filter(([, base]) => !isPast(y(price), base - fontSize * 0.35, others))
+    const before = (text: string) => [x0 - 6, ...(swing ? [x(swing.index) - 10] : [])].map((edge): Spot => [edge - wide(text), level(price)]) // (or in front of the swing's dot)
+    words.push({ forms, color, spots: [beside, before].flatMap((where) => forms.flatMap((text) => where(text).map((spot) => box(text, spot)))) })
   }
   // In a narrow box the prices go: the axis has them.
   const roomy = wide(`TP ${target.toFixed(2)} · ${formatR(ratio)}`) <= right - x0 - 6
-  const reads = (name: string, price: number, r: number) => (compact ? name : roomy ? `${name} ${price.toFixed(2)} · ${formatR(r)}` : `${name} ${formatR(r)}`)
-  const [tp, sl] = [reads('TP', target, ratio), reads('SL', stop, -1)]
+  const reads = (name: string, price: number, r: number) => [...(roomy ? [`${name} ${price.toFixed(2)} · ${formatR(r)}`] : []), `${name} ${formatR(r)}`]
   if (compact) {
-    say(tp, COLORS.up, target, [[end + 5, level(target)]])
-    say(sl, COLORS.down, stop, [[end + 5, level(stop)]])
+    say(['TP'], COLORS.up, target, () => [[end + 5, level(target)]])
+    say(['SL'], COLORS.down, stop, () => [[end + 5, level(stop)]])
   } else {
     // TP just inside its box, since the line itself can sit right under resistance. SL just outside.
-    say(tp, COLORS.up, target, [[flush(tp), behind(target)], [flush(tp), ahead(target)], [x0 + 6, behind(target)]])
-    say(sl, COLORS.down, stop, [[flush(sl), behind(stop)], [flush(sl), ahead(stop)], [x0 + 6, behind(stop)]])
-    say('Entry', '#d9d9d9', entry, [[x0 + 6, ahead(entry)], [x0 + 6, behind(entry)], [flush('Entry'), ahead(entry)], [flush('Entry'), behind(entry)]])
+    const along = (price: number) => (text: string) => [flush(text), x0 + 6, (x0 + right - wide(text)) / 2].flatMap((left): Spot[] => [[left, behind(price)], [left, ahead(price)]])
+    say(reads('TP', target, ratio), COLORS.up, target, along(target))
+    say(reads('SL', stop, -1), COLORS.down, stop, along(stop))
+    say(['Entry'], '#d9d9d9', entry, (text) => [[x0 + 6, ahead(entry)], [x0 + 6, behind(entry)], [flush(text), ahead(entry)], [flush(text), behind(entry)]])
     if (obstacle) {
-      const name = long ? 'Resistance' : 'Support'
-      say(name, LEARN.resistance, obstacle.price, [flush(name), x0 - 6 - wide(name), x(obstacle.index)].map((left) => [left, ahead(obstacle.price)]))
+      say([long ? 'Resistance' : 'Support'], LEARN.resistance, obstacle.price, (text) => [flush(text), x0 - 6 - wide(text), x(obstacle.index)].map((left) => [left, ahead(obstacle.price)]))
     }
     if (swing) {
       const name = long ? 'Swing low' : 'Swing high'
       const [cx, cy] = [x(swing.index), y(swing.price)]
       const past = cy + (long ? 1 : -1) * 16 + fontSize * 0.35 // beyond the dot, on the stop's side
-      words.push({ text: name, color: LEARN.support, spots: [[cx - 10 - wide(name), cy + 4], [cx - wide(name) / 2, past], [cx + 5 - wide(name), past], [cx - 10 - wide(name), past]] })
+      const spots: Spot[] = [[cx - 10 - wide(name), cy + 4], [cx - wide(name) / 2, past], [cx + 5 - wide(name), past], [cx - 10 - wide(name), past]]
+      words.push({ forms: [name], color: LEARN.support, spots: spots.map((spot) => box(name, spot)) })
     }
   }
   const room = (from: number, price: number): Box => ({ x: from, y: y(price) - 1, width: end - from, height: 2 })
   const placed = placeLabels(
-    words.map(({ text, spots }) => ({ key: text, bare: true, spots: spots.map(([left, base]) => ({ x: left, y: base - fontSize * 0.8, width: wide(text), height: fontSize })) })),
+    words.map(({ forms, spots }) => ({ key: forms[0], bare: true, spots })),
     {
       width: plot,
       height: Infinity,
@@ -123,12 +130,12 @@ export function ExitLines({ scale, plot, candles, from, direction, entry, stop, 
 
       {/* With a dark outline, so they stay readable over the replay's candles. */}
       <g fontFamily={MONO_FONT} fontSize={fontSize} stroke="#07090c" strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">
-        {words.map(({ text, color }) => {
-          const at = placed.get(text)
+        {words.map(({ forms, color }) => {
+          const at = placed.get(forms[0])
           return (
             at && (
-              <text key={text} x={at.x} y={at.y + fontSize * 0.8} fill={color}>
-                {text}
+              <text key={forms[0]} x={at.x} y={at.y + fontSize * 0.8} fill={color}>
+                {forms.find((text) => wide(text) === at.width)}
               </text>
             )
           )

@@ -42,7 +42,7 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:mb-4">
           <h1 className="text-[26px] leading-tight font-bold tracking-tight">Stop loss & take profit</h1>
-          <span className="text-[15px] text-muted">Place the exits</span>
+          <span className="hidden text-[15px] text-muted sm:inline">Place the exits</span>
         </div>
         <ExitDrill
           onRoundDone={onRoundDone}
