@@ -3,6 +3,7 @@ import type { Candle } from '../../types'
 import { DRAW_CANDLES, DRAW_PRICES, candlesFromDrawing, drawGuide, resample } from '../../lib/practice'
 import { findChartPatterns, type ChartPatternMatch } from '../../lib/chartPatterns'
 import { entryByKey } from '../../lib/library'
+import { aOrAn } from '../../lib/words'
 import { CandleLayer, ShapeLayer } from '../../components/ChartLayers'
 import { priceScale, useWidth } from '../../components/chartScale'
 import { COLORS } from '../../theme'
@@ -122,7 +123,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
             onPointerUp={finish}
             onPointerCancel={finish}
             role="img"
-            aria-label={`Drawing pad: draw a ${entry.name.toLowerCase()} from left to right`}
+            aria-label={`Drawing pad: draw ${aOrAn(entry.name)} from left to right`}
           >
             {[0.2, 0.4, 0.6, 0.8].map((f) => (
               <line key={f} x1={0} x2={width} y1={PAD + f * (height - PAD * 2)} y2={PAD + f * (height - PAD * 2)} stroke={COLORS.grid} strokeDasharray="6 6" />
@@ -181,7 +182,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
 
       {hit ? (
         <div className="mt-4 rounded-3xl border border-up/30 bg-up/[0.06] p-5">
-          <p className="text-[17px] font-semibold text-up">The scanner sees a {entry.name.toLowerCase()}.</p>
+          <p className="text-[17px] font-semibold text-up">The scanner sees {aOrAn(entry.name)}.</p>
           <p className="mt-2 text-[15px] leading-relaxed text-soft">{entry.meaning}</p>
           {others.length > 0 && <p className="mt-2 text-sm text-muted">It also saw: {others.join(', ')}.</p>}
           <button onClick={onNext} className="mt-4 h-12 rounded-2xl bg-up px-6 text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]">
@@ -192,7 +193,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
         <div className="mt-4 rounded-3xl border border-edge bg-card p-5">
           {result && (
             <>
-              <p className="text-[17px] font-semibold">Not a {entry.name.toLowerCase()} yet.</p>
+              <p className="text-[17px] font-semibold">Not {aOrAn(entry.name)} yet.</p>
               <p className="mt-1 text-[15px] text-soft">
                 {others.length
                   ? `The scanner saw: ${others.join(', ')}.`

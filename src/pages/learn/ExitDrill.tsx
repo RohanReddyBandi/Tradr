@@ -4,6 +4,7 @@ import { buzz } from '../../device'
 import { annotate, illustrativeVolume } from '../../lib/annotate'
 import { EXIT_ROUNDS, exitRange, gradeExits, makeExitChart, outcomeWords, type ExitGrade } from '../../lib/exits'
 import { averageTrueRange, openingPlan, simulateTrade, type TradePlan } from '../../lib/trade'
+import { aOrAn, capital, inSentence } from '../../lib/words'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { TradeLines } from '../../components/TradeLines'
 import { ExitLines } from './ExitCharts'
@@ -171,7 +172,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
             height={420}
             title={chart.name}
             shadeFrom={grade ? last + 1 - offset : undefined}
-            label={`A ${chart.name.toLowerCase()} setup. Place the stop loss and take profit for a ${long ? 'buy' : 'sell'}.`}
+            label={`${capital(aOrAn(chart.name))} setup. Place the stop loss and take profit for a ${long ? 'buy' : 'sell'}.`}
             overlay={
               grade
                 ? undefined
@@ -238,7 +239,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
               <>
                 <h3 className="mt-3 text-[19px] leading-snug font-semibold">Where do your exits go?</h3>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-soft">
-                  You&rsquo;re {long ? 'buying' : 'selling'} this {chart.name.toLowerCase()}. The stop loss (SL) and take profit (TP) start far out: drag them to
+                  You&rsquo;re {long ? 'buying' : 'selling'} this {inSentence(chart.name)}. The stop loss (SL) and take profit (TP) start far out: drag them to
                   where you&rsquo;d really get out.
                 </p>
                 <div className="mt-4 grid grid-cols-3 divide-x divide-edge rounded-2xl border border-edge bg-card py-3 text-center">

@@ -2,6 +2,7 @@ import type { Candle, Decision, RealInfo } from '../types'
 import { BRAND } from '../brand'
 import type { Breakdown } from '../lib/analyze'
 import { GRADE_LABEL, isGoodGrade } from '../lib/analyze'
+import { aOrAn } from '../lib/words'
 import type { ChartCard } from '../types'
 import { COLORS } from '../theme'
 import { cameraRange, drawCandles, drawFuture, drawGrid, drawLevel, mixRange, rangeOf, scaleOf, type View } from './chart'
@@ -48,7 +49,6 @@ export function tradeStory(card: ChartCard, b: Breakdown, player: TradeStory['pl
 
 const SAID: Record<Decision, string> = { buy: 'I bought this chart.', sell: 'I shorted this chart.', skip: 'I skipped this chart.' }
 const signed = (v: number, digits: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}`
-const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
 
 export function tradeReel(s: TradeStory): Reel {
   const seen = s.candles.length
@@ -86,7 +86,7 @@ export function tradeReel(s: TradeStory): Reel {
     ? [{ text: `It was ${s.real.name.replace(/ \(.*\)$/, '')},\n` }, { text: `${longDate(s.real.decision)}.`, color: INK.soft }]
     : /^no |chop|range/i.test(s.name)
       ? 'There was no clear setup here.'
-      : [{ text: `It was ${article(s.name)}` }, { text: `${s.name.toLowerCase()}.` }]
+      : `It was ${aOrAn(s.name)}.`
   const lines: Line[] = [
     { at: 0, text: SAID[decision], instant: true },
     ...(levels ? [{ at: PLAN, text: [{ text: 'Stop here.', color: COLORS.down }, { text: 'Target here.', color: COLORS.up }] as Rich }] : []),

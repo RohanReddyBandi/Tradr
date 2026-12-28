@@ -1,8 +1,8 @@
 import type { RealWindow } from '../lib/realCards'
 import { entryByKey } from '../lib/library'
 import { guessReel, hookFor } from '../reel/guess'
-import { patternReel } from '../reel/pattern'
-import { pickReel } from '../reel/pick'
+import { patternHook, patternReel } from '../reel/pattern'
+import { pickHook, pickReel } from '../reel/pick'
 import type { Reel } from '../reel/reel'
 
 // Turns a short name like "guess:NFLX:2011-10-24" into a video.
@@ -27,8 +27,8 @@ export function usualHook(id: string, windows: RealWindow[]): string {
     const window = windows.find((w) => w.ticker === what && w.decision === extra)
     return window ? hookFor(window) : ''
   }
-  const name = entryByKey(what)?.name.toLowerCase() ?? what
-  return kind === 'pattern' ? `Learn the ${name} in 20 seconds.` : `One of these is a real ${name}. Which one?`
+  const name = entryByKey(what)?.name ?? what
+  return kind === 'pattern' ? patternHook(name) : pickHook(name)
 }
 
 // "03-pick-double-bottom-5": the place in the line-up, then what it is.

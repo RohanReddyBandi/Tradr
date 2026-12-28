@@ -4,7 +4,7 @@ import { avatarAt } from '../lib/avatars'
 import { COLORS } from '../theme'
 import { generateCard } from '../lib/generator'
 import { drawCandles, rangeOf, scaleOf } from './chart'
-import { around, clamp, drawMark, drawText, during, ease, fade, H, INK, lerp, measure, MONO, roundRect, SAFE, W, type Box, type Ctx, type Rich } from './kit'
+import { around, clamp, drawMark, drawText, during, ease, fade, fitSize, H, INK, lerp, measure, MONO, roundRect, SAFE, W, type Box, type Ctx, type Rich } from './kit'
 
 // The pieces every scene shares: the backdrop, the logo row, the headline,
 // the swipe card with its buttons, and the ending that says where to play.
@@ -60,8 +60,8 @@ export interface Line {
 
 const HEAD_TOP = SAFE.top + 92
 
-// The words at the top. Each line replaces the one before it.
-export function drawHeadline(ctx: Ctx, lines: Line[], t: number, end = Infinity) {
+// The words at the top, no bigger than fits above the chart (`room`). Each line replaces the one before it.
+export function drawHeadline(ctx: Ctx, lines: Line[], t: number, end = Infinity, room: Box = CARD) {
   const now = lines.findLastIndex((l) => t >= l.at)
   if (now < 0 || t >= end) return
   const line = lines[now]
@@ -76,8 +76,10 @@ export function drawHeadline(ctx: Ctx, lines: Line[], t: number, end = Infinity)
       fade(ctx, p * 2, () => around(ctx, SAFE.left, y + 100, { scale: lerp(1.5, 1, ease.out(p)) }, () => drawText(ctx, text, SAFE.left - 6, y - 14, 900, { size: 196, weight: 800, color, tracking: -0.05, leading: 1 })))
       y += 184
     }
-    const size = line.size ?? (line.figure ? 66 : 88)
-    drawText(ctx, line.text, SAFE.left, y, line.width ?? SAFE.right - SAFE.left, { size, weight: 700, tracking: -0.035, leading: 1.06 }, line.instant ? 1 : during(since, line.figure ? 0.12 : 0, 0.5))
+    const width = line.width ?? SAFE.right - SAFE.left
+    const style = { size: line.size ?? (line.figure ? 66 : 88), weight: 700, tracking: -0.035, leading: 1.06 }
+    const size = fitSize(ctx, line.text, width, style, room.y - 28 - HEAD_TOP - (line.figure ? 184 : 0))
+    drawText(ctx, line.text, SAFE.left, y, width, { ...style, size }, line.instant ? 1 : during(since, line.figure ? 0.12 : 0, 0.5))
   })
 }
 

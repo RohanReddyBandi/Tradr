@@ -3,6 +3,7 @@ import { averageTrueRange } from './trade'
 import { findCandlePatterns, findSignalPatterns, resolveOverlaps } from './candlePatterns'
 import { CHART_PATTERNS, findChartPatterns } from './chartPatterns'
 import { entryByKey, findEntry } from './library'
+import { the } from './words'
 
 // What you can draw on the trade setup chart before entering (lines, levels,
 // named candles, and the chart pattern you think it is), and how the
@@ -147,7 +148,7 @@ export interface MarkupReview {
 function builtInLines(card: ChartCard) {
   return card.setup.chartFindings.flatMap((f) =>
     f.shapes.flatMap((s) => {
-      const name = s.kind === 'line' || s.kind === 'level' ? s.label?.toLowerCase() ?? `a line of the ${f.name.toLowerCase()}` : null
+      const name = s.kind === 'line' || s.kind === 'level' ? s.label?.toLowerCase() ?? `a line of ${the(f.name)}` : null
       if (s.kind === 'level') return [{ name, from: s.fromIndex, to: s.toIndex, at: () => s.price }]
       if (s.kind === 'line') {
         const line: Line = { kind: 'trend', from: s.from, to: s.to }

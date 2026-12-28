@@ -5,6 +5,7 @@ import { findChartPatterns } from './chartPatterns'
 import { CANDLE_RECIPES, CHART_SHAPES, GAPS, MIRRORS, R, candleExample, candlesThrough, chartExample, flip, type PatternExample, type Points } from './examples'
 import { SIGNAL_RECIPES } from './signalCandles'
 import { entryByKey } from './library'
+import { aOrAn, capital } from './words'
 
 // Studying one pattern in the Learn tab: fresh drawings of it, and look-alikes
 // that aren't it (each with the reason why). Everything is checked with the
@@ -218,18 +219,16 @@ export function lookAlikes(key: string): string[] {
 // "It isn't": look-alikes and near misses, each checked
 // ---------------------------------------------------------------------------
 
-const lower = (key: string) => entryByKey(key)?.name.toLowerCase() ?? key
-const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
+const nameOf = (key: string) => entryByKey(key)?.name ?? key
 
 // Why a look-alike isn't the pattern.
 function lookAlikeNote(key: string, shown: string): string {
-  const name = lower(key)
   const theirs = entryByKey(shown)!
   if (twinOf(key) === shown) {
     const way = theirs.bias === 'bullish' ? 'up' : 'down'
-    return `It's ${article(theirs.name)} ${theirs.name.toLowerCase()}: the same shape upside down, so it points ${way} instead.`
+    return `It's ${aOrAn(theirs.name)}: the same shape upside down, so it points ${way} instead.`
   }
-  return `It's ${article(theirs.name)} ${theirs.name.toLowerCase()}, not ${article(name)} ${name}. ${theirs.meaning}`
+  return `It's ${aOrAn(theirs.name)}, not ${aOrAn(nameOf(key))}. ${theirs.meaning}`
 }
 
 // Near misses for a candlestick pattern: the right candles in the wrong
@@ -237,7 +236,7 @@ function lookAlikeNote(key: string, shown: string): string {
 function candleNearMisses(key: string, rng: Rng): Specimen[] {
   const spec = CANDLE_RECIPES[key]
   const entry = entryByKey(key)!
-  const name = entry.name.toLowerCase()
+  const name = aOrAn(entry.name)
   const out: Specimen[] = []
   const add = (candles: Candle[], note: string) => {
     const seen = detect(candles, 'candle')
@@ -250,7 +249,7 @@ function candleNearMisses(key: string, rng: Rng): Specimen[] {
     const fellBefore = (usual === 'down') !== !!spec.flipped
     add(
       candlesFor(key, rng, usual === 'down' ? 'up' : 'down'),
-      `The same candles, but price was ${fellBefore ? 'rising' : 'falling'} into them. ${article(name)[0].toUpperCase()}${article(name).slice(1)} ${name} needs a ${fellBefore ? 'fall' : 'rise'} before it, or it means something else.`,
+      `The same candles, but price was ${fellBefore ? 'rising' : 'falling'} into them. It takes a ${fellBefore ? 'fall' : 'rise'} first to make ${name}. Without one, they mean something else.`,
     )
   }
 
@@ -258,7 +257,7 @@ function candleNearMisses(key: string, rng: Rng): Specimen[] {
   const size = patternSize(key)
   if (size > 1) {
     const full = candlesFor(key, rng)
-    add(full.slice(0, -1), `Not finished yet: the last candle, the one that confirms ${article(name)} ${name}, hasn't happened.`)
+    add(full.slice(0, -1), `Not finished yet: the last candle, the one that confirms ${name}, hasn't happened.`)
   }
 
   // A single candle whose body is too thick for a small-bodied pattern.
@@ -271,7 +270,7 @@ function candleNearMisses(key: string, rng: Rng): Specimen[] {
       const s = c.close >= c.open ? 1 : -1
       const body = 0.5 * range
       thick[thick.length - 1] = { ...c, open: middle - (s * body) / 2, close: middle + (s * body) / 2 }
-      add(thick, `The body is too thick: it fills half the candle. ${article(name)[0].toUpperCase()}${article(name).slice(1)} ${name} needs a small body.`)
+      add(thick, `The body is too thick: it fills half the candle. ${capital(name)} needs a small body.`)
     }
   }
 
@@ -282,13 +281,13 @@ function candleNearMisses(key: string, rng: Rng): Specimen[] {
   const shrunk = { ...last, open: middle + (last.open - middle) * 0.3, close: middle + (last.close - middle) * 0.3 }
   shrunk.high = Math.max(shrunk.high, shrunk.open, shrunk.close)
   shrunk.low = Math.min(shrunk.low, shrunk.open, shrunk.close)
-  add([...weak.slice(0, -1), shrunk], `Close, but the last candle's body is too small. It doesn't do enough to make ${article(name)} ${name}.`)
+  add([...weak.slice(0, -1), shrunk], `Close, but the last candle's body is too small. It doesn't do enough to make ${name}.`)
   return out
 }
 
 // Near misses for a chart pattern: the shape before it's finished, or with swings too small to count.
 function chartNearMisses(key: string, rng: Rng): Specimen[] {
-  const name = lower(key)
+  const name = aOrAn(nameOf(key))
   // Each kind of near miss gets a few fresh drawings to find one the scanner
   // doesn't read as the pattern (a random drawing can still pass by luck).
   const tries = (make: (candles: Candle[]) => Candle[], note: string): Specimen[] => {
@@ -311,7 +310,7 @@ function chartNearMisses(key: string, rng: Rng): Specimen[] {
     })
   }
   return [
-    ...tries(unfinished, `Not finished yet: the right-hand part, where ${article(name)} ${name} completes, hasn't formed.`),
+    ...tries(unfinished, `Not finished yet: the right-hand part, where ${name} completes, hasn't formed.`),
     ...tries(squashed, "The same outline, but the swings are too small to count: that's everyday wiggle, not a pattern."),
   ]
 }

@@ -1,6 +1,7 @@
 import { annotate } from '../lib/annotate'
 import { entryByKey } from '../lib/library'
 import { examplesOf, nonExamples, type Specimen } from '../lib/patternStudy'
+import { inSentence, isPlural, the } from '../lib/words'
 import { COLORS } from '../theme'
 import { drawCandles, drawGrid, drawNotes, rangeOf, scaleOf, type View } from './chart'
 import { around, clamp, drawMark, drawText, during, ease, fade, INK, lerp, roundRect, SAFE, type Box, type Ctx } from './kit'
@@ -19,13 +20,14 @@ export interface PickOptions {
 const TOP: Box = { x: SAFE.left, y: 560, w: SAFE.right - SAFE.left, h: 442 }
 const LOW: Box = { ...TOP, y: TOP.y + TOP.h + 28 }
 
-const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
 // "It's a triple bottom, not a double bottom." says enough on its own.
 const short = (note: string) => note.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? note
 
+// The opening line, if you don't write one.
+export const pickHook = (name: string) => (isPlural(name) ? `Only one of these shows ${inSentence(name)}. Which one?` : `One of these is a real ${inSentence(name)}. Which one?`)
+
 export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = {}): Reel {
   const entry = entryByKey(key)!
-  const name = entry.name.toLowerCase()
   const real = examplesOf(key, seed, 1)[0]
   // A near miss makes the best trap: it looks right until you check.
   const others = nonExamples(key, seed + 1)
@@ -45,12 +47,12 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
   const END = WHY + clamp(1.2 + why.length / 22, 2.4, 4.2)
 
   const lines: Line[] = [
-    { at: 0, text: hook ?? `One of these is a real ${name}. Which one?`, instant: true },
+    { at: 0, text: hook ?? pickHook(entry.name), instant: true },
     { at: ASK, text: 'A or B?', width: 700, size: 110 },
-    { at: GO, text: [{ text: answer, color: COLORS.up }, { text: `is the ${name}.` }] },
+    { at: GO, text: [{ text: answer, color: COLORS.up }, { text: `${isPlural(entry.name) ? 'shows' : 'is'} ${the(entry.name)}.` }] },
     { at: WHY, text: [{ text: `${answer === 'A' ? 'B' : 'A'}:`, color: COLORS.down }, { text: why }], size: why.length > 60 ? 62 : 76 },
   ]
-  const end: Ending = { line: `Practice ${article(name)} ${name} on real charts.`, where: 'Play free · link in bio', ...ending }
+  const end: Ending = { line: `Practice ${the(entry.name)} on real charts.`, where: 'Play free · link in bio', ...ending }
 
   const markup = pair.map(({ s }) =>
     annotate(s.shapes, s.candles, s.is ? entry.bias : 'neutral').notes
@@ -62,7 +64,7 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
     if (t >= END) return drawEnding(ctx, t - END, end)
     drawBackdrop(ctx)
     drawTopRow(ctx, 'Real or fake?')
-    drawHeadline(ctx, lines, t, END)
+    drawHeadline(ctx, lines, t, END, TOP)
     if (t >= ASK && t < GO) drawCountdown(ctx, 908, 372, GO - t, COUNT)
     pair.forEach(({ box, tag, s }, k) => {
       const told = ease.out(during(t, GO, 0.35))

@@ -3,6 +3,7 @@ import { findChartPatterns, pickChartPatterns, toFinding, type PatternFamily } f
 import { findSignalPatterns } from './candlePatterns'
 import { VISIBLE_CANDLES } from './generator'
 import { defaultPlan, simulateTrade } from './trade'
+import { inSentence } from './words'
 
 // Real price history, saved by scripts/fetch-real-charts.mjs.
 export interface RealWindow {
@@ -81,7 +82,7 @@ export function makeRealCard(w: RealWindow, number: number, about?: string): Cha
   let story: string
   if (!primary) story = `${intro} It found no clear chart pattern.`
   else {
-    const names = listed.map((m) => m.pattern.name.toLowerCase())
+    const names = listed.map((m) => inSentence(m.pattern.name))
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
     story = `${intro} It found: ${list}. ${primary.pattern.name}: ${primary.pattern.meaning.charAt(0).toLowerCase()}${primary.pattern.meaning.slice(1)}`
     // The scanner's lean only differs from the usual one when price has left the pattern on the other side.

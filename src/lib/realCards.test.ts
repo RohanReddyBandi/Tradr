@@ -3,6 +3,7 @@ import { drawRealCard, makeRealCard, readPaidOff, type RealData, type RealWindow
 import { analyze, findingsToDraw } from './analyze'
 import { generateCard } from './generator'
 import { defaultPlan } from './trade'
+import { inSentence } from './words'
 
 // These tests run when the data file is there (`npm run fetch-charts` makes
 // it). `eager` loads it right away.
@@ -70,7 +71,7 @@ describe.skipIf(!hasData)('several patterns on one real chart', () => {
     for (const c of crowded) {
       if (c.setup.bias === 'neutral') continue
       expect(c.setup.chartFindings[0].name, c.id).toBe(c.setup.name)
-      expect(c.setup.story, c.id).toContain(`It found: ${c.setup.name.toLowerCase()}`)
+      expect(c.setup.story, c.id).toContain(`It found: ${inSentence(c.setup.name)}`)
     }
   })
 

@@ -13,6 +13,7 @@ import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { DrawingLayer, DrawingShapes } from '../../components/DrawingLayer'
 import { useWidth } from '../../components/chartScale'
 import { averageTrueRange } from '../../lib/trade'
+import { aOrAn, the } from '../../lib/words'
 import { LEARN } from '../../theme'
 
 type Step = 'trend' | 'pattern' | 'lines' | 'candle' | 'call'
@@ -48,7 +49,6 @@ function savedShowTicker() {
 }
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31)
-const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
 const nameOf = (key: string) => entryByKey(key)?.name ?? key
 
 // A real-world scenario: a full chart, read one question at a time, the way
@@ -316,7 +316,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                   picked={answers.trend}
                   right={s.trend}
                   onPick={(t) => answer({ trend: t as Trend })}
-                  verdict={answers.trend && <>It's {s.trend === 'sideways' ? 'going sideways' : `in ${article(TREND_WORDS[s.trend].label)} ${TREND_WORDS[s.trend].label.toLowerCase()}`}. {TREND_WORDS[s.trend].why}</>}
+                  verdict={answers.trend && <>It's {s.trend === 'sideways' ? 'going sideways' : `in ${aOrAn(TREND_WORDS[s.trend].label)}`}. {TREND_WORDS[s.trend].why}</>}
                 />
               )}
               {step === 'pattern' && s.pattern && (
@@ -329,7 +329,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                   verdict={
                     answers.pattern && (
                       <>
-                        It's {article(nameOf(s.pattern.key))} {nameOf(s.pattern.key).toLowerCase()}. {SPOT[s.pattern.key]?.slice(0, 2).join('; ')}.
+                        It's {aOrAn(nameOf(s.pattern.key))}. {SPOT[s.pattern.key]?.slice(0, 2).join('; ')}.
                       </>
                     )
                   }
@@ -574,7 +574,7 @@ function TickerChip({ real, show, revealed, showing, onToggle }: ChipProps) {
 function whyCall(s: Scenario): string {
   if (s.bias === 'neutral') return 'No edge either way: skipping was the call.'
   const call = s.bias === 'bullish' ? 'buying' : 'selling'
-  if (s.broke && s.pattern) return `Price broke ${s.broke} the ${nameOf(s.pattern.key).toLowerCase()}, so ${call} was the call.`
+  if (s.broke && s.pattern) return `Price broke ${s.broke} ${the(nameOf(s.pattern.key))}, so ${call} was the call.`
   return `The chart pointed ${s.bias === 'bullish' ? 'up' : 'down'}, so ${call} was the call.`
 }
 

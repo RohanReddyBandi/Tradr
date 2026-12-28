@@ -3,6 +3,7 @@ import { chartExample } from '../lib/examples'
 import { entryByKey, type LibraryEntry } from '../lib/library'
 import { examplesOf, followThrough, patternSize } from '../lib/patternStudy'
 import { SPOT } from '../lib/spotting'
+import { aOrAn, the } from '../lib/words'
 import { COLORS } from '../theme'
 import { cameraRange, drawCandles, drawFuture, drawGrid, drawNotes, mixRange, rangeOf, scaleOf, type View } from './chart'
 import { clamp, drawText, during, ease, fade, INK, lerp, SAFE, type Box } from './kit'
@@ -21,7 +22,6 @@ export interface PatternOptions {
 
 const BIG: Box = { x: SAFE.left, y: 574, w: SAFE.right - SAFE.left, h: 900 }
 
-const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
 const firstSentence = (text: string) => text.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text
 // Long enough to read, short enough to keep watching.
 const readTime = (text: string) => clamp(0.9 + text.length / 24, 1.8, 4)
@@ -50,6 +50,9 @@ const HOW_FAR: Record<Measure, string> = {
   pole: 'long as the flagpole',
 }
 
+// The opening line, if you don't write one.
+export const patternHook = (name: string) => `Learn ${the(name)} in 20 seconds.`
+
 export function patternReel(key: string, options: PatternOptions = {}): Reel {
   const entry = entryByKey(key) as LibraryEntry
   const chart = entry.kind === 'chart'
@@ -59,7 +62,6 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
   const { notes: all, target } = annotate(shapes, candles, entry.bias, chart ? { arrow: true, measure } : {})
   const future = followThrough({ candles, shapes }, entry.bias, 5, target)
   const everything = [...candles, ...future]
-  const name = entry.name.toLowerCase()
   const up = entry.bias === 'bullish'
 
   // The markup comes in with the steps, left to right; the target and the
@@ -95,7 +97,7 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
   notes.filter(late).forEach((n) => noteAt.set(n, GO + 0.1))
 
   const lines: Line[] = [
-    { at: 0, text: options.hook ?? `Learn the ${name} in 20 seconds.`, instant: true },
+    { at: 0, text: options.hook ?? patternHook(entry.name), instant: true },
     ...steps.map((text, k): Line => ({ at: stepAt[k], text, size: text.length > 62 ? 66 : 76 })),
     {
       at: GO,
@@ -109,7 +111,7 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
     },
     { at: TRAP, text: [{ text: 'The trap:', color: COLORS.marker }, { text: trap }], size: trap.length > 70 ? 62 : 72 },
   ]
-  const ending: Ending = { line: `Now spot ${article(name)} ${name} on a real chart.`, where: 'Play free · link in bio', ...options.ending }
+  const ending: Ending = { line: `Now spot ${aOrAn(entry.name)} on a real chart.`, where: 'Play free · link in bio', ...options.ending }
 
   const shown = (t: number) => (t < GO + 0.5 ? lerp(last * (chart ? 0.45 : 0.6), candles.length, clamp(t / DRAWN)) : candles.length + (t - GO - 0.5) / 0.13)
   const whole = rangeOf(candles, [], 0.14)

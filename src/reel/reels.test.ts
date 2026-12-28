@@ -6,10 +6,14 @@ import { LIBRARY } from '../lib/library'
 import { makeRng } from '../lib/random'
 import { makeRealCard, type RealWindow } from '../lib/realCards'
 import { defaultPlan } from '../lib/trade'
+import { isPlural, the } from '../lib/words'
 import type { ChartCard, Decision } from '../types'
 import { fileName, reelFor, usualHook } from '../studio/episodes'
 import { captionFor, LINEUP } from '../studio/lineup'
 import type { Ctx } from './kit'
+import { CARD, drawHeadline } from './parts'
+import { patternHook } from './pattern'
+import { pickHook } from './pick'
 import type { Reel } from './reel'
 import { tradeReel, tradeStory } from './trade'
 
@@ -24,6 +28,7 @@ beforeAll(() => {
 // a number, a negative radius, and a save() that never gets its restore().
 function fakeCanvas() {
   const texts: string[] = []
+  let lowest = 0 // how far down the page any words reach
   let depth = 0
   const state: Record<string, unknown> = { globalAlpha: 1, font: '10px x' }
   const ctx = new Proxy(state, {
@@ -40,7 +45,10 @@ function fakeCanvas() {
         if ((key === 'arc' && (args[2] as number) < 0) || (key === 'arcTo' && (args[4] as number) < 0)) throw new Error(`${key} with a negative radius`)
         if (key === 'save') depth++
         if (key === 'restore' && --depth < 0) throw new Error('restore without a save')
-        if (key === 'fillText') texts.push(args[0] as string)
+        if (key === 'fillText') {
+          texts.push(args[0] as string)
+          lowest = Math.max(lowest, (args[2] as number) + 0.22 * Number(String(target.font).match(/([\d.]+)px/)![1]))
+        }
         if (key.startsWith('create')) return { addColorStop() {} }
       }
     },
@@ -50,7 +58,7 @@ function fakeCanvas() {
       return true
     },
   }) as unknown as Ctx
-  return { ctx, texts, depth: () => depth }
+  return { ctx, texts, depth: () => depth, lowest: () => lowest }
 }
 
 // Draws a video from start to finish and checks its sounds and its cover.
@@ -70,6 +78,16 @@ function watch(reel: Reel, step = 0.5) {
 }
 
 describe('the videos', () => {
+  it('keep every opening line above the chart, however long the name', () => {
+    for (const { name } of LIBRARY)
+      for (const text of [patternHook(name), pickHook(name)]) {
+        const canvas = fakeCanvas()
+        drawHeadline(canvas.ctx, [{ at: 0, text, instant: true }], 0)
+        expect(canvas.lowest(), text).toBeLessThan(CARD.y)
+        expect(canvas.texts.join(' '), text).toBe(text)
+      }
+  })
+
   it('teach every pattern in the library', () => {
     for (const entry of LIBRARY) {
       const reel = reelFor(`pattern:${entry.key}`, windows)
@@ -86,7 +104,7 @@ describe('the videos', () => {
       for (const seed of [5, 6]) {
         const said = watch(reelFor(`pick:${entry.key}:${seed}`, windows), 1.3)
         // Even seeds put the real one on top.
-        expect(said, `${entry.name} ${seed}`).toContain(seed % 2 ? 'B is the' : 'A is the')
+        expect(said, `${entry.name} ${seed}`).toContain(`${seed % 2 ? 'B' : 'A'} ${isPlural(entry.name) ? 'shows' : 'is'} ${the(entry.name)}.`)
       }
     }
   })

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MarkupReview } from '../lib/userMarkup'
+import { aOrAn, inSentence, the } from '../lib/words'
 
 interface Props {
   review: MarkupReview
@@ -43,13 +44,13 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
           >
             {pattern.verdict === 'right'
               ? pattern.answer && pattern.answer.toLowerCase() !== pattern.name.toLowerCase()
-                ? `The chart was built as a ${pattern.answer.toLowerCase()}, and the scanner sees your ${pattern.name.toLowerCase()} in it too.`
+                ? `The main pattern was ${aOrAn(pattern.answer)}, and the scanner sees your ${inSentence(pattern.name)} too.`
                 : 'That was the pattern on this chart.'
               : pattern.verdict === 'close'
-                ? `It was a ${pattern.answer!.toLowerCase()}: the same kind of pattern, but not quite this one.`
+                ? `It was ${aOrAn(pattern.answer!)}: the same kind of pattern, but not quite this one.`
                 : pattern.answer
-                  ? `It was a ${pattern.answer.toLowerCase()}.`
-                  : `The scanner doesn't see a ${pattern.name.toLowerCase()} here.`}
+                  ? `It was ${aOrAn(pattern.answer)}.`
+                  : `The scanner doesn't see ${aOrAn(pattern.name)} here.`}
             {pattern.verdict !== 'right' && pattern.answer && (
               <button
                 onClick={() => onLearn(pattern.answer!)}
@@ -78,7 +79,7 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
             }
             onFocus={(on) => onFocus(on ? c.drawing : null)}
           >
-            {c.correct ? 'The detector sees it there too.' : c.actually ? `It's part of a ${c.actually.toLowerCase()}.` : 'Nothing named forms on that candle.'}
+            {c.correct ? 'The detector sees it there too.' : c.actually ? `It's part of ${aOrAn(c.actually)}.` : 'Nothing named forms on that candle.'}
           </Row>
         ))}
       </ul>
@@ -86,7 +87,7 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
       {missedSignals.length > 0 && (
         <p className="mt-2 border-t border-pen/15 pt-2.5 text-[13px] leading-relaxed text-soft">
           <span className="text-marker">Unnamed signal: </span>
-          the {missedSignals.map((n) => n.toLowerCase()).join(' and the ')} at the decision point (the yellow box). Of all the candles, that's the one to name first.
+          {missedSignals.map(the).join(' and ')} at the decision point (the yellow box). Of all the candles, that's the one to name first.
         </p>
       )}
     </div>

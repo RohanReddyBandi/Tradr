@@ -9,6 +9,7 @@ import type { Practice } from '../../game/usePractice'
 import type { LearnProgress } from '../../game/useLearn'
 import { PatternDetail } from './PatternDetail'
 import { measureOf } from '../../lib/annotate'
+import { aOrAn } from '../../lib/words'
 import { Thumb } from './PatternChart'
 
 interface Props {
@@ -270,7 +271,7 @@ function PatternCard({ entry, mastery, onOpen }: { entry: LibraryEntry; mastery?
         >
           {entry.name}
         </span>
-        {example && <Thumb candles={example.candles} shapes={example.shapes} bias={entry.bias} height={124} arrow={entry.kind === 'chart'} measure={measureOf(entry.key)} label={`Example of a ${entry.name.toLowerCase()}`} />}
+        {example && <Thumb candles={example.candles} shapes={example.shapes} bias={entry.bias} height={124} arrow={entry.kind === 'chart'} measure={measureOf(entry.key)} label={`Example of ${aOrAn(entry.name)}`} />}
       </div>
       <div className="flex w-full flex-1 flex-col p-3.5">
         <div className="flex w-full items-center justify-between gap-3">

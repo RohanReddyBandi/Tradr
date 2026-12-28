@@ -123,6 +123,14 @@ function wrap(ctx: Ctx, rich: Rich, width: number, style: TextStyle): Word[][] {
   return narrow < width ? best : lines
 }
 
+// The biggest size, up to the style's own, at which the text is no taller than `height`.
+export function fitSize(ctx: Ctx, rich: Rich, width: number, style: TextStyle, height: number): number {
+  const tall = (size: number) => (wrap(ctx, rich, width, { ...style, size }).length - 1) * size * (style.leading ?? 1.12) + size
+  let size = style.size
+  while (size > 40 && tall(size) > height) size -= 2
+  return size
+}
+
 export interface TextBlock {
   height: number
   lines: number

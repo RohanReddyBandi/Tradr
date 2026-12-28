@@ -23,6 +23,7 @@ import {
   type Bar,
   type SignalKey,
 } from './signalCandles'
+import { aOrAn } from './words'
 
 export const VISIBLE_CANDLES = 60 // what you see before deciding (real charts; generated ones vary, see variety.ts)
 export const FUTURE_CANDLES = 30 // what plays out after
@@ -481,7 +482,6 @@ function hardNotes(setupKey: string, setupName: string, signal: SignalKey, decoy
   const notes = ['the candles were noisier than usual', 'the pattern lines only roughly lined up with the wicks']
   if (decoy) notes.push('a big candle in the middle of the range was a decoy')
   else if (SUBTLE_SIGNALS.includes(signal)) notes.push('the signal candle was a quiet one')
-  const article = /^[aeiou]/i.test(setupName) ? 'an' : 'a'
-  if (TRICKY_SETUPS.includes(setupKey)) notes.push(`${article} ${setupName.toLowerCase()} is one of the harder setups to spot`)
+  if (TRICKY_SETUPS.includes(setupKey)) notes.push(`${aOrAn(setupName)} is one of the harder setups to spot`)
   return notes
 }

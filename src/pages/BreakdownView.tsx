@@ -16,6 +16,7 @@ import { dateRange, formatMoney, formatSignedMoney, formatSignedPercent } from '
 import type { BestLevels } from '../lib/bestLevels'
 import { EXITS_FOCUS } from '../lib/exits'
 import { riskAndReward, sign, type TradePlan, type TradeResult } from '../lib/trade'
+import { the } from '../lib/words'
 import type { Candle, Finding } from '../types'
 import { MarkupReviewCard } from './MarkupReviewCard'
 import { VersusCard } from './VersusCard'
@@ -314,8 +315,8 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
                 {b.scannerAgrees !== null && (
                   <p className="mt-3 text-sm leading-relaxed text-soft">
                     {b.scannerAgrees
-                      ? `It spotted the ${card.setup.name.toLowerCase()} built into this chart.`
-                      : `It missed the ${card.setup.name.toLowerCase()} built into this chart. Messy charts fool scanners as well as people.`}
+                      ? `It spotted ${the(card.setup.name)} built into this chart.`
+                      : `It missed ${the(card.setup.name)} built into this chart. Messy charts fool scanners as well as people.`}
                   </p>
                 )}
               </Reveal>

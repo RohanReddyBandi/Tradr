@@ -3,6 +3,7 @@ import type { Candle } from '../../types'
 import { adjustCandle as adjust, buildTask, readBuild, type Handle } from '../../lib/practice'
 import { entryByKey } from '../../lib/library'
 import { candleExample } from '../../lib/examples'
+import { aOrAn } from '../../lib/words'
 import { CandleLayer } from '../../components/ChartLayers'
 import { priceScale, useWidth } from '../../components/chartScale'
 import { MiniChart } from '../../components/MiniChart'
@@ -102,7 +103,7 @@ export function BuildEditor({ target, onBuilt, onNext }: { target: string; onBui
             onPointerUp={() => setDragging(null)}
             onPointerCancel={() => setDragging(null)}
             role="group"
-            aria-label={`Candle editor: build a ${entry.name.toLowerCase()}`}
+            aria-label={`Candle editor: build ${aOrAn(entry.name)}`}
           >
             {/* The strip holding your candles. */}
             <rect
@@ -200,7 +201,7 @@ export function BuildEditor({ target, onBuilt, onNext }: { target: string; onBui
 
       {match ? (
         <div className="mt-4 rounded-3xl border border-up/30 bg-up/[0.06] p-5">
-          <p className="text-[17px] font-semibold text-up">That's a {entry.name.toLowerCase()}.</p>
+          <p className="text-[17px] font-semibold text-up">That's {aOrAn(entry.name)}.</p>
           <p className="mt-2 text-[15px] leading-relaxed text-soft">{entry.meaning}</p>
           <button onClick={onNext} className="mt-4 h-12 rounded-2xl bg-up px-6 text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]">
             Next pattern
@@ -240,7 +241,7 @@ export function BuildEditor({ target, onBuilt, onNext }: { target: string; onBui
       </div>
       {showExample && example && (
         <div className="mt-3 rounded-2xl border border-edge bg-base/60 px-1 py-2">
-          <MiniChart candles={example.candles} shapes={example.shapes} label={`Example of a ${entry.name.toLowerCase()}`} />
+          <MiniChart candles={example.candles} shapes={example.shapes} label={`Example of ${aOrAn(entry.name)}`} />
         </div>
       )}
     </>

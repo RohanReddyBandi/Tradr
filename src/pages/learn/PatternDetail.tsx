@@ -9,6 +9,7 @@ import { examplesOf, nonExamples, patternSize, type Specimen } from '../../lib/p
 import { realChoices, SCENARIO_MASTERY, SCENARIOS_PER_RUN } from '../../lib/scenarios'
 import { useRealWindows } from '../../game/useRealWindows'
 import { PRACTICE_CANDLES, DRAWABLE } from '../../lib/practice'
+import { aOrAn, capital, the } from '../../lib/words'
 import { HeroChart, Thumb } from './PatternChart'
 import { ScenarioPractice } from './ScenarioPractice'
 import { BuildEditor } from './BuildEditor'
@@ -39,7 +40,6 @@ interface Props {
 }
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31)
-const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
 
 // One pattern, in depth: the labelled example, what to look for, fresh
 // examples next to look-alikes that aren't it, real-world scenarios to
@@ -52,7 +52,6 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
   const isnt = useMemo(() => nonExamples(entry.key, seed + 1).slice(0, 6), [entry.key, seed])
   const family = entry.kind === 'chart' ? (CHART_PATTERNS[entry.key]?.family ?? null) : null
   const size = patternSize(entry.key)
-  const name = entry.name.toLowerCase()
   const best = mastery?.best ?? 0
   const mastered = best >= SCENARIO_MASTERY
   const canMake = entry.kind === 'candle' ? BUILDABLE.has(entry.key) : DRAWABLE_KEYS.has(entry.key)
@@ -76,7 +75,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
             setPracticing(false)
             scrollTop()
           }}
-          exitLabel={`Back to the ${name}`}
+          exitLabel={`Back to ${the(entry.name)}`}
           source="both"
         />
       </motion.div>
@@ -141,7 +140,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
           </Section>
 
           <Section
-            title={`It is ${article(name)} ${name}`}
+            title={`It is ${aOrAn(entry.name)}`}
             action={
               <button type="button" onClick={() => setSeed(newSeed())} className="h-9 rounded-lg px-2.5 text-[13px] text-muted hover:bg-neutral-900 hover:text-white">
                 New examples ↻
@@ -155,7 +154,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
             </div>
           </Section>
 
-          <Section title={`It isn't ${article(name)} ${name}`}>
+          <Section title={`It isn't ${aOrAn(entry.name)}`}>
             <p className="-mt-1 mb-3 text-[14px] text-muted">The ones that catch people out: look-alikes, and charts that are almost it.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {isnt.map((s, k) => (
@@ -196,7 +195,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
               <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Practice</div>
               <h3 className="mt-1.5 text-[19px] leading-snug font-semibold">Find it in the wild</h3>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-soft">
-                {SCENARIOS_PER_RUN} full charts with {article(name)} {name} in them
+                {SCENARIOS_PER_RUN} full charts with {aOrAn(entry.name)} in them
                 {realCount > 0 ? `, including real stocks where it showed up (${realCount} on file)` : ''}. Find its lines, name the pattern, read the
                 signal candle, and make the call. Then watch what happened.
               </p>
@@ -254,7 +253,7 @@ function InfoCard({ title, tone, children }: { title: string; tone?: 'amber'; ch
 function headingFor(s: Specimen) {
   if (s.kind === 'lookAlike' && s.shows) {
     const name = entryByKey(s.shows)?.name ?? s.shows
-    return `${article(name)[0].toUpperCase()}${article(name).slice(1)} ${name.toLowerCase()}`
+    return capital(aOrAn(name))
   }
   return 'Almost'
 }
