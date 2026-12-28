@@ -49,6 +49,11 @@ const STEPS: Step[] = [
   },
 ]
 
+// On a small screen a step can scroll. The next one starts from its picture.
+function startAtTop(step: HTMLElement | null) {
+  step?.parentElement?.scrollTo(0, 0)
+}
+
 export function Walkthrough({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0)
   const step = STEPS[index]
@@ -72,32 +77,44 @@ export function Walkthrough({ onDone }: { onDone: () => void }) {
         </div>
       }
       onClose={finish}
+      footer={
+        <div className="flex items-center gap-2">
+          {index > 0 ? (
+            <button type="button" onClick={() => setIndex(index - 1)} className="h-12 rounded-2xl px-4 text-[15px] text-soft hover:text-white">
+              Back
+            </button>
+          ) : (
+            <button type="button" onClick={finish} className="h-12 rounded-2xl px-4 text-[15px] text-muted hover:text-white">
+              Skip
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (last ? finish() : setIndex(index + 1))}
+            className="ml-auto h-12 min-w-36 rounded-2xl bg-up px-6 text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
+          >
+            {last ? 'Start trading' : 'Next'}
+          </button>
+        </div>
+      }
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={index} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18 }}>
-          <div className="rounded-2xl border border-edge bg-[#07090c] px-2 py-3">{step.picture}</div>
-          <h2 className="mt-4 text-[21px] leading-snug font-semibold tracking-tight">{step.title}</h2>
-          <p className="mt-2 text-[15.5px] leading-relaxed text-soft">{step.body}</p>
+        <motion.div
+          key={index}
+          ref={startAtTop}
+          className="sideways:flex sideways:items-center sideways:gap-5"
+          initial={{ opacity: 0, x: 12 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -12 }}
+          transition={{ duration: 0.18 }}
+        >
+          <div className="rounded-2xl border border-edge bg-[#07090c] px-2 py-3 sideways:w-[42%] sideways:shrink-0">{step.picture}</div>
+          <div>
+            <h2 className="mt-4 text-[21px] leading-snug font-semibold tracking-tight sideways:mt-0">{step.title}</h2>
+            <p className="mt-2 text-[15.5px] leading-relaxed text-soft sideways:leading-normal">{step.body}</p>
+          </div>
         </motion.div>
       </AnimatePresence>
-      <div className="mt-6 flex items-center gap-2">
-        {index > 0 ? (
-          <button type="button" onClick={() => setIndex(index - 1)} className="h-12 rounded-2xl px-4 text-[15px] text-soft hover:text-white">
-            Back
-          </button>
-        ) : (
-          <button type="button" onClick={finish} className="h-12 rounded-2xl px-4 text-[15px] text-muted hover:text-white">
-            Skip
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => (last ? finish() : setIndex(index + 1))}
-          className="ml-auto h-12 min-w-36 rounded-2xl bg-up px-6 text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
-        >
-          {last ? 'Start trading' : 'Next'}
-        </button>
-      </div>
     </Sheet>
   )
 }

@@ -4,12 +4,16 @@ import { motion } from 'motion/react'
 interface Props {
   title: ReactNode
   onClose: () => void
+  footer?: ReactNode // buttons that stay in view while the rest scrolls
   children: ReactNode
 }
 
+// Room at the bottom for the phone's home bar (gone while the keyboard is up).
+const HOME_BAR = 'pb-[max(1.25rem,env(safe-area-inset-bottom))] typing:pb-5'
+
 // A panel over the page: it slides up from the bottom on phones and sits in
 // the middle on desktop. Escape or a tap outside closes it.
-export function Sheet({ title, onClose, children }: Props) {
+export function Sheet({ title, onClose, footer, children }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const name = useId()
   // The latest onClose, so the effect below runs once rather than on every render.
@@ -52,7 +56,7 @@ export function Sheet({ title, onClose, children }: Props) {
         aria-modal="true"
         aria-labelledby={name}
         tabIndex={-1}
-        className="relative flex max-h-[min(88dvh,100%)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-edge bg-card outline-none lg:max-h-[80vh] lg:rounded-3xl"
+        className="relative flex max-h-[min(88dvh,100%)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-edge bg-card outline-none sideways:max-h-[min(96dvh,100%)] sideways:max-w-2xl lg:max-h-[80vh] lg:rounded-3xl"
         // iPhone Safari colors its toolbar from whatever is at the bottom edge as this appears.
         // So the panel is solid from the start, moves less than its own bottom margin, and
         // only what's on it fades in.
@@ -76,7 +80,13 @@ export function Sheet({ title, onClose, children }: Props) {
               </svg>
             </button>
           </div>
-          <div className="overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] typing:pb-5">{children}</div>
+          <div className={`overflow-y-auto px-5 pt-4 ${footer ? 'pb-4' : HOME_BAR}`}>{children}</div>
+          {footer && (
+            <div className={`relative shrink-0 px-5 pt-2 ${HOME_BAR}`}>
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-4 bg-linear-to-t from-card to-transparent" />
+              {footer}
+            </div>
+          )}
         </motion.div>
       </motion.div>
     </div>

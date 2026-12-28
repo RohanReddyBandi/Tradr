@@ -16,22 +16,29 @@ export function InviteSheet({ invite, firstTime, onStart, onClose }: Props) {
     const { name, avatar } = invite.challenge.from
     const ready = invite.state === 'ready'
     return (
-      <Sheet title={<Label>A challenge</Label>} onClose={onStart}>
-        <div className="flex flex-col items-center pt-3 text-center">
-          <Avatar id={avatar} size={84} />
-          <h2 className="mt-5 text-[25px] leading-tight font-bold tracking-tight text-balance">{name} sent you a chart</h2>
-          <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-pretty text-soft">
-            They&rsquo;ve made their call. Make yours, and you&rsquo;ll see how you both did.
-            {firstTime && ' Swipe right to buy, left to sell, or up to skip.'}
-          </p>
+      <Sheet
+        title={<Label>A challenge</Label>}
+        onClose={onStart}
+        footer={
           <button
             type="button"
             onClick={onStart}
             disabled={!ready}
-            className="mt-7 h-14 w-full rounded-2xl bg-up text-[17px] font-semibold text-black transition-colors hover:bg-[#5fe6ab] disabled:opacity-60"
+            className="h-14 w-full rounded-2xl bg-up text-[17px] font-semibold text-black transition-colors hover:bg-[#5fe6ab] disabled:opacity-60"
           >
             {ready ? 'Show me the chart' : 'Getting the chart…'}
           </button>
+        }
+      >
+        <div className="flex flex-col items-center pt-3 pb-1 text-center sideways:flex-row sideways:gap-6 sideways:pt-0 sideways:text-left">
+          <Avatar id={avatar} size={84} />
+          <div>
+            <h2 className="mt-5 text-[25px] leading-tight font-bold tracking-tight text-balance sideways:mt-0">{name} sent you a chart</h2>
+            <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-pretty text-soft">
+              They&rsquo;ve made their call. Make yours, and you&rsquo;ll see how you both did.
+              {firstTime && ' Swipe right to buy, left to sell, or up to skip.'}
+            </p>
+          </div>
         </div>
       </Sheet>
     )
