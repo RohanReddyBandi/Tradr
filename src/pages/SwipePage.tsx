@@ -50,7 +50,7 @@ export function SwipePage({ game, you, onLearn, onHowItWorks }: Props) {
           transition={{ duration: 0.25 }}
         >
           <Page>
-            <TradeSetupView pending={game.pending} balance={game.balance} onConfirm={game.enterTrade} onCancel={game.cancelTrade} />
+            <TradeSetupView pending={game.pending} balance={game.balance} onConfirm={game.enterTrade} onLeave={game.keepSetup} onCancel={game.cancelTrade} />
           </Page>
         </motion.div>
       ) : game.review ? (

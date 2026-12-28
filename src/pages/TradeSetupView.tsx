@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState, type FormEvent } from 'react'
 import type { Candle } from '../types'
-import type { PendingTrade } from '../game/useGame'
+import type { PendingTrade, SetupDraft } from '../game/useGame'
 import { useKeys } from '../game/useKeys'
 import { CandleChart } from '../components/CandleChart'
 import { TradeLines } from '../components/TradeLines'
@@ -23,6 +23,7 @@ interface Props {
   pending: PendingTrade
   balance: number
   onConfirm: (plan: TradePlan, markup: ChartMarkup) => void
+  onLeave: (draft: SetupDraft) => void // called with what's filled in when the screen goes away
   onCancel: () => void
 }
 
@@ -62,9 +63,9 @@ function chartRange(candles: Candle[], levels: number[]) {
   return { min: min - pad, max: max + pad }
 }
 
-export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props) {
-  const { card } = pending
-  const [direction, setDirection] = useState<Direction>(pending.direction)
+export function TradeSetupView({ pending, balance, onConfirm, onLeave, onCancel }: Props) {
+  const { card, draft } = pending
+  const [direction, setDirection] = useState<Direction>(draft?.direction ?? pending.direction)
   // The stop and target start far out at the chart's edges: where they go is your call.
   const start = useMemo(
     () => openingPlan(card.candles, pending.direction, balance * DEFAULT_POSITION_SHARE),
@@ -72,17 +73,17 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
   )
 
   // The form keeps what you typed as text, so half-typed numbers like "12." don't get mangled.
-  const [sizeText, setSizeText] = useState(asAmount(start.size))
-  const [stopText, setStopText] = useState(start.stop.toFixed(2))
-  const [targetText, setTargetText] = useState(start.target.toFixed(2))
-  const [placed, setPlaced] = useState({ stop: false, target: false }) // moved from where they started?
+  const [sizeText, setSizeText] = useState(draft?.sizeText ?? asAmount(start.size))
+  const [stopText, setStopText] = useState(draft?.stopText ?? start.stop.toFixed(2))
+  const [targetText, setTargetText] = useState(draft?.targetText ?? start.target.toFixed(2))
+  const [placed, setPlaced] = useState(draft?.placed ?? { stop: false, target: false }) // moved from where they started?
   const [riskShare, setRiskShare] = useState(savedRiskShare) // sizing from the stop (null: a dollar amount)
   const [lastRiskShare, setLastRiskShare] = useState(riskShare ?? 0.01)
 
   // Your markup: lines, levels, named candles, and the chart pattern.
-  const [tool, setTool] = useState<Tool>('trade')
-  const [drawings, setDrawings] = useState<Drawing[]>([])
-  const [pattern, setPattern] = useState<string | null>(null)
+  const [tool, setTool] = useState<Tool>(draft?.tool ?? 'trade')
+  const [drawings, setDrawings] = useState<Drawing[]>(draft?.drawings ?? [])
+  const [pattern, setPattern] = useState<string | null>(draft?.pattern ?? null)
   const [sheet, setSheet] = useState<{ kind: 'candle'; index: number } | { kind: 'pattern' } | null>(null)
   const slots = card.candles.length + 8
   const namedCandle = (index: number) => drawings.find((d): d is Extract<Drawing, { kind: 'candle' }> => d.kind === 'candle' && d.index === index)
@@ -121,7 +122,7 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
   // The chart's price range only grows when a level lands outside it (typed
   // in, or flipped by switching direction). Dragging stays inside, so the
   // chart never shifts under your finger.
-  const [range, setRange] = useState(() => chartRange(card.candles, [start.stop, start.target]))
+  const [range, setRange] = useState(() => draft?.range ?? chartRange(card.candles, [start.stop, start.target]))
   function fitLevels(stop: number, target: number) {
     const outside = [stop, target].some((p) => Number.isFinite(p) && p > 0 && (p < range.min || p > range.max))
     if (outside) setRange(chartRange(card.candles, [stop, target]))
@@ -134,6 +135,11 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
     const price = parseAmount(text)
     fitLevels(level === 'stop' ? price : plan.stop, level === 'target' ? price : plan.target)
   }
+
+  // On a computer the other tabs are still in reach from here. What you've filled in is
+  // handed back on the way out, so looking a pattern up in Learn doesn't lose it.
+  const handBack = useEffectEvent(() => onLeave({ direction, sizeText, stopText, targetText, placed, range, tool, drawings, pattern }))
+  useEffect(() => () => handBack(), [])
 
   // Escape goes back to the card (a picker that's open closes first; it handles its own Escape).
   useKeys((key) => {

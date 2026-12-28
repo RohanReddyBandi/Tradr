@@ -6,7 +6,8 @@ import { drawRealCard, loadRealWindows, loadedRealWindows } from '../lib/realCar
 import { analyze, type Breakdown } from '../lib/analyze'
 import { DEFAULT_POSITION_SHARE, type Direction, type TradePlan } from '../lib/trade'
 import type { TradeRecord } from '../lib/stats'
-import { gradeMarkup, type ChartMarkup, type MarkupReview } from '../lib/userMarkup'
+import { gradeMarkup, type ChartMarkup, type Drawing, type MarkupReview } from '../lib/userMarkup'
+import type { Tool } from '../components/DrawingLayer'
 import { fetchTheRest } from '../later'
 import { isNumber, isTradeRecord, readSaved, writeSaved } from './saved'
 
@@ -16,6 +17,20 @@ export const STARTING_BALANCE = 10_000
 export interface PendingTrade {
   card: ChartCard
   direction: Direction
+  draft?: SetupDraft // what you'd filled in, if you left halfway to look something up
+}
+
+// What's on the setup screen so far.
+export interface SetupDraft {
+  direction: Direction
+  sizeText: string
+  stopText: string
+  targetText: string
+  placed: { stop: boolean; target: boolean } // moved from where they started?
+  range: { min: number; max: number } // the prices the chart shows
+  tool: Tool
+  drawings: Drawing[]
+  pattern: string | null
 }
 
 // A card you've finished, ready for its Breakdown.
@@ -119,6 +134,11 @@ export function useGame() {
     setPending(null)
   }
 
+  // You went to another tab halfway through setting up: it's all there when you come back.
+  function keepSetup(draft: SetupDraft) {
+    setPending((p) => p && { ...p, draft })
+  }
+
   // You backed out of the setup screen: the card is still on top of the deck.
   function cancelTrade() {
     setPending(null)
@@ -186,7 +206,7 @@ export function useGame() {
     setDeck((cards) => cards.map((c, k) => ({ ...c, number: played(game) + 1 + k })))
   }
 
-  return { saved, balance, history, deck, pending, review, decide, enterTrade, cancelTrade, settle, next, playChallenge, reset, adopt }
+  return { saved, balance, history, deck, pending, review, decide, enterTrade, keepSetup, cancelTrade, settle, next, playChallenge, reset, adopt }
 }
 
 export type Game = ReturnType<typeof useGame>
