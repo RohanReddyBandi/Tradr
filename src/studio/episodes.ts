@@ -11,10 +11,10 @@ export function reelFor(id: string, windows: RealWindow[], hook?: string): Reel 
   const [kind, what, extra] = id.split(':')
   if (kind === 'guess') {
     const window = windows.find((w) => w.ticker === what && w.decision === extra)
-    if (!window) throw new Error(`There's no real chart for ${what} on ${extra}.`)
+    if (!window) throw new Error(`There’s no real chart for ${what} on ${extra}.`)
     return guessReel(window, { hook })
   }
-  if (!entryByKey(what)) throw new Error(`There's no pattern called ${what}.`)
+  if (!entryByKey(what)) throw new Error(`There’s no pattern called ${what}.`)
   if (kind === 'pattern') return patternReel(what, { hook, seed: extra ? Number(extra) : undefined })
   if (kind === 'pick') return pickReel(what, { hook, seed: extra ? Number(extra) : undefined })
   throw new Error(`Unknown kind of video: ${kind}`)

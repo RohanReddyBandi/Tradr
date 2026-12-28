@@ -197,7 +197,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
               <p className="mt-1 text-[15px] text-soft">
                 {others.length
                   ? `The scanner saw: ${others.join(', ')}.`
-                  : "The scanner didn't see any pattern. It reads the newest candles, so finish the shape near the right edge."}{' '}
+                  : 'The scanner didn’t see any pattern. It reads the newest candles, so finish the shape near the right edge.'}{' '}
                 Draw over it to try again.
               </p>
             </>
@@ -207,7 +207,7 @@ export function DrawPad({ target, onDrawn, onNext }: { target: string; onDrawn: 
             {entry.meaning}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Draw it big, in one stroke: small wiggles don't count as swings. Your line becomes {DRAW_CANDLES} candles, and the same
+            Draw it big, in one stroke: small wiggles don’t count as swings. Your line becomes {DRAW_CANDLES} candles, and the same
             scanner that reads the swipe cards looks at them.
           </p>
         </div>

@@ -50,7 +50,7 @@ function card(ctx: Ctx, cx: number, cy: number, turn: number, seed: number, key:
     drawText(ctx, 'Ticker hidden', box.x + 28, box.y + 28, 300, { size: 19, color: INK.muted })
     const view = { box: { x: box.x + 24, y: box.y + 76, w: box.w - 48, h: box.h - 178 }, range: rangeOf(candles), slots: candles.length }
     drawCandles(ctx, scaleOf(view), candles, candles.length)
-    drawText(ctx, "What's your call?", box.x + 28, box.y + box.h - 62, box.w - 56, { size: 28, weight: 700, tracking: -0.02 })
+    drawText(ctx, 'What’s your call?', box.x + 28, box.y + box.h - 62, box.w - 56, { size: 28, weight: 700, tracking: -0.02 })
     if (stamp) around(ctx, box.x + 120, box.y + 116, { scale: 0.62 }, () => drawStamp(ctx, stamp, box.x + 120, box.y + 116, 1))
   })
 }

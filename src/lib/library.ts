@@ -17,7 +17,7 @@ export interface LibraryEntry {
 // Group names, in the order they're listed.
 const FAMILY_GROUP: Record<PatternFamily, string> = {
   reversal: 'Reversals',
-  flag: 'Flags and pennants',
+  flag: 'Flags, pennants and cups',
   triangle: 'Triangles and wedges',
   channel: 'Channels and trendlines',
   breakout: 'Breakouts',
@@ -37,7 +37,8 @@ export const LIBRARY: LibraryEntry[] = [
     key: p.key,
     name: p.name,
     kind: 'chart',
-    group: FAMILY_GROUP[p.family],
+    // A cup is found the way a reversal is, but it's a pause in a trend, like a flag.
+    group: FAMILY_GROUP[/^(inverted)?cupAndHandle$/i.test(p.key) ? 'flag' : p.family],
     bias: p.bias,
     signals: p.signals,
     meaning: p.meaning,

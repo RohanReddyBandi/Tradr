@@ -562,7 +562,7 @@ function MoneyMath({ plan, result, balanceBefore }: { plan: TradePlan; result: T
         <span className="text-neutral-100">{formatSignedMoney(result.pnl)}</span>
       </div>
       <div className="mt-1">
-        That's {formatSignedPercent(onPosition)} on the {formatMoney(plan.size)} you put in ({share}), or {formatSignedPercent(onBalance)} on
+        That’s {formatSignedPercent(onPosition)} on the {formatMoney(plan.size)} you put in ({share}), or {formatSignedPercent(onBalance)} on
         your whole balance.
       </div>
     </div>

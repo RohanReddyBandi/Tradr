@@ -220,7 +220,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
             height={420}
             title={allDone ? s.name : ''}
             shadeFrom={allDone ? last + 1 : undefined}
-            label={`${s.real ? `A real stock's chart${showTicker || allDone ? ` (${s.real.ticker})` : ''}` : 'A chart'} to read: trend, pattern, key lines, signal candle, and your call`}
+            label={`${s.real ? `A real stock’s chart${showTicker || allDone ? ` (${s.real.ticker})` : ''}` : 'A chart'} to read: trend, pattern, key lines, signal candle, and your call`}
             overlay={
               step === 'lines' && !done('lines')
                 ? (project) => (
@@ -318,7 +318,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                   picked={answers.trend}
                   right={s.trend}
                   onPick={(t) => answer({ trend: t as Trend })}
-                  verdict={answers.trend && <>It's {s.trend === 'sideways' ? 'going sideways' : `in ${aOrAn(TREND_WORDS[s.trend].label)}`}. {TREND_WORDS[s.trend].why}</>}
+                  verdict={answers.trend && <>It’s {s.trend === 'sideways' ? 'going sideways' : `in ${aOrAn(TREND_WORDS[s.trend].label)}`}. {TREND_WORDS[s.trend].why}</>}
                 />
               )}
               {step === 'pattern' && s.pattern && (
@@ -331,7 +331,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
                   verdict={
                     answers.pattern && (
                       <>
-                        It's {aOrAn(nameOf(s.pattern.key))}. {SPOT[s.pattern.key]?.slice(0, 2).join('; ')}.
+                        It’s {aOrAn(nameOf(s.pattern.key))}. {SPOT[s.pattern.key]?.slice(0, 2).join('; ')}.
                       </>
                     )
                   }
@@ -361,7 +361,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
               )}
               {step === 'call' && (
                 <Question
-                  prompt="So what's your call?"
+                  prompt="So what’s your call?"
                   options={(['sell', 'skip', 'buy'] as const).map((c) => ({ id: c, label: CALL_WORDS[c] }))}
                   picked={answers.call}
                   right={rightCall(s.bias)}
@@ -490,8 +490,8 @@ function LinesStep({ count, drawn, tool, onTool, onUndo, onCheck, result }: Line
           </span>{' '}
           The real ones are drawn now: <span style={{ color: LEARN.support }}>support in blue</span>,{' '}
           <span style={{ color: LEARN.resistance }}>resistance and necklines in amber</span>, yours in white.
-          {result.others > 0 && ` ${result.others} of yours ${result.others === 1 ? 'is on a real line' : 'are on real lines'} too, just not this pattern's.`}
-          {result.stray.length > 0 && ` ${result.stray.length} of yours didn't sit on a key line (${result.stray.length === 1 ? "it's" : "they're"} faded).`}
+          {result.others > 0 && ` ${result.others} of yours ${result.others === 1 ? 'is on a real line' : 'are on real lines'} too, just not this pattern’s.`}
+          {result.stray.length > 0 && ` ${result.stray.length} of yours didn’t sit on a key line (${result.stray.length === 1 ? 'it’s' : 'they’re'} faded).`}
         </p>
       </div>
     )
@@ -524,7 +524,7 @@ function LinesStep({ count, drawn, tool, onTool, onUndo, onCheck, result }: Line
         onClick={onCheck}
         className="mt-3 h-12 w-full rounded-2xl bg-up text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
       >
-        {drawn ? 'Check my lines' : "I can't find them: show me"}
+        {drawn ? 'Check my lines' : 'I can’t find them: show me'}
       </button>
     </div>
   )

@@ -197,7 +197,7 @@ export function TrapCard({ chart }: { chart: LessonChart }) {
   const ratio = riskAndReward(plan).reward / riskAndReward(plan).risk
   const swingWord = plan.direction === 'long' ? 'swing low' : 'swing high'
   const text = {
-    tight: `Half a normal day's range from the entry is inside everyday noise. ${outcomeWords(result)} and ${did(result)}, then price went on to the target without it. The stop just past the ${swingWord} ${did(textbookResult)}.`,
+    tight: `Half a normal day’s range from the entry is inside everyday noise. ${outcomeWords(result)} and ${did(result)}, then price went on to the target without it. The stop just past the ${swingWord} ${did(textbookResult)}.`,
     greedy: `The target sat further than price ever got, so it never filled: by the end the trade had ${did(result)}. The target just short of the next obstacle ${did(textbookResult)} on ${dayOf(textbookResult)}.`,
     wide: `This setup failed. A stop ${(Math.abs(plan.entry - plan.stop) / Math.abs(plan.entry - textbook.stop)).toFixed(1)}× further out ${did(result)} instead of ${formatMoney(-textbookResult.pnl)}, and it was only ever aiming for 1 : ${ratio.toFixed(1)}.`,
   }[kind]

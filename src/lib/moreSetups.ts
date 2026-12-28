@@ -365,7 +365,7 @@ const megaphone: SetupRecipe = {
     }
   },
   story: () =>
-    `The swings kept getting bigger: each rally went higher and each drop went lower than the one before, like a megaphone. That's a broadening formation, a sign that nobody is in control. With price back in the middle of it, there's no edge either way.`,
+    `The swings kept getting bigger: each rally went higher and each drop went lower than the one before, like a megaphone. That’s a broadening formation, a sign that nobody is in control. With price back in the middle of it, there’s no edge either way.`,
 }
 
 const broadeningWedge: SetupRecipe = {
@@ -730,8 +730,8 @@ const highTightFlag: SetupRecipe = {
   story: (bias, p, c) =>
     either(
       bias,
-      `Price rocketed ${percent(p.base, p.top)} in just ${c.poleDays} days, then paused for only ${c.flagDays} days and barely gave any of it back. That's a high and tight flag, one of the strongest continuation patterns, and the ${lastCandles(c.signal)} broke out of the pause.`,
-      `Price plunged ${percent(p.base, p.top)} in just ${c.poleDays} days, then paused for only ${c.flagDays} days and barely won any of it back. That's a low and tight flag, one of the strongest continuation patterns, and the ${lastCandles(c.signal)} broke down out of the pause.`,
+      `Price rocketed ${percent(p.base, p.top)} in just ${c.poleDays} days, then paused for only ${c.flagDays} days and barely gave any of it back. That’s a high and tight flag, one of the strongest continuation patterns, and the ${lastCandles(c.signal)} broke out of the pause.`,
+      `Price plunged ${percent(p.base, p.top)} in just ${c.poleDays} days, then paused for only ${c.flagDays} days and barely won any of it back. That’s a low and tight flag, one of the strongest continuation patterns, and the ${lastCandles(c.signal)} broke down out of the pause.`,
     ),
 }
 

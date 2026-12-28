@@ -201,7 +201,7 @@ export function BuildEditor({ target, onBuilt, onNext }: { target: string; onBui
 
       {match ? (
         <div className="mt-4 rounded-3xl border border-up/30 bg-up/[0.06] p-5">
-          <p className="text-[17px] font-semibold text-up">That's {aOrAn(entry.name)}.</p>
+          <p className="text-[17px] font-semibold text-up">That’s {aOrAn(entry.name)}.</p>
           <p className="mt-2 text-[15px] leading-relaxed text-soft">{entry.meaning}</p>
           <button onClick={onNext} className="mt-4 h-12 rounded-2xl bg-up px-6 text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]">
             Next pattern

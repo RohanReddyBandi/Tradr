@@ -346,7 +346,7 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
               {riskShare !== null && (
                 <p className="mt-1.5 text-[13px] leading-relaxed text-muted" aria-live="polite">
                   {capped
-                    ? `Your stop is so close that ${riskShare * 100}% risk would need more than your whole balance, so it's capped at your balance.`
+                    ? `Your stop is so close that ${riskShare * 100}% risk would need more than your whole balance, so it’s capped at your balance.`
                     : `If the stop is hit you lose about ${formatMoney(balance * riskShare)}. Move the stop and the size follows: a wider stop means fewer shares, not more risk.`}
                 </p>
               )}

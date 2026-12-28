@@ -1,5 +1,6 @@
-import type { Bias } from '../types'
-import type { PatternFamily } from './chartPatterns'
+import { CANDLE_PATTERNS } from './candlePatterns'
+import { CHART_PATTERNS } from './chartPatterns'
+import type { LibraryEntry } from './library'
 
 // What to look for, in the order you'd check it, for every pattern in the
 // library. Written to match what the detectors actually test, so a chart
@@ -41,23 +42,23 @@ export const SPOT: Record<string, string[]> = {
   ],
   falseBreakout: [
     'A ceiling that has stopped price more than once',
-    'Price pokes above it for a candle or two',
+    'Price pokes above it, but only for a few candles',
     'Then closes back below it, trapping the buyers who chased the break',
   ],
   falseBreakdown: [
     'A floor that has held price more than once',
-    'Price pokes below it for a candle or two',
+    'Price pokes below it, but only for a few candles',
     'Then closes back above it, trapping the sellers who chased the break',
   ],
   uptrendLineBreak: [
     'A rising trendline that price respected several times',
     'A clear close below it',
-    "The uptrend's support is gone",
+    'The uptrend’s support is gone',
   ],
   downtrendLineBreak: [
     'A falling trendline that capped price several times',
     'A clear close above it',
-    "The downtrend's ceiling is gone",
+    'The downtrend’s ceiling is gone',
   ],
 
   // --- Trend structure ----------------------------------------------------
@@ -245,7 +246,7 @@ export const SPOT: Record<string, string[]> = {
   volatilitySqueeze: [
     'Big swings early on',
     'Then the candles and swings get smaller and smaller',
-    'Price coils in a tight range: a big move is coming, but not saying which way',
+    'Price coils in a tight range: a big move often follows, in either direction',
   ],
 
   // --- Flags and pennants --------------------------------------------------
@@ -368,12 +369,12 @@ export const SPOT: Record<string, string[]> = {
   threeInsideUp: [
     'A big red candle after a fall',
     'A small green candle inside its body (a bullish harami)',
-    "A third candle that closes above the red candle's open",
+    'A third candle that closes above the red candle’s open',
   ],
   threeInsideDown: [
     'A big green candle after a rise',
     'A small red candle inside its body (a bearish harami)',
-    "A third candle that closes below the green candle's open",
+    'A third candle that closes below the green candle’s open',
   ],
   threeOutsideUp: [
     'A red candle',
@@ -459,12 +460,12 @@ export const SPOT: Record<string, string[]> = {
   ],
   risingWindow: [
     'Two candles side by side',
-    "The second one's low is above the first one's high",
+    'The second one’s low is above the first one’s high',
     'A clear empty space between them: a gap up',
   ],
   fallingWindow: [
     'Two candles side by side',
-    "The second one's high is below the first one's low",
+    'The second one’s high is below the first one’s low',
     'A clear empty space between them: a gap down',
   ],
   insideBar: [
@@ -542,41 +543,93 @@ export const SPOT: Record<string, string[]> = {
 }
 
 // How traders usually act on it: when to get in, where the stop goes, and
-// a typical target. Written per family, for the way the pattern leans.
-// `continuation`: candlesticks that say the trend carries on (rather than turning).
-export function howToTrade(kind: 'chart' | 'candle', family: PatternFamily | null, continuation: boolean, bias: Bias): string {
+// a typical target. Most patterns share their family's answer; the ones it
+// isn't true for have their own.
+export function howToTrade({ key, kind, bias, signals }: LibraryEntry): string {
   const up = bias === 'bullish'
   const w = up
-    ? { side: 'above', other: 'below', low: 'low', high: 'high', dir: 'up', buy: 'buy' }
-    : { side: 'below', other: 'above', low: 'high', high: 'low', dir: 'down', buy: 'sell' }
-  if (bias === 'neutral') {
-    return kind === 'candle'
-      ? 'On its own it says nothing about direction. Wait for the next candles to break out of its range, and trade that break, with a stop on the other side of the candle.'
-      : 'It has no direction of its own. Traders wait for price to break out of it, trade the break, and put a stop back inside the pattern.'
+    ? { side: 'above', other: 'below', low: 'low', high: 'high', dir: 'up', buy: 'buy', break: 'breakout' }
+    : { side: 'below', other: 'above', low: 'high', high: 'low', dir: 'down', buy: 'sell', break: 'breakdown' }
+  const gap = `Gaps that hold are strong signals; gaps that get filled quickly are traps. Traders ${w.buy} while the gap holds, with a stop on the far side of the gap.`
+
+  switch (key) {
+    case 'bullishFibPullback':
+    case 'bearishFibPullback':
+      return `Wait for price to turn back ${w.dir} out of the zone, then ${w.buy}. The stop goes just ${w.other} the ${up ? 'low of the pullback' : 'high of the bounce'}. The first target is the ${up ? 'top of the rally' : 'bottom of the drop'}.`
+    case 'falseBreakout':
+    case 'falseBreakdown':
+      return `Wait for price to close back ${w.side} the line, then ${w.buy}. The stop goes just ${w.other} the ${w.low} of the failed ${up ? 'breakdown' : 'breakout'}. A common target is the other side of the range.`
+    case 'bullishChangeOfCharacter':
+      return 'Wait for the next dip. If it stops above the last low, that makes a higher low: buy, with a stop just below it. If it makes a new low instead, the downtrend is still on.'
+    case 'bearishChangeOfCharacter':
+      return 'Wait for the next bounce. If it stalls below the last high, that makes a lower high: sell, with a stop just above it. If it makes a new high instead, the uptrend is still on.'
+    case 'horizontalChannel':
+      return 'There are two ways: buy near the floor and sell near the ceiling, with a stop just outside the range. Or wait for a close outside it and go with the break, with a stop back inside.'
+    case 'bullishRectangle':
+    case 'bearishRectangle':
+      return `Wait for a close ${w.side} the ${up ? 'ceiling' : 'floor'}, then ${w.buy}. The stop goes back inside the range. A common target is the range’s height, measured ${w.dir} from the ${w.break}.`
+    case 'risingTrendline':
+    case 'fallingTrendline':
+      return `${up ? 'Buy on a dip' : 'Sell on a bounce'} to the line, with a stop just ${w.other} it. The first target is the last ${w.high}. A close ${w.other} the line ends the idea.`
+    case 'cupAndHandle':
+    case 'invertedCupAndHandle':
+      return `Wait for a close ${w.side} the rim of the cup, then ${w.buy}. The stop goes just ${w.other} the handle. A common target is the cup’s ${up ? 'depth' : 'height'}, measured ${w.dir} from the rim.`
+    case 'roundingBottom':
+    case 'roundingTop':
+      return `Wait for a close ${w.side} the price where the curve started, then ${w.buy}. The stop goes just ${w.other} the ${up ? 'bottom' : 'top'} of the curve. A common target is the curve’s height, measured ${w.dir} from the ${w.break}.`
+    case 'vBottom':
+    case 'vTop':
+      return `There’s no neckline to wait for, which is what makes it hard. Traders wait until price has ${up ? 'won back a good part of the drop' : 'given back a good part of the rally'}, then ${w.buy}. The stop goes just ${w.other} the ${w.low}. That’s far away by then, so they keep the trade small.`
+    case 'diamondBottom':
+    case 'diamondTop':
+      return `Wait for a close ${w.side} the diamond’s ${up ? 'upper' : 'lower'} right edge, then ${w.buy}. The stop goes just ${w.other} its ${w.low}est point. A common target is the diamond’s height, measured ${w.dir} from the ${w.break}.`
+    case 'sellingClimax':
+    case 'buyingClimax':
+      return `Wait a day or two to see the ${up ? 'bounce' : 'drop'} hold, then ${w.buy}, with a stop just ${w.other} the ${up ? 'panic low' : 'spike high'}. That stop is often far away, so traders keep the trade small.`
+    case 'broadeningFormation':
+      return 'Most traders leave it alone, because breaks out of it so often snap back. Those who do trade it wait for the swings to calm down and price to settle on one side.'
+    case 'exhaustionGapDown':
+    case 'exhaustionGapUp':
+      return `Wait for the gap to be filled: that’s what says the last ${up ? 'sellers' : 'buyers'} are done. Then ${w.buy}, with a stop just ${w.other} the ${w.low}.`
+    case 'risingWindow':
+    case 'fallingWindow':
+      return gap
+    case 'insideBar':
+      return 'Wait for price to break the bigger candle’s high or low, then trade that break, with a stop on the other side of it.'
+    case 'threeWhiteSoldiers':
+    case 'threeBlackCrows':
+      return `After a ${up ? 'drop' : 'rise'} it can mark the turn; in ${up ? 'an uptrend' : 'a downtrend'} it says the move is carrying on. Rather than chase the third candle, traders ${w.buy} on the next small ${up ? 'dip' : 'bounce'}, with a stop just ${w.other} the pattern’s ${w.low}.`
   }
+
   if (kind === 'candle') {
-    if (continuation)
-      return `Mostly a sign the trend is carrying on. Traders ${w.buy} with the trend once it completes, with a stop just ${w.other} the pattern's ${w.low}, and look for the next ${w.high} as a first target.`
-    return `Wait for the next candle to confirm it (closing ${w.side} the pattern), then ${w.buy}. The stop goes just ${w.other} the pattern's ${w.low}. It matters most at a ${up ? 'floor' : 'ceiling'} or after a long move ${up ? 'down' : 'up'}; in the middle of nowhere it means little.`
+    if (bias === 'neutral') return 'On its own it says nothing about direction. Wait for the next candles to break out of its range, and trade that break, with a stop on the other side of the candle.'
+    if (/continuation|momentum/i.test(signals))
+      return `Mostly a sign the trend is carrying on. Traders ${w.buy} with the trend once it completes, with a stop just ${w.other} the pattern’s ${w.low}, and look for the next ${w.high} as a first target.`
+    const matters = `It matters most at a ${up ? 'floor' : 'ceiling'} or after a long move ${up ? 'down' : 'up'}; in the middle of nowhere it means little.`
+    // In a three-candle turn, the third candle is the confirmation.
+    if (CANDLE_PATTERNS.find((p) => p.key === key)?.size === 3) return `The third candle is the confirmation, so traders ${w.buy} once it closes. The stop goes just ${w.other} the pattern’s ${w.low}. ${matters}`
+    return `Wait for the next candle to confirm it (closing ${w.side} the pattern), then ${w.buy}. The stop goes just ${w.other} the pattern’s ${w.low}. ${matters}`
   }
-  switch (family) {
+
+  if (bias === 'neutral') return 'It has no direction of its own. Traders wait for price to break out of it, trade the break, and put a stop back inside the pattern.'
+  switch (CHART_PATTERNS[key].family) {
     case 'reversal':
-      return `Wait for confirmation: a close ${w.side} the neckline (or the last ${up ? 'bounce high' : 'dip low'}). The stop goes just ${w.other} the pattern's ${w.low}est point. A common target is the pattern's height, measured ${w.dir} from the breakout.`
-    case 'flag':
-      return `Get in when price breaks out of the flag in the pole's direction. The stop goes just ${w.other} the flag. A common target is the length of the pole again, measured from the breakout.`
+      return `Wait for a close ${w.side} the neckline, then ${w.buy}. The stop goes just ${w.other} the pattern’s ${w.low}est point. A common target is the pattern’s height, measured ${w.dir} from the ${w.break}.`
+    case 'flag': {
+      const flag = /pennant/i.test(key) ? 'pennant' : 'flag'
+      return `Wait for price to break out of the ${flag} in the pole’s direction, then ${w.buy}. The stop goes just ${w.other} the ${flag}. A common target is the length of the pole again, measured from the ${w.break}.`
+    }
     case 'triangle':
-      return `Wait for a close ${w.side} the pattern's ${up ? 'upper' : 'lower'} line. The stop goes back inside the pattern. A common target is the pattern's widest height, measured from the breakout.`
+      return `Wait for a close ${w.side} the ${up ? 'upper' : 'lower'} line, then ${w.buy}. The stop goes back inside the pattern. A common target is the pattern’s widest height, measured from the ${w.break}.`
     case 'channel':
       return `Trade with the slope: ${w.buy} near the ${up ? 'lower' : 'upper'} line, with a stop just ${w.other} it, and take profit near the opposite line. A close through the ${up ? 'lower' : 'upper'} line ends the idea.`
     case 'breakout':
-      return `Get in on the close through the line, or on a retest of it from the other side. The stop goes back on the wrong side of the line. If price closes back through it, the break has failed.`
+      return `${up ? 'Buy' : 'Sell'} on the close through the line, or on a retest of it from the other side. The stop goes back on the wrong side of the line. If price closes back through it, the break has failed.`
     case 'gap':
-      return `Gaps that hold are strong signals; gaps that get filled quickly are traps. Traders ${w.buy} while the gap holds, with a stop on the far side of the gap.`
+      return gap
     case 'structure':
-      return `Trade with the staircase: ${w.buy} on the ${up ? 'dips that make higher lows' : 'bounces that make lower highs'}. The trend is broken once price gets past the last ${up ? 'higher low' : 'lower high'}, so that's where the stop goes.`
+      return `Trade with the staircase: ${w.buy} on the ${up ? 'dips that make higher lows' : 'bounces that make lower highs'}. The trend is broken once price ${up ? 'falls below the last higher low' : 'climbs above the last lower high'}, so that’s where the stop goes.`
     case 'level':
       return `${up ? 'Buy near the level' : 'Sell near the level'}, with a stop just ${w.other} it. If price closes well ${w.other} it, the idea is wrong: get out.`
-    default:
-      return ''
   }
 }

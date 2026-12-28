@@ -164,7 +164,7 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
         </div>
         <div className="text-right">
           <DifficultyBadge difficulty={card.difficulty} />
-          <div className="mt-1.5 text-lg leading-none font-bold tracking-tight">What's your call?</div>
+          <div className="mt-1.5 text-lg leading-none font-bold tracking-tight">What’s your call?</div>
         </div>
       </div>
 

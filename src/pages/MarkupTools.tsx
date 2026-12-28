@@ -189,7 +189,7 @@ interface PatternSheetProps {
 export function PatternSheet({ current, onPick, onClose }: PatternSheetProps) {
   return (
     <Sheet onClose={onClose} title={<h2 className="text-[18px] leading-snug font-semibold">Which chart pattern is it?</h2>}>
-      <p className="text-[13px] leading-relaxed text-muted">Pick the pattern you're trading. The dot shows which way each one leans.</p>
+      <p className="text-[13px] leading-relaxed text-muted">Pick the pattern you’re trading. The dot shows which way each one leans.</p>
       <div className="mt-4">
         <PatternPicker entries={CHART_ENTRIES} groups={GROUPS.chart} selected={current} onPick={onPick} />
       </div>

@@ -243,7 +243,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
                   where you&rsquo;d really get out.
                 </p>
                 <div className="mt-4 grid grid-cols-3 divide-x divide-edge rounded-2xl border border-edge bg-card py-3 text-center">
-                  <Readout label="Risk" value={risk.toFixed(2)} note={`${(risk / atr).toFixed(1)} days' range`} tone="text-down" />
+                  <Readout label="Risk" value={risk.toFixed(2)} note={`${(risk / atr).toFixed(1)} days’ range`} tone="text-down" />
                   <Readout label="Reward" value={reward.toFixed(2)} tone="text-up" />
                   <Readout label="Risk : reward" value={risk > 0 ? `1 : ${(reward / risk).toFixed(1)}` : '—'} tone="text-white" />
                 </div>

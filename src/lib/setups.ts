@@ -280,8 +280,8 @@ const headAndShoulders: SetupRecipe = {
   story: (bias, p, c) =>
     either(
       bias,
-      `Price made three dips: one to about ${money(p.left)}, a deeper one to ${money(p.head)} (the head), then a shallower one to ${money(p.right)}. The rallies in between all stalled at the same line near ${money(p.neck)}, the neckline. That's an inverse head and shoulders, and the ${lastCandles(c.signal)} closed above the neckline.`,
-      `Price made three peaks: one near ${money(p.left)}, a higher one at ${money(p.head)} (the head), then a lower one at ${money(p.right)}. The dips in between all stopped at the same line near ${money(p.neck)}, the neckline. That's a head and shoulders, and the ${lastCandles(c.signal)} closed below the neckline.`,
+      `Price made three dips: one to about ${money(p.left)}, a deeper one to ${money(p.head)} (the head), then a shallower one to ${money(p.right)}. The rallies in between all stalled at the same line near ${money(p.neck)}, the neckline. That’s an inverse head and shoulders, and the ${lastCandles(c.signal)} closed above the neckline.`,
+      `Price made three peaks: one near ${money(p.left)}, a higher one at ${money(p.head)} (the head), then a lower one at ${money(p.right)}. The dips in between all stopped at the same line near ${money(p.neck)}, the neckline. That’s a head and shoulders, and the ${lastCandles(c.signal)} closed below the neckline.`,
     ),
 }
 
@@ -341,8 +341,8 @@ const triangle: SetupRecipe = {
   story: (bias, p, c) =>
     either(
       bias,
-      `Price hit a ceiling near ${money(p.ceiling)} three times, but each pullback bottomed out higher than the last: ${money(p.low1)}, then ${money(p.low2)}. Buyers kept paying more while sellers defended one price. That's an ascending triangle, and the ${lastCandles(c.signal)} closed above the ceiling.`,
-      `Price hit a floor near ${money(p.ceiling)} three times, but each bounce topped out lower than the last: ${money(p.low1)}, then ${money(p.low2)}. Sellers kept accepting less while buyers defended one price. That's a descending triangle, and the ${lastCandles(c.signal)} closed below the floor.`,
+      `Price hit a ceiling near ${money(p.ceiling)} three times, but each pullback bottomed out higher than the last: ${money(p.low1)}, then ${money(p.low2)}. Buyers kept paying more while sellers defended one price. That’s an ascending triangle, and the ${lastCandles(c.signal)} closed above the ceiling.`,
+      `Price hit a floor near ${money(p.ceiling)} three times, but each bounce topped out lower than the last: ${money(p.low1)}, then ${money(p.low2)}. Sellers kept accepting less while buyers defended one price. That’s a descending triangle, and the ${lastCandles(c.signal)} closed below the floor.`,
     ),
 }
 
@@ -842,8 +842,8 @@ const pennant: SetupRecipe = {
   story: (bias, p, c) =>
     either(
       bias,
-      `Price ripped ${percent(p.start, p.top)} higher in ${c.poleDays} days (the pole), then paused in a small triangle that squeezed tighter and tighter (the pennant). A tight pause after a burst usually means the move isn't finished. The ${lastCandles(c.signal)} broke out above the pennant.`,
-      `Price dropped ${percent(p.start, p.top)} in ${c.poleDays} days (the pole), then paused in a small triangle that squeezed tighter and tighter (the pennant). A tight pause after a drop usually means the move isn't finished. The ${lastCandles(c.signal)} broke down out of the pennant.`,
+      `Price ripped ${percent(p.start, p.top)} higher in ${c.poleDays} days (the pole), then paused in a small triangle that squeezed tighter and tighter (the pennant). A tight pause after a burst usually means the move isn’t finished. The ${lastCandles(c.signal)} broke out above the pennant.`,
+      `Price dropped ${percent(p.start, p.top)} in ${c.poleDays} days (the pole), then paused in a small triangle that squeezed tighter and tighter (the pennant). A tight pause after a drop usually means the move isn’t finished. The ${lastCandles(c.signal)} broke down out of the pennant.`,
     ),
 }
 
@@ -1154,8 +1154,8 @@ const changeOfCharacter: SetupRecipe = {
   story: (bias, p, c) =>
     either(
       bias,
-      `Price was in a downtrend: after the high near ${money(p.high)} it made a lower high at ${money(p.lowerHigh)} and a lower low at ${money(p.lowerLow)}. Then buyers pushed back, and the ${lastCandles(c.signal)} closed above that last lower high. That's the first crack in a downtrend, called a change of character.`,
-      `Price was in an uptrend: after the low near ${money(p.high)} it made a higher low at ${money(p.lowerHigh)} and a higher high at ${money(p.lowerLow)}. Then sellers pushed back, and the ${lastCandles(c.signal)} closed below that last higher low. That's the first crack in an uptrend, called a change of character.`,
+      `Price was in a downtrend: after the high near ${money(p.high)} it made a lower high at ${money(p.lowerHigh)} and a lower low at ${money(p.lowerLow)}. Then buyers pushed back, and the ${lastCandles(c.signal)} closed above that last lower high. That’s the first crack in a downtrend, called a change of character.`,
+      `Price was in an uptrend: after the low near ${money(p.high)} it made a higher low at ${money(p.lowerHigh)} and a higher high at ${money(p.lowerLow)}. Then sellers pushed back, and the ${lastCandles(c.signal)} closed below that last higher low. That’s the first crack in an uptrend, called a change of character.`,
     ),
 }
 

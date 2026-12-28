@@ -50,7 +50,7 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
                 ? `It was ${aOrAn(pattern.answer!)}: the same kind of pattern, but not quite this one.`
                 : pattern.answer
                   ? `It was ${aOrAn(pattern.answer)}.`
-                  : `The scanner doesn't see ${aOrAn(pattern.name)} here.`}
+                  : `The scanner doesn’t see ${aOrAn(pattern.name)} here.`}
             {pattern.verdict !== 'right' && pattern.answer && (
               <button
                 onClick={() => onLearn(pattern.answer!)}
@@ -79,7 +79,7 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
             }
             onFocus={(on) => onFocus(on ? c.drawing : null)}
           >
-            {c.correct ? 'The detector sees it there too.' : c.actually ? `It's part of ${aOrAn(c.actually)}.` : 'Nothing named forms on that candle.'}
+            {c.correct ? 'The detector sees it there too.' : c.actually ? `It’s part of ${aOrAn(c.actually)}.` : 'Nothing named forms on that candle.'}
           </Row>
         ))}
       </ul>
@@ -87,7 +87,7 @@ export function MarkupReviewCard({ review, onFocus, onLearn }: Props) {
       {missedSignals.length > 0 && (
         <p className="mt-2 border-t border-pen/15 pt-2.5 text-[13px] leading-relaxed text-soft">
           <span className="text-marker">Unnamed signal: </span>
-          {missedSignals.map(the).join(' and ')} at the decision point (the yellow box). Of all the candles, that's the one to name first.
+          {missedSignals.map(the).join(' and ')} at the decision point (the yellow box). Of all the candles, that’s the one to name first.
         </p>
       )}
     </div>

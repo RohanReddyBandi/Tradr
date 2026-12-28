@@ -91,7 +91,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
               ) : (
                 <div className="flex h-[200px] flex-col items-center justify-center gap-4 text-center">
                   <p className="max-w-xs text-sm leading-relaxed text-muted">
-                    Your balance after each trade shows up here. Skips don't count, since they don't change your balance.
+                    Your balance after each trade shows up here. Skips don’t count, since they don’t change your balance.
                   </p>
                   <button onClick={onPlay} className="h-11 rounded-xl bg-up px-5 text-[15px] font-semibold text-black hover:bg-[#5fe6ab]">
                     Play a card

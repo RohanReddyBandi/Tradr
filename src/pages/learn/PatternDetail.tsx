@@ -3,7 +3,6 @@ import { motion } from 'motion/react'
 import type { Bias } from '../../types'
 import { entryByKey, type LibraryEntry } from '../../lib/library'
 import { candleExample, chartExample } from '../../lib/examples'
-import { CHART_PATTERNS } from '../../lib/chartPatterns'
 import { SPOT, howToTrade } from '../../lib/spotting'
 import { examplesOf, nonExamples, patternSize, type Specimen } from '../../lib/patternStudy'
 import { SCENARIO_MASTERY, SCENARIOS_PER_RUN } from '../../lib/mastery'
@@ -54,7 +53,6 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
   const example = useMemo(() => (entry.kind === 'candle' ? candleExample(entry.key) : chartExample(entry.key)), [entry])
   const isIt = useMemo(() => examplesOf(entry.key, seed, 3), [entry.key, seed])
   const isnt = useMemo(() => nonExamples(entry.key, seed + 1).slice(0, 6), [entry.key, seed])
-  const family = entry.kind === 'chart' ? (CHART_PATTERNS[entry.key]?.family ?? null) : null
   const size = patternSize(entry.key)
   const best = mastery?.best ?? 0
   const mastered = best >= SCENARIO_MASTERY
@@ -135,13 +133,13 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
             </InfoCard>
           </div>
           <Section title="How traders use it">
-            <p className="text-[15.5px] leading-relaxed text-soft">{howToTrade(entry.kind, family, /continuation|momentum/i.test(entry.signals), entry.bias)}</p>
+            <p className="text-[15.5px] leading-relaxed text-soft">{howToTrade(entry)}</p>
           </Section>
 
           <Section
             title={`It is ${aOrAn(entry.name)}`}
             action={
-              <button type="button" onClick={() => setSeed(newSeed())} className="h-9 rounded-lg px-2.5 text-[13px] text-muted hover:bg-neutral-900 hover:text-white">
+              <button type="button" onClick={() => setSeed(newSeed())} className="h-9 shrink-0 rounded-lg px-2.5 text-[13px] whitespace-nowrap text-muted hover:bg-neutral-900 hover:text-white">
                 New examples ↻
               </button>
             }
@@ -153,7 +151,7 @@ export function PatternDetail({ entry, position, prev, next, mastery, inTrades, 
             </div>
           </Section>
 
-          <Section title={`It isn't ${aOrAn(entry.name)}`}>
+          <Section title={`It isn’t ${aOrAn(entry.name)}`}>
             <p className="-mt-1 mb-3 text-[14px] text-muted">The ones that catch people out: look-alikes, and charts that are almost it.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {isnt.map((s, k) => (

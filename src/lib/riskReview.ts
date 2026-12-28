@@ -95,11 +95,11 @@ export function reviewStopAndTarget(candles: Candle[], plan: TradePlan): StopTar
   else stop = stopDays > 5 ? 'too-wide' : 'a-bit-wide'
 
   const stopText = {
-    'too-tight': `Your stop was only ${stopDays.toFixed(1)}× a normal day's range from the entry. That's inside everyday noise, so ordinary wiggles can knock you out before the idea plays out.`,
+    'too-tight': `Your stop was only ${stopDays.toFixed(1)}× a normal day’s range from the entry. That’s inside everyday noise, so ordinary wiggles can knock you out before the idea plays out.`,
     'inside-swing': `Your stop sat ${words.inside} the recent swing ${words.swing} at ${money(swing)}, so a normal retest of that level would stop you out. Just ${words.past} ${money(swing)} is the logical spot: if price gets past it, the idea is wrong anyway.`,
     logical: `Your stop was just ${words.past} the recent swing ${words.swing} at ${money(swing)}: a logical spot. If price gets past that level, the setup is broken anyway.`,
-    'a-bit-wide': `Your stop was a bit past the swing ${words.swing} at ${money(swing)}. That's safe, but it risks more than the idea needs.`,
-    'too-wide': `Your stop was ${stopDays.toFixed(1)}× a normal day's range away, far past the swing ${words.swing} at ${money(swing)}. You'd lose a lot before admitting the trade was wrong; a stop just ${words.past} ${money(swing)} risks less for the same idea.`,
+    'a-bit-wide': `Your stop was a bit past the swing ${words.swing} at ${money(swing)}. That’s safe, but it risks more than the idea needs.`,
+    'too-wide': `Your stop was ${stopDays.toFixed(1)}× a normal day’s range away, far past the swing ${words.swing} at ${money(swing)}. You’d lose a lot before admitting the trade was wrong; a stop just ${words.past} ${money(swing)} risks less for the same idea.`,
   }[stop]
 
   // --- The target -----------------------------------------------------------
@@ -113,7 +113,7 @@ export function reviewStopAndTarget(candles: Candle[], plan: TradePlan): StopTar
 
   const ratioText = ratio.toFixed(1)
   const targetText = {
-    'poor-ratio': `Your target was closer than your stop (1 : ${ratioText}), so you'd need to be right more than half the time just to break even.`,
+    'poor-ratio': `Your target was closer than your stop (1 : ${ratioText}), so you’d need to be right more than half the time just to break even.`,
     'thin-ratio': `1 : ${ratioText} risk/reward is thin; most traders look for at least 1 : 2.`,
     solid: `1 : ${ratioText} risk/reward is solid.`,
     ambitious: `1 : ${ratioText} is ambitious: a target that far away rarely gets hit within a month.`,

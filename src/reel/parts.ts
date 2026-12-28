@@ -302,7 +302,7 @@ export function drawEnding(ctx: Ctx, t: number, { line, where }: Ending) {
         const inner = { x: box.x + 34, y: box.y + 70, w: box.w - 68, h: box.h - 200 }
         const view = { box: inner, range: rangeOf(cards[k]), slots: cards[k].length }
         drawCandles(ctx, scaleOf(view), cards[k], cards[k].length)
-        drawText(ctx, "What's your call?", box.x + 30, box.y + box.h - 82, box.w - 60, { size: 36, weight: 700, align: 'center', tracking: -0.02 })
+        drawText(ctx, 'What’s your call?', box.x + 30, box.y + box.h - 82, box.w - 60, { size: 36, weight: 700, align: 'center', tracking: -0.02 })
         if (k < throwAt.length) drawStamp(ctx, right ? 'buy' : 'sell', right ? box.x + 150 : box.x + box.w - 150, box.y + 120, during(t, throwAt[k] - 0.18, 0.2), right ? -0.2 : 0.2)
     })
   }

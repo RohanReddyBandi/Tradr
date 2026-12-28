@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LIBRARY } from './library'
+import { entryByKey, LIBRARY } from './library'
 import { detect, examplesOf, lookAlikes, nonExamples, twinOf } from './patternStudy'
-import { SPOT } from './spotting'
+import { howToTrade, SPOT } from './spotting'
 
 describe('studying a pattern', () => {
   it('has a spotting checklist for every pattern', () => {
@@ -37,11 +37,36 @@ describe('studying a pattern', () => {
 })
 
 describe('how to trade it', () => {
-  it('tells reversal candles from continuation ones', async () => {
-    const { howToTrade } = await import('./spotting')
-    expect(howToTrade('candle', null, false, 'bullish')).toMatch(/confirm/)
-    expect(howToTrade('candle', null, true, 'bullish')).toMatch(/trend is carrying on/)
-    expect(howToTrade('chart', 'reversal', false, 'bearish')).toMatch(/below the neckline/)
+  const adviceFor = (key: string) => howToTrade(entryByKey(key)!)
+  const mentions = (words: string) => LIBRARY.filter((e) => howToTrade(e).includes(words)).map((e) => e.key)
+
+  it('has a side and a stop for every pattern', () => {
+    for (const e of LIBRARY) {
+      const advice = howToTrade(e)
+      expect(advice, e.key).toMatch(e.key === 'broadeningFormation' ? /leave it alone/ : /\bstop\b/)
+      if (e.bias !== 'neutral') {
+        const [says, never] = e.bias === 'bullish' ? [/\bbuy\b/i, /\bsell\b/i] : [/\bsell\b/i, /\bbuy\b/i]
+        expect(advice, e.key).toMatch(says)
+        expect(advice, e.key).not.toMatch(never)
+      }
+    }
+  })
+
+  it('only talks about parts the pattern has', () => {
+    expect(mentions('the neckline')).toEqual(['doubleBottom', 'doubleTop', 'tripleBottom', 'tripleTop', 'inverseHeadAndShoulders', 'headAndShoulders'])
+    expect(mentions('the opposite line')).toEqual(['ascendingChannel', 'descendingChannel'])
+    expect(mentions('the pole')).toEqual(['bullFlag', 'bearFlag', 'bullishPennant', 'bearishPennant'])
+  })
+
+  it('knows which gaps are meant to fill', () => {
+    expect(adviceFor('breakawayGapUp')).toMatch(/while the gap holds/)
+    expect(adviceFor('exhaustionGapDown')).toMatch(/for the gap to be filled/)
+  })
+
+  it('tells reversal candles from continuation ones', () => {
+    expect(adviceFor('hammer')).toMatch(/next candle to confirm/)
+    expect(adviceFor('morningStar')).toMatch(/third candle is the confirmation/)
+    expect(adviceFor('risingThreeMethods')).toMatch(/trend is carrying on/)
   })
 })
 

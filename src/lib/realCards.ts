@@ -78,7 +78,7 @@ export function makeRealCard(w: RealWindow, number: number, about?: string): Cha
   const primary = matches.find((m) => m.pattern.key === about) ?? matches.find((m) => m.bias === bias) ?? matches[0]
   const listed = primary ? [primary, ...matches.filter((m) => m !== primary)] : [] // the main one first
 
-  const intro = "This is a real chart, so there's no built-in answer: the read comes from the pattern scanner."
+  const intro = 'This is a real chart, so there’s no built-in answer: the read comes from the pattern scanner.'
   let story: string
   if (!primary) story = `${intro} It found no clear chart pattern.`
   else {

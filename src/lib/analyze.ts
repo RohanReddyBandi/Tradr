@@ -102,7 +102,7 @@ export function analyze(card: ChartCard, decision: Decision, plan: TradePlan | n
   // A strong candle on a chart with no setup: location matters more than the candle.
   const decoyText =
     bias === 'neutral' && candleFindings.some((f) => f.bias !== 'neutral')
-      ? "A strong candle in the middle of a range is a decoy: with no floor or ceiling behind it, it doesn't tell you much."
+      ? 'A strong candle in the middle of a range is a decoy: with no floor or ceiling behind it, it doesn’t tell you much.'
       : ''
   const hardText = card.difficultyNotes.length ? `What made this one hard: ${listOf(card.difficultyNotes)}.` : ''
 
@@ -195,7 +195,7 @@ function callTextFor(
   const call = {
     'good-read': `You ${verb}, trading with the setup.`,
     'poor-read': `You ${verb}, betting against a ${bias} setup.`,
-    'no-edge': `You ${verb} without a setup behind it. With nothing pointing either way, that's a coin flip.`,
+    'no-edge': `You ${verb} without a setup behind it. With nothing pointing either way, that’s a coin flip.`,
     'good-pass': 'You skipped. With no edge, passing was the disciplined call.',
     'missed-setup': 'You skipped, but this was a clear setup: the pattern and the signal candle lined up.',
   }[grade]
@@ -244,7 +244,7 @@ function riskTextFor(plan: TradePlan, result: TradeResult, risk: StopTargetRevie
   const finalClose = card.future[card.future.length - 1].close
   const wouldHaveWon = (finalClose - plan.entry) * (plan.direction === 'long' ? 1 : -1) > 0
   if (result.exit.reason === 'stop' && wouldHaveWon && risk.stop !== 'logical') {
-    parts.push("Notice that price went your way after stopping you out. That's the telltale sign of a stop in the wrong place.")
+    parts.push('Notice that price went your way after stopping you out. That’s the telltale sign of a stop in the wrong place.')
   }
 
   // Tie the risk management back to the read.

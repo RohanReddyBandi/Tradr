@@ -204,10 +204,10 @@ function gradeLine(card: ChartCard, line: Line, drawing: number, atr: number): L
       ? `${support ? 'Support' : 'Resistance'} at ${line.price.toFixed(2)}`
       : `${support ? 'Support' : 'Resistance'} trendline`
   const read = {
-    strong: `Price touched it ${touches} times and turned. That's a line worth trusting.`,
+    strong: `Price touched it ${touches} times and turned. That’s a line worth trusting.`,
     ok: 'Two touches. Two points make a line; a third touch is what confirms it.',
-    weak: touches === 1 ? 'Price only touched it once. A line needs at least two touches to mean anything.' : "Price never came to it, so it wasn't marking anything.",
-    cut: `Price closed through it ${reading.crossings} times, so it wasn't holding price back.`,
+    weak: touches === 1 ? 'Price only touched it once. A line needs at least two touches to mean anything.' : 'Price never came to it, so it wasn’t marking anything.',
+    cut: `Price closed through it ${reading.crossings} times, so it wasn’t holding price back.`,
   }[verdict]
   const parts = [read]
   if (matches) parts.push(`It lines up with ${matches.startsWith('a line') ? matches : `the ${matches}`} on this chart.`)

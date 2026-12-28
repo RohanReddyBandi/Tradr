@@ -226,9 +226,9 @@ function lookAlikeNote(key: string, shown: string): string {
   const theirs = entryByKey(shown)!
   if (twinOf(key) === shown) {
     const way = theirs.bias === 'bullish' ? 'up' : 'down'
-    return `It's ${aOrAn(theirs.name)}: the same shape upside down, so it points ${way} instead.`
+    return `It’s ${aOrAn(theirs.name)}: the same shape upside down, so it points ${way} instead.`
   }
-  return `It's ${aOrAn(theirs.name)}, not ${aOrAn(nameOf(key))}. ${theirs.meaning}`
+  return `It’s ${aOrAn(theirs.name)}, not ${aOrAn(nameOf(key))}. ${theirs.meaning}`
 }
 
 // Near misses for a candlestick pattern: the right candles in the wrong
@@ -257,7 +257,7 @@ function candleNearMisses(key: string, rng: Rng): Specimen[] {
   const size = patternSize(key)
   if (size > 1) {
     const full = candlesFor(key, rng)
-    add(full.slice(0, -1), `Not finished yet: the last candle, the one that confirms ${name}, hasn't happened.`)
+    add(full.slice(0, -1), `Not finished yet: the last candle, the one that confirms ${name}, hasn’t happened.`)
   }
 
   // A single candle whose body is too thick for a small-bodied pattern.
@@ -281,7 +281,7 @@ function candleNearMisses(key: string, rng: Rng): Specimen[] {
   const shrunk = { ...last, open: middle + (last.open - middle) * 0.3, close: middle + (last.close - middle) * 0.3 }
   shrunk.high = Math.max(shrunk.high, shrunk.open, shrunk.close)
   shrunk.low = Math.min(shrunk.low, shrunk.open, shrunk.close)
-  add([...weak.slice(0, -1), shrunk], `Close, but the last candle's body is too small. It doesn't do enough to make ${name}.`)
+  add([...weak.slice(0, -1), shrunk], `Close, but the last candle’s body is too small. It doesn’t do enough to make ${name}.`)
   return out
 }
 
@@ -310,8 +310,8 @@ function chartNearMisses(key: string, rng: Rng): Specimen[] {
     })
   }
   return [
-    ...tries(unfinished, `Not finished yet: the right-hand part, where ${name} completes, hasn't formed.`),
-    ...tries(squashed, "The same outline, but the swings are too small to count: that's everyday wiggle, not a pattern."),
+    ...tries(unfinished, `Not finished yet: the right-hand part, where ${name} completes, hasn’t formed.`),
+    ...tries(squashed, 'The same outline, but the swings are too small to count: that’s everyday wiggle, not a pattern.'),
   ]
 }
 
