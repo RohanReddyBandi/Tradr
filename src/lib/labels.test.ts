@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overlap, placeLabels, type Box } from './labels'
+import { overlap, placeLabels, twoLines, type Box } from './labels'
 
 const box = (x: number, y: number, width = 40, height = 12): Box => ({ x, y, width, height })
 const room = (extra: Partial<Parameters<typeof placeLabels>[1]> = {}) => ({ width: 300, height: 200, taken: [], candles: [], ...extra })
@@ -21,6 +21,18 @@ describe('placing labels on a chart', () => {
     expect(overlap(placed.get('a')!, placed.get('b')!)).toBe(0)
   })
 
+  it('has an early label make way for a late one with nowhere else to go', () => {
+    const placed = placeLabels(
+      [
+        { key: 'early', spots: [box(50, 50), box(50, 80)] },
+        { key: 'late', spots: [box(55, 52)] },
+      ],
+      room(),
+    )
+    expect(placed.get('early')).toEqual(box(50, 80))
+    expect(placed.get('late')).toEqual(box(55, 52))
+  })
+
   it('prefers a spot without candles behind it', () => {
     const placed = placeLabels([{ key: 'a', spots: [box(50, 50), box(50, 80)] }], room({ candles: [box(55, 40, 6, 30), box(65, 40, 6, 30)] }))
     expect(placed.get('a')).toEqual(box(50, 80))
@@ -35,6 +47,17 @@ describe('placing labels on a chart', () => {
     const labels = (optional: boolean) => placeLabels([{ key: 'a', spots: [box(50, 50)], optional }], room({ taken: [box(60, 55)] }))
     expect(labels(true).has('a')).toBe(false)
     expect(labels(false).has('a')).toBe(true)
+  })
+
+  it('covers a few candles before it leaves a label out', () => {
+    const [taken, candles] = [[box(88, 50)], [box(50, 80)]]
+    expect(placeLabels([{ key: 'a', spots: [box(50, 50), box(50, 80)], optional: true }], room({ taken, candles })).get('a')).toEqual(box(50, 80))
+  })
+
+  it('puts long words on two lines', () => {
+    expect(twoLines('Old resistance, new support')).toEqual(['Old resistance,', 'new support'])
+    expect(twoLines('Last lower high')).toEqual(['Last lower', 'high'])
+    expect(twoLines('Neckline')).toBeNull()
   })
 
   it('keeps plain words off a line, but a tag with its own background can sit on one', () => {

@@ -4,7 +4,7 @@ import { COLORS } from '../theme'
 import type { Projector } from './CandleChart'
 import { DrawingShapes } from './DrawingLayer'
 import { drawingLabels, drawingLines, type DrawingStatus } from '../lib/drawingTags'
-import { placeLabels, textWidth, type Box, type Label } from '../lib/labels'
+import { placeLabels, textWidth, twoLines, type Box, type Label } from '../lib/labels'
 import type { Drawing } from '../lib/userMarkup'
 
 interface Props {
@@ -82,13 +82,17 @@ export function Markup({
   }
 
   const status = showFindings ? mineStatus : undefined
+  const slants = drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'line' ? [[x(s.from.index), y(s.from.price), x(s.to.index), y(s.to.price)]] : [])))
   const at = placeLabels(
     [
       ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)),
+      ...yours.map((l) => endLabel(l.key, l.y, width)),
       ...drawn.filter((f) => f.type === 'candle').flatMap((f) => nameLabel(f, x, y, candles, divider)),
       ...patterns.filter((f) => f.labelAt).flatMap((f) => nameLabel(f, x, y, candles, divider)),
-      ...yours.map((l) => endLabel(l.key, l.y, width)),
-      ...drawn.flatMap((f) => f.shapes.flatMap((shape, s) => shapeLabel(`${f.id} ${s}`, shape, x, y, candles))),
+      // Turning points before lines: a line has more places its words can go.
+      ...[true, false].flatMap((dots) =>
+        drawn.flatMap((f) => f.shapes.flatMap((shape, s) => ((shape.kind === 'dot') === dots && !alreadySaid(shape, f) ? shapeLabel(`${f.id} ${s}`, shape, x, y, candles) : []))),
+      ),
       // A pattern with no set place for its name gets it last, wherever there's room left.
       ...(patterns.length === 1 && !patterns[0].labelAt ? nameLabel(patterns[0], x, y, candles, divider) : []),
     ],
@@ -102,11 +106,15 @@ export function Markup({
         ...drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'candles' ? [outlineAndArrow(s, f, x, y, candles)] : s.kind === 'dot' ? [around(x(s.at.index), y(s.at.price), 5)] : []))),
         ...(mine ? drawingLabels(mine, candles, x, y, width, status) : []),
       ],
-      candles: candles.slice(0, shownCount).map((c, i) => ({ x: x(i - 0.35), y: y(c.high), width: x(i + 0.35) - x(i - 0.35), height: y(c.low) - y(c.high) })),
+      candles: [
+        ...candles.slice(0, shownCount).map((c, i) => ({ x: x(i - 0.35), y: y(c.high), width: x(i + 0.35) - x(i - 0.35), height: y(c.low) - y(c.high) })),
+        ...slants.flatMap((line) => slanted(line, 3)),
+      ],
       lines: [
         ...(mine ? drawingLines(mine, x, y, width) : []),
         ...[...yours, ...hindsight].map((l) => flat(divider, width, l.y)),
         ...drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'level' ? [flat(x(s.fromIndex), x(s.toIndex), y(s.price))] : []))),
+        ...slants.flatMap((line) => slanted(line, 1)),
       ],
     },
   )
@@ -233,6 +241,11 @@ type Scale = (value: number) => number
 const tagWidth = (text: string) => text.length * 6 + 12
 const around = (cx: number, cy: number, r: number): Box => ({ x: cx - r, y: cy - r, width: r * 2, height: r * 2 })
 const flat = (x1: number, x2: number, lineY: number): Box => ({ x: x1, y: lineY - 1, width: x2 - x1, height: 2 })
+// A slanted line, as a run of small boxes along it.
+const slanted = ([x1, y1, x2, y2]: number[], r: number): Box[] => {
+  const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4) || 1
+  return Array.from({ length: steps + 1 }, (_, k) => around(x1 + ((x2 - x1) * k) / steps, y1 + ((y2 - y1) * k) / steps, r))
+}
 
 // "Best SL 201.47", on its line at the left of the replay zone, or just above or below it.
 function bestLabel(key: string, tag: string, lineY: number, divider: number): Label {
@@ -240,10 +253,10 @@ function bestLabel(key: string, tag: string, lineY: number, divider: number): La
   return { key, spots: [0, -11, 11, -21, 21, -30, 30].map((shift) => ({ x: divider + 6, y: lineY - 9 + shift, ...size })) }
 }
 
-// "SL" and "TP": at the right end of their lines, above or below.
+// "SL" and "TP": at the right end of their lines, above or below, or further along if that's taken.
 function endLabel(key: string, lineY: number, width: number): Label {
   const size = { width: 16, height: 11 }
-  return { key, bare: true, spots: [-15, 4].map((shift) => ({ x: width - 6 - size.width, y: lineY + shift, ...size })) }
+  return { key, bare: true, spots: [0, 24, 48].flatMap((along) => [-15, 4].map((shift) => ({ x: width - 6 - size.width - along, y: lineY + shift, ...size }))) }
 }
 
 // A pattern's name. Candlestick patterns get theirs on the side the arrow
@@ -252,11 +265,14 @@ function nameLabel(f: Finding, x: Scale, y: Scale, candles: Candle[], divider: n
   const size = { width: f.name.length * 6.1 + 14, height: TAG_HEIGHT }
   const box = f.shapes[0]
   let center: number, tops: number[]
+  let arrow: Label['arrow']
   if (f.type === 'candle' && box?.kind === 'candles') {
     const { top, bottom } = candleBox(box, y, candles)
     center = (x(box.fromIndex) + x(box.toIndex)) / 2
     const [under, over] = [bottom + ARROW_LENGTH + 4, top - ARROW_LENGTH - 4 - TAG_HEIGHT]
-    tops = f.bias === 'bullish' ? [under, under + 14, under + 28] : [over, over - 14, over - 28]
+    const bullish = f.bias === 'bullish'
+    tops = bullish ? [under, under + 14, under + 28] : [over, over - 14, over - 28]
+    arrow = (tag) => (bullish ? { x: center - 5, y: bottom, width: 10, height: tag.y - bottom } : { x: center - 5, y: tag.y + tag.height, width: 10, height: top - tag.y - tag.height })
   } else if (f.labelAt) {
     center = x(f.labelAt.index)
     const over = y(f.labelAt.price) - TAG_HEIGHT
@@ -270,7 +286,7 @@ function nameLabel(f: Finding, x: Scale, y: Scale, candles: Candle[], divider: n
   }
   // Centered if possible, or slid left to stay out of the replay zone, or to the right.
   const lefts = [center - size.width / 2, Math.min(center - 12, divider - 5) - size.width + 12, center - 12]
-  return [{ key: f.id, optional: f.type === 'chart' && !f.labelAt, spots: tops.flatMap((top) => lefts.map((left) => ({ x: left, y: top, ...size }))) }]
+  return [{ key: f.id, optional: f.type === 'chart' && !f.labelAt, arrow, spots: tops.flatMap((top) => lefts.map((left) => ({ x: left, y: top, ...size }))) }]
 }
 
 // The middle of a pattern's lines and dots, and how high and low price went around there.
@@ -286,6 +302,13 @@ function middleOf(f: Finding, candles: Candle[]) {
   return { index, high: Math.max(...near.map((c) => c.high)), low: Math.min(...near.map((c) => c.low)) }
 }
 
+// A "Rising trendline" tag means its one line doesn't need "Trendline" on it too.
+function alreadySaid(shape: Shape, f: Finding) {
+  if (shape.kind !== 'line' && shape.kind !== 'level') return false
+  const onlyLine = f.shapes.filter((s) => s.kind === 'line' || s.kind === 'level').length === 1
+  return onlyLine && !!f.labelAt && !!shape.label && f.name.toLowerCase().endsWith(shape.label.toLowerCase())
+}
+
 // The small words on a pattern's lines and turning points.
 function shapeLabel(key: string, shape: Shape, x: Scale, y: Scale, candles: Candle[]): Label[] {
   if (shape.kind === 'candles' || shape.kind === 'curve' || !shape.label) return []
@@ -294,32 +317,35 @@ function shapeLabel(key: string, shape: Shape, x: Scale, y: Scale, candles: Cand
     const [cx, cy] = [x(shape.at.index), y(shape.at.price)]
     const middle = cx - size.width / 2
     const [over, under] = [cy - 20, cy + 8]
-    const [first, ...rest] = shape.place === 'above' ? [over, over - 13, under] : [under, under + 13, over]
-    const spots = [
-      [middle, first],
-      [cx + 5 - size.width, first], // or slid to one side of the dot
-      [cx - 5, first],
-      ...rest.map((top) => [middle, top]),
-      [cx - 9 - size.width, cy - 6],
-      [cx + 9, cy - 6],
-    ]
+    const [first, second, other] = shape.place === 'above' ? [over, over - 13, under] : [under, under + 13, over]
+    // Centered on the dot, or slid to one side of it.
+    const row = (top: number) => [middle, cx + 5 - size.width, cx - 5].map((left) => [left, top])
+    const spots = [...row(first), [middle, second], [middle, other], [cx - 9 - size.width, cy - 6], [cx + 9, cy - 6], ...row(second).slice(1), ...row(other).slice(1)]
     return [{ key, bare: true, spots: spots.map(([left, top]) => ({ x: left, y: top, ...size })) }]
   }
   if (shape.kind === 'line') {
     const [x1, y1, x2, y2] = [x(shape.from.index), y(shape.from.price), x(shape.to.index), y(shape.to.price)]
     const beside = (share: number) => ({ x: x1 + (x2 - x1) * share, y: y1 + (y2 - y1) * share })
-    return [{ key, optional: true, bare: true, spots: [0, 0.5, 0.25].flatMap((share) => [{ x: beside(share).x + 6, y: beside(share).y - 16, ...size }, { x: beside(share).x - size.width - 6, y: beside(share).y - 6, ...size }, { x: beside(share).x + 8, y: beside(share).y + 5, ...size }]) }]
+    return [{ key, optional: true, bare: true, spots: [0, 0.5, 0.25, 0.75].flatMap((share) => [{ x: beside(share).x + 6, y: beside(share).y - 16, ...size }, { x: beside(share).x - size.width - 6, y: beside(share).y - 6, ...size }, { x: beside(share).x + 8, y: beside(share).y + 5, ...size }]) }]
   }
   // A level's words go on the side the candles aren't: under a floor, over a ceiling.
   const [x1, x2, lineY] = [x(shape.fromIndex), x(shape.toIndex), y(shape.price)]
   const over = candles.slice(Math.max(0, Math.ceil(shape.fromIndex)), Math.floor(shape.toIndex) + 1)
   const floor = over.filter((c) => c.close > shape.price).length > over.length / 2
-  const sides = floor ? [lineY + 4, lineY - 16] : [lineY - 16, lineY + 4]
-  // Or before the line starts: level with it, or a little higher or lower if a line you drew runs through there.
-  const before = x1 - size.width - 4
-  const along = (share: number) => x1 + (x2 - x1) * share - size.width / 2
-  const spots = sides.flatMap((top) => [[x1 + 4, top], [before, lineY - 6], [along(0.5), top], [x2 - size.width - 4, top], [along(0.25), top], [along(0.75), top]])
-  return [{ key, optional: true, bare: true, spots: [...spots, [before, lineY - 18], [before, lineY + 6]].map(([left, top]) => ({ x: left, y: top, ...size })) }]
+  const halves = twoLines(shape.label)
+  const sizes = [size, ...(halves ? [{ width: Math.max(...halves.map((half) => textWidth(half, TEXT))), height: 24 }] : [])]
+  const spots = sizes.flatMap(({ width, height }) => {
+    // Right by the line, or far enough off to clear the dots on it.
+    const [under, above] = [[lineY + 4, lineY + 9], [lineY - 4 - height, lineY - 9 - height]]
+    const along = (share: number) => x1 + (x2 - x1) * share - width / 2
+    // Or before the line starts: level with it, or a little higher or lower if a line you drew runs through there.
+    const before = [x1 - width - 4, x1 - width - 9]
+    return [
+      ...(floor ? [...under, ...above] : [...above, ...under]).flatMap((top) => [[x1 + 4, top], [before[0], lineY - height / 2], [along(0.5), top], [x2 - width - 4, top], [along(0.25), top], [along(0.75), top]]),
+      ...[lineY - height / 2, lineY - 6 - height, lineY + 6].map((top) => [before[1], top]),
+    ].map(([left, top]) => ({ x: left, y: top, width, height }))
+  })
+  return [{ key, optional: true, bare: true, spots }]
 }
 
 function candleBox(box: CandleBoxShape, y: Scale, candles: Candle[]) {
@@ -338,21 +364,14 @@ function outlineAndArrow(shape: CandleBoxShape, f: Finding, x: Scale, y: Scale, 
 
 // Small words on the chart, with a dark edge so they read over candles.
 function Words({ box, text, color, weight = 400, opacity }: { box: Box; text: string; color: string; weight?: number; opacity?: number }) {
+  const lines = (box.height > 20 && twoLines(text)) || [text]
   return (
-    <text
-      x={box.x + box.width / 2}
-      y={box.y + 9.5}
-      textAnchor="middle"
-      fill={color}
-      fontSize={TEXT}
-      fontWeight={weight}
-      opacity={opacity}
-      stroke={COLORS.card}
-      strokeWidth={3}
-      strokeLinejoin="round"
-      paintOrder="stroke"
-    >
-      {text}
+    <text textAnchor="middle" fill={color} fontSize={TEXT} fontWeight={weight} opacity={opacity} stroke={COLORS.card} strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
+      {lines.map((line, k) => (
+        <tspan key={k} x={box.x + box.width / 2} y={box.y + 9.5 + k * 12}>
+          {line}
+        </tspan>
+      ))}
     </text>
   )
 }
