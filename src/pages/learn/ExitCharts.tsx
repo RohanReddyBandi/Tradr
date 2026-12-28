@@ -8,7 +8,7 @@ import type { ChartSpot } from '../../lib/riskReview'
 import { breakEven, dayOf, exitRange, outcomeWords, type LessonChart } from '../../lib/exits'
 import { riskAndReward, type Direction, type TradeResult } from '../../lib/trade'
 import { COLORS, LEARN, MONO_FONT } from '../../theme'
-import { formatMoney, formatR, formatSignedMoney } from '../../format'
+import { formatMoney, formatR, formatRatio, formatSignedMoney } from '../../format'
 
 // The charts and widgets on the stop loss and take profit lesson.
 
@@ -241,7 +241,7 @@ export function TrapCard({ chart }: { chart: LessonChart }) {
   const text = {
     tight: `Half a normal day’s range from the entry is inside everyday noise. ${outcomeWords(result)} and ${did(result)}, then price went on to the target without it. The stop just past the ${swingWord} ${did(textbookResult)}.`,
     greedy: `The target sat further than price ever got, so it never filled: by the end the trade had ${did(result)}. The target just short of the next obstacle ${did(textbookResult)} on ${dayOf(textbookResult)}.`,
-    wide: `This setup failed. A stop ${(Math.abs(plan.entry - plan.stop) / Math.abs(plan.entry - textbook.stop)).toFixed(1)}× further out ${did(result)} instead of ${formatMoney(-textbookResult.pnl)}, and it was only ever aiming for 1 : ${ratio.toFixed(1)}.`,
+    wide: `This setup failed. A stop ${(Math.abs(plan.entry - plan.stop) / Math.abs(plan.entry - textbook.stop)).toFixed(1)}× further out ${did(result)} instead of ${formatMoney(-textbookResult.pnl)}, and it was only ever aiming for ${formatRatio(ratio)}.`,
   }[kind]
 
   return (
@@ -360,7 +360,7 @@ export function RatioPlayground() {
       </div>
 
       <div className="mt-4 grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-[120px] w-full" preserveAspectRatio="none" role="img" aria-label={`100 trades at 1 : ${ratio}, winning ${Math.round(winRate * 100)}%: ${formatR(final)} in total`}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-[120px] w-full" preserveAspectRatio="none" role="img" aria-label={`100 trades at 1\u00a0:\u00a0${ratio}, winning ${Math.round(winRate * 100)}%: ${formatR(final)} in total`}>
           <line x1={0} x2={W} y1={py(0)} y2={py(0)} stroke="#3a3a3a" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
           <polyline points={curve.map((v, i) => `${px(i)},${py(v)}`).join(' ')} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
@@ -377,10 +377,10 @@ export function RatioPlayground() {
       </div>
       <p className="mt-3 text-[14px] leading-relaxed text-soft">
         {Math.abs(winRate - needed) < 0.01
-          ? `At 1 : ${ratio}, winning ${Math.round(winRate * 100)}% of the time only breaks even.`
+          ? `At 1\u00a0:\u00a0${ratio}, winning ${Math.round(winRate * 100)}% of the time only breaks even.`
           : winRate > needed
-          ? `Winning ${Math.round(winRate * 100)}% of the time at 1 : ${ratio} comes out ahead${winRate < 0.5 ? ', even though you lose more trades than you win' : ''}.`
-          : `At 1 : ${ratio} you need to win more than ${Math.round(needed * 100)}% of the time. ${Math.round(winRate * 100)}% loses money, slowly but surely.`}{' '}
+          ? `Winning ${Math.round(winRate * 100)}% of the time at 1\u00a0:\u00a0${ratio} comes out ahead${winRate < 0.5 ? ', even though you lose more trades than you win' : ''}.`
+          : `At 1\u00a0:\u00a0${ratio} you need to win more than ${Math.round(needed * 100)}% of the time. ${Math.round(winRate * 100)}% loses money, slowly but surely.`}{' '}
         <span className="text-muted">R is what you risk on each trade: a loss is −1R, a win is +{ratio}R.</span>
       </p>
     </div>

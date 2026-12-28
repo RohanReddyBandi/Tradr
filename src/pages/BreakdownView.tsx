@@ -88,7 +88,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
   const priceRange = useMemo(() => {
     const prices = allCandles.flatMap((c) => [c.low, c.high])
     if (b.plan) prices.push(b.plan.stop, b.plan.target)
-    if (b.best) prices.push(b.best.stop, b.best.target)
+    if (b.best) prices.push(b.best.stop, b.best.target ?? b.best.stop)
     return { min: Math.min(...prices), max: Math.max(...prices) }
   }, [allCandles, b.plan, b.best])
   const visibleCandles = useMemo(() => allCandles.slice(0, shown), [allCandles, shown])
@@ -184,7 +184,7 @@ export function BreakdownView({ review, you, onSettle, onNext, onLearn }: Props)
                   showFindings={done}
                   activeId={activeId}
                   levels={b.plan && { stop: b.plan.stop, target: b.plan.target }}
-                  best={b.best && { stop: b.best.stop, target: b.best.target }}
+                  best={b.best}
                   exit={b.result && { index: entryIndex + 1 + b.result.exit.index, price: b.result.exit.price }}
                   mine={review.markup?.drawings ?? null}
                   mineStatus={mineStatus}
@@ -393,8 +393,11 @@ function BestLevelsSection({ b, best }: { b: Breakdown; best: BestLevels }) {
   const made = best.result.pnl >= 0 ? `made ${formatMoney(best.result.pnl)}` : `lost ${formatMoney(-best.result.pnl)}`
 
   let text: string
-  if (!best.movedYourWay) {
-    text = `Price never really moved your way before breaking the logical stop at ${best.logicalStop.toFixed(2)}, just past the recent swing. The best you could do was a small, planned loss there: with the same ${position} position, a stop at ${best.stop.toFixed(2)} would have ${made}. Sometimes the best trade is a quick exit.`
+  const logical = `the logical stop at ${best.logicalStop.toFixed(2)}, just past the recent swing`
+  if (best.target === null && best.result.exit.reason === 'stop') {
+    text = `Price never really moved your way before breaking ${logical}. The best you could do was a planned loss: with the same ${position} position, a stop there would have ${made}. Sometimes the best trade is a quick exit.`
+  } else if (best.target === null) {
+    text = `Price never really moved your way, but it never reached ${logical}, either. There was no move to catch: with the same ${position} position, holding on with a stop there would have ${made}.`
   } else {
     text = `In hindsight, the best take profit was ${best.target.toFixed(2)}, just inside the ${extreme} of ${best.peak.toFixed(2)} on day ${best.peakDay}, and the best stop was ${best.stop.toFixed(2)}, just past the deepest ${dip} on the way there. With the same ${position} position, those levels would have ${made}.`
   }
@@ -611,15 +614,23 @@ function AccuracyCard({ plan, best }: { plan: TradePlan; best: BestLevels }) {
             <div className="flex items-baseline justify-between gap-2 text-[13px]">
               <span className="text-soft">{row.name}</span>
               <span className="font-mono text-[12px] text-muted">
-                {row.yours.toFixed(2)} → best {row.best.toFixed(2)}
-                <span className="ml-2 text-[13px] text-neutral-100">{row.accuracy === null ? '—' : `${Math.round(row.accuracy * 100)}%`}</span>
+                {row.yours.toFixed(2)}
+                {row.best === null || row.accuracy === null ? (
+                  ' · no move your way'
+                ) : (
+                  <>
+                    {' '}
+                    → best {row.best.toFixed(2)}
+                    <span className="ml-2 text-[13px] text-neutral-100">{Math.round(row.accuracy * 100)}%</span>
+                  </>
+                )}
               </span>
             </div>
-            <div className="mt-1.5 h-1 rounded-full bg-neutral-800">
-              {row.accuracy !== null && (
+            {row.accuracy !== null && (
+              <div className="mt-1.5 h-1 rounded-full bg-neutral-800">
                 <div className={`h-full rounded-full ${accuracyColor(row.accuracy)}`} style={{ width: `${Math.max(4, row.accuracy * 100)}%` }} />
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ))}
       </div>

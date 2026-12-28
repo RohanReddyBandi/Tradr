@@ -17,7 +17,7 @@ import {
   type Direction,
   type TradePlan,
 } from '../lib/trade'
-import { formatMoney, formatShare } from '../format'
+import { formatMoney, formatRatio, formatShare } from '../format'
 
 interface Props {
   pending: PendingTrade
@@ -372,7 +372,7 @@ export function TradeSetupView({ pending, balance, onConfirm, onLeave, onCancel 
             <div className="grid grid-cols-3 divide-x divide-edge rounded-2xl border border-edge bg-card py-3 text-center">
               <Summary label="At risk" value={problem ? '—' : `−${formatMoney(risk)}`} tone="text-down" note={problem ? '' : `${((risk / balance) * 100).toFixed(1)}% of balance`} />
               <Summary label="Reward" value={problem ? '—' : `+${formatMoney(reward)}`} tone="text-up" />
-              <Summary label="Risk : reward" value={problem || risk === 0 ? '—' : `1 : ${(reward / risk).toFixed(1)}`} tone="text-white" />
+              <Summary label="Risk : reward" value={problem || risk === 0 ? '—' : formatRatio(reward / risk)} tone="text-white" />
             </div>
 
             {/* At the bottom, and it sticks there while the rest scrolls. */}

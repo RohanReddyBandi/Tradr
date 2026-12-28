@@ -23,7 +23,8 @@ function finished(number: number) {
   const plan = { direction, entry, size: 1000, stop: out(textbook.stop, rng.range(0.4, 1.3)), target: out(textbook.target, rng.range(0.6, 1.2)) } as const
   const b = analyze(card, direction === 'short' ? 'sell' : 'buy', plan, 1000)
   const all = [...card.candles, ...card.future]
-  const prices = [...all.flatMap((c) => [c.low, c.high]), plan.stop, plan.target, b.best!.stop, b.best!.target]
+  const best = b.best!
+  const prices = [...all.flatMap((c) => [c.low, c.high]), plan.stop, plan.target, best.stop, best.target ?? best.stop]
   const [min, max] = [Math.min(...prices), Math.max(...prices)]
   const slot = SIZE / (all.length + 3)
   const project: Projector = {
@@ -47,19 +48,19 @@ function finished(number: number) {
       showFindings: true,
       activeId: null,
       levels: plan,
-      best: b.best,
+      best,
       exit,
       mine: null,
       mineFocus: null,
     }),
   )
-  const lines = { TP: plan.target, SL: plan.stop, 'Best TP': b.best!.target, 'Best SL': b.best!.stop }
+  const lines = { TP: plan.target, SL: plan.stop, ...(best.target !== null && { 'Best TP': best.target }), 'Best SL': best.stop }
   const levels = Object.entries(lines).map(([name, price]) => {
     const words = [...html.matchAll(/ y="([\d.-]+)"[^>]*>([^<]+)</g)].find(([, , text]) => text.replace(/ [\d.]+$/, '') === name)
     return { name, line: project.y(price)!, middle: Number(words![1]) - 4 }
   })
   const tags = [...html.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="(18)" rx="5"/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), width: Number(m[3]), height: Number(m[4]) }))
-  return { levels, tags, ring: around(project.x(exit.index)!, project.y(exit.price)!, 6) }
+  return { levels, tags, moved: best.target !== null, ring: around(project.x(exit.index)!, project.y(exit.price)!, 6) }
 }
 
 const cards = Array.from({ length: 250 }, (_, k) => finished(k + 1))
@@ -71,8 +72,12 @@ describe('the stop and target on a result chart', () => {
     expect(swapped.length, swapped.join(', ')).toBeLessThanOrEqual(cards.length * 4 * 0.01)
   })
 
+  it('have no best target when price never went your way', () => {
+    expect(cards.filter((c) => !c.moved).length).toBeGreaterThan(0)
+    expect(cards.every(({ tags, moved }) => tags.length === (moved ? 2 : 1))).toBe(true)
+  })
+
   it('leave the ring where you got out in view', () => {
-    expect(cards.every(({ tags }) => tags.length === 2)).toBe(true)
     const covered = cards.flatMap(({ tags, ring }, k) => (tags.some((tag) => overlap(tag, ring) > 8) ? [`card ${k + 1}`] : []))
     expect(covered.length, covered.join(', ')).toBeLessThanOrEqual(cards.length * 0.02)
   })

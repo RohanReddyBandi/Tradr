@@ -1,4 +1,5 @@
 import type { Bias, Candle, Shape } from '../types'
+import { formatRatio } from '../format'
 import { generateCard } from './generator'
 import { SETUPS } from './setups'
 import { makeRng } from './random'
@@ -71,7 +72,7 @@ export function gradeExits(candles: Candle[], plan: TradePlan): ExitGrade {
   const pastObstacle = review.obstacle !== null && (plan.target - review.obstacle) * sign(plan.direction) > 0.3 * atr
   const stop = STOP_POINTS[review.stop]
   const target = TARGET_POINTS[review.target] * (pastObstacle ? 0.6 : 1)
-  const ratio = `1 : ${review.ratio.toFixed(1)}`
+  const ratio = formatRatio(review.ratio)
   const targetWords =
     review.target === 'poor-ratio'
       ? `${ratio}: closer than the stop`

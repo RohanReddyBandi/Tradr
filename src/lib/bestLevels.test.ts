@@ -21,7 +21,6 @@ const flip = (c: Candle): Candle => ({ time: c.time, open: 200 - c.open, close: 
 describe('bestLevels', () => {
   it('puts the best target just inside the high and the best stop just past the dip before it', () => {
     const best = bestLevels(history, future, long)
-    expect(best.movedYourWay).toBe(true)
     expect(best.peak).toBe(110.5)
     expect(best.peakDay).toBe(3)
     expect(best.target).toBeCloseTo(110.3) // 0.1 ATR inside the high
@@ -33,7 +32,7 @@ describe('bestLevels', () => {
     const best = bestLevels(history, future, long)
     expect(best.targetAccuracy).toBeCloseTo(10 / 10.3) // $10 away vs $10.30: nearly perfect
     expect(best.stopAccuracy).toBeCloseTo(2.7 / 5) // $5 away vs $2.70: almost twice as wide as it needed to be
-    const perfect = bestLevels(history, future, { ...long, stop: best.stop, target: best.target })
+    const perfect = bestLevels(history, future, { ...long, stop: best.stop, target: best.target! })
     expect(perfect.stopAccuracy).toBe(1)
     expect(perfect.targetAccuracy).toBe(1)
   })
@@ -45,12 +44,21 @@ describe('bestLevels', () => {
     expect(best.stopAccuracy).toBeCloseTo(2.7 / 5)
   })
 
-  it('recommends a small loss at the logical stop when price never went your way', () => {
+  it('has no best target when price never went your way, only a planned loss at the logical stop', () => {
     const falling = [bar(100, 100.3, 96, 96.5, 20), bar(96.5, 97, 88, 88.5, 21)]
     const best = bestLevels(history, falling, long)
-    expect(best.movedYourWay).toBe(false)
-    expect(best.stop).toBe(best.logicalStop)
+    expect(best.target).toBeNull()
     expect(best.targetAccuracy).toBeNull()
+    expect(best.stop).toBe(best.logicalStop)
     expect(best.result.exit.reason).toBe('stop')
+  })
+
+  it('holds to the end when price went nowhere at all', () => {
+    const quiet = [bar(100, 100.4, 99.2, 99.6, 20), bar(99.6, 100.2, 98.8, 99, 21)]
+    for (const best of [bestLevels(history, quiet, long), bestLevels(history.map(flip), quiet.map(flip), { ...long, direction: 'short', stop: 105, target: 90 })]) {
+      expect(best.target).toBeNull()
+      expect(best.result.exit.reason).toBe('end')
+      expect(best.result.pnl).toBeCloseTo(-20)
+    }
   })
 })

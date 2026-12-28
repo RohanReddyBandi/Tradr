@@ -1,4 +1,5 @@
 import type { Candle } from '../types'
+import { formatRatio } from '../format'
 import { averageTrueRange, riskAndReward, sign, type TradePlan } from './trade'
 
 // Grades your stop loss and take profit, and explains why.
@@ -111,12 +112,12 @@ export function reviewStopAndTarget(candles: Candle[], plan: TradePlan): StopTar
   else if (ratio <= 4) target = 'solid'
   else target = 'ambitious'
 
-  const ratioText = ratio.toFixed(1)
+  const ratioText = formatRatio(ratio)
   const targetText = {
-    'poor-ratio': `Your target was closer than your stop (1 : ${ratioText}), so you’d need to be right more than half the time just to break even.`,
-    'thin-ratio': `1 : ${ratioText} risk/reward is thin; most traders look for at least 1 : 2.`,
-    solid: `1 : ${ratioText} risk/reward is solid.`,
-    ambitious: `1 : ${ratioText} is ambitious: a target that far away rarely gets hit within a month.`,
+    'poor-ratio': `Your target was closer than your stop (${ratioText}), so you’d need to be right more than half the time just to break even.`,
+    'thin-ratio': `${ratioText} risk/reward is thin; most traders look for at least 1\u00a0:\u00a02.`,
+    solid: `${ratioText} risk/reward is solid.`,
+    ambitious: `${ratioText} is ambitious: a target that far away rarely gets hit within a month.`,
   }[target]
 
   const touching = marks.touching?.price ?? null

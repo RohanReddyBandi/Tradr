@@ -90,7 +90,7 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
 
           <div className="mt-7 grid gap-4 sm:grid-cols-2">
             <InfoCard title="Risk : reward">
-              What you could make divided by what you could lose. At 1 : 2 a win pays twice what a loss costs, so you can be wrong more often than you&rsquo;re
+              What you could make divided by what you could lose. At 1&nbsp;:&nbsp;2 a win pays twice what a loss costs, so you can be wrong more often than you&rsquo;re
               right and still come out ahead.
             </InfoCard>
             <InfoCard title="The trap" tone="amber">

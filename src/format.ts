@@ -18,6 +18,10 @@ export function formatR(r: number) {
   return `${sign}${Math.abs(rounded).toFixed(1)}R`
 }
 
+// "1 : 2.6": what you could make for each dollar at risk. Its spaces don't break, so
+// it never ends up on two lines.
+export const formatRatio = (ratio: number) => `1\u00a0:\u00a0${ratio.toFixed(1)}`
+
 // "+4.2%" or "−1.8%"
 export function formatSignedPercent(percent: number) {
   const rounded = Math.round(percent * 10) / 10

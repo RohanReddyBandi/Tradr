@@ -12,7 +12,7 @@ import { ExitLines } from './ExitCharts'
 import { bringIntoView } from './bringIntoView'
 import { RunOver } from './RunOver'
 import { ScoreBars } from './ScoreBars'
-import { formatR } from '../../format'
+import { formatR, formatRatio } from '../../format'
 
 interface Props {
   onRoundDone: (score: number) => void
@@ -163,7 +163,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
   const reward = Math.abs(target - entry)
   const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null
 
-  const ratio = <Readout label="Risk : reward" value={risk > 0 ? `1 : ${(reward / risk).toFixed(1)}` : '—'} tone="text-white" />
+  const ratio = <Readout label="Risk : reward" value={risk > 0 ? formatRatio(reward / risk) : '—'} tone="text-white" />
   const mainButton = (
     <button
       type="button"

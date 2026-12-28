@@ -16,7 +16,7 @@ export type Outcome = 'win' | 'loss' | 'flat'
 
 export const GRADE_LABEL: Record<Grade, string> = {
   'good-read': 'Good read',
-  'poor-read': 'Poor read',
+  'poor-read': 'Bad read',
   'no-edge': 'No edge',
   'good-pass': 'Good pass',
   'missed-setup': 'Missed setup',
@@ -155,8 +155,8 @@ export function findingsToDraw(card: ChartCard, findings: Finding[], activeId: s
 function headlineFor(grade: Grade, outcome: Outcome): string {
   const lines: Record<Grade, Record<Outcome, string>> = {
     'good-read': { win: 'Good read, and it paid', loss: 'Good read, unlucky result', flat: 'Good read, no follow-through' },
-    'poor-read': { win: 'Bad read, got lucky', loss: 'Bad read, and it cost you', flat: 'Bad read, no damage done' },
-    'no-edge': { win: 'No edge, got lucky', loss: 'No edge, and it cost you', flat: 'No edge, no result' },
+    'poor-read': { win: 'Bad read, got lucky', loss: 'Bad read, and it cost you', flat: 'Bad read, went nowhere' },
+    'no-edge': { win: 'No edge, got lucky', loss: 'No edge, and it cost you', flat: 'No edge, went nowhere' },
     'good-pass': { win: 'Good pass', loss: 'Good pass', flat: 'Good pass' },
     'missed-setup': { win: 'Missed setup, and it paid off', loss: 'Missed setup, but it failed anyway', flat: 'Missed setup, no harm done' },
   }
@@ -219,7 +219,7 @@ function callTextFor(
     'poor-read': {
       win: 'You made money, but the chart was pointing the other way. That is luck, not an edge you can repeat.',
       loss: 'The setup played out, against you.',
-      flat: 'No damage this time, but the odds were against you.',
+      flat: 'It went nowhere this time, but the odds were against you.',
     },
     'no-edge': {
       win: 'You got paid on a coin flip. Over many trades, bets without an edge add up to nothing.',

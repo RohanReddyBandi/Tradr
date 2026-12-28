@@ -403,7 +403,8 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
    the result), and `lib/riskReview.ts` judges where you put your stop and target.
    `lib/bestLevels.ts` then works out, with hindsight, where they should have gone: the
    best target sits just inside the best price reached before the idea broke, and the best
-   stop just past the deepest dip on the way there.
+   stop just past the deepest dip on the way there. When price never went your way, there's
+   no best target, only a planned loss at the logical stop.
 5. `pages/BreakdownView.tsx` replays the future candles, then `components/Markup.tsx`
    draws the patterns on the chart.
 6. The pattern scanner (`lib/chartPatterns.ts`) reads the same candles with no answer

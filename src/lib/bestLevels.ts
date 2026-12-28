@@ -1,5 +1,5 @@
 import type { Candle } from '../types'
-import { averageTrueRange, sign, simulateTrade, type TradePlan, type TradeResult } from './trade'
+import { averageTrueRange, cents, sign, simulateTrade, type TradePlan, type TradeResult } from './trade'
 
 // After the replay: where the stop loss and take profit SHOULD have gone, and
 // how close yours were. This uses hindsight (the replay candles), so nobody
@@ -17,14 +17,13 @@ import { averageTrueRange, sign, simulateTrade, type TradePlan, type TradeResult
 
 export interface BestLevels {
   stop: number
-  target: number
+  target: number | null // null when price never went your way by even half an ATR: there was no move to catch
   peak: number // the best price reached before the idea broke
   peakDay: number // the replay day it was reached (1 = the first day)
   logicalStop: number // just past the recent swing, knowable before the trade
-  movedYourWay: boolean // did price go your way by at least half an ATR?
   stopAccuracy: number // 0 to 1: how close your stop's distance was to the best one's
-  targetAccuracy: number | null // 0 to 1, or null when there was no move to target
-  result: TradeResult // what the best levels would have made, with the same position size
+  targetAccuracy: number | null // 0 to 1, or null when there's no best target
+  result: TradeResult // what the best levels would have made (just the stop, if there's no target), with the same position size
 }
 
 const SWING_LOOKBACK = 10
@@ -67,34 +66,28 @@ export function bestLevels(candles: Candle[], future: Candle[], plan: TradePlan)
     }
   }
 
-  const movedYourWay = better(peak) - better(entry) >= 0.5 * atr
-  let stop: number
-  let target: number
-  if (movedYourWay) {
-    target = peak - s * 0.1 * atr
+  // If price never really went your way, the best you could do was a planned loss at the logical stop.
+  let stop = logicalStop
+  let target: number | null = null
+  if (better(peak) - better(entry) >= 0.5 * atr) {
+    target = cents(peak - s * 0.1 * atr)
     // Just past the deepest dip, but no closer than half an ATR and no wider than the logical stop.
     const underDip = better(worstBeforePeak) - 0.1 * atr
     stop = s * Math.min(better(entry) - 0.5 * atr, Math.max(better(logicalStop), underDip))
-  } else {
-    // Price never really went your way: the best you could do was a small loss at the logical stop.
-    stop = logicalStop
-    target = entry + s * Math.max(0.5 * atr, better(peak) - better(entry))
   }
-  stop = Math.round(stop * 100) / 100
-  target = Math.round(target * 100) / 100
+  stop = cents(stop)
 
   // Same position size as your trade, so the two results compare fairly.
-  const result = simulateTrade({ ...plan, stop, target }, future)
+  const result = simulateTrade({ ...plan, stop, target: target ?? s * Infinity }, future)
 
   return {
     stop,
     target,
     peak,
     peakDay: peakIndex + 1,
-    logicalStop: Math.round(logicalStop * 100) / 100,
-    movedYourWay,
+    logicalStop: cents(logicalStop),
     stopAccuracy: accuracy(plan.stop, stop, entry),
-    targetAccuracy: movedYourWay ? accuracy(plan.target, target, entry) : null,
+    targetAccuracy: target === null ? null : accuracy(plan.target, target, entry),
     result,
   }
 }

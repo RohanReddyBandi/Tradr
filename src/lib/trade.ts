@@ -41,7 +41,7 @@ export function averageTrueRange(candles: Candle[], count = 14) {
   return total / Math.max(1, recent.length - 1)
 }
 
-const cents = (n: number) => Math.round(n * 100) / 100
+export const cents = (n: number) => Math.round(n * 100) / 100
 
 // Until you change it, a trade uses this share of your balance.
 export const DEFAULT_POSITION_SHARE = 0.1

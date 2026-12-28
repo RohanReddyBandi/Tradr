@@ -18,7 +18,7 @@ interface Props {
   showFindings: boolean // patterns are drawn once the replay is done
   activeId: string | null // the pattern chip being hovered or tapped
   levels: { stop: number; target: number } | null // your stop loss and take profit
-  best: { stop: number; target: number } | null // where they should have gone, in hindsight (shown once the replay is done)
+  best: { stop: number; target: number | null } | null // where they should have gone, in hindsight (shown once the replay is done; no target if price never went your way)
   exit: { index: number; price: number } | null // where the trade closed (candle index, price)
   mine: Drawing[] | null // what you drew on the setup chart
   mineStatus?: DrawingStatus // how each drawing was graded (once the replay is done)
@@ -72,7 +72,7 @@ export function Markup({
         { key: 'SL', y: y(levels.stop), color: COLORS.down },
       ]
     : []
-  const hindsight = showFindings && best ? [bestLevel('TP', best.target, COLORS.up), bestLevel('SL', best.stop, COLORS.down)] : []
+  const hindsight = showFindings && best ? [...(best.target === null ? [] : [bestLevel('TP', best.target, COLORS.up)]), bestLevel('SL', best.stop, COLORS.down)] : []
   function bestLevel(name: string, price: number, color: string) {
     // The price goes in the tag when there's room for it beside your own "SL" and "TP".
     // (It's also in the list under the chart.)
