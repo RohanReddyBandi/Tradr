@@ -72,11 +72,34 @@ describe('scenarios', () => {
     expect(scoreScenario(s, {}).total).toBe(0)
   })
 
-  it('reads the trend', () => {
-    const up = Array.from({ length: 60 }, (_, i) => ({ time: i, open: 100 + i, close: 100.8 + i, high: 101.2 + i, low: 99.6 + i }))
-    expect(trendOf(up)).toBe('up')
-    const flat = Array.from({ length: 60 }, (_, i) => ({ time: i, open: 100, close: i % 2 ? 101 : 99, high: 101.5, low: 98.5 }))
-    expect(trendOf(flat)).toBe('sideways')
+  it('reads the trend the way you would, and only when it’s clear', () => {
+    // A chart that goes through these prices, evenly spaced.
+    const through = (...stops: number[]) =>
+      Array.from({ length: 60 }, (_, i) => {
+        const at = (i / 59) * (stops.length - 1)
+        const k = Math.min(stops.length - 2, Math.floor(at))
+        const close = stops[k] + (stops[k + 1] - stops[k]) * (at - k)
+        return { time: i, open: close - 0.3, close, high: close + 0.6, low: close - 0.9 }
+      })
+    expect(trendOf(through(100, 150))).toBe('up')
+    expect(trendOf(through(150, 120, 130, 100))).toBe('down')
+    expect(trendOf(through(100, 120, 100, 120, 100, 120, 105))).toBe('sideways')
+    // Up and all the way back, a deep V, and a climb that mostly came undone: anyone could argue.
+    expect(trendOf(through(100, 150, 102))).toBeNull()
+    expect(trendOf(through(150, 100, 148))).toBeNull()
+    expect(trendOf(through(100, 150, 115))).toBeNull()
+  })
+
+  it('never calls a trend that the two sides of the chart disagree with', () => {
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+    for (let seed = 1; seed <= 250; seed++) {
+      const { trend, candles, name } = makeScenario(null, seed)
+      const height = Math.max(...candles.map((c) => c.high)) - Math.min(...candles.map((c) => c.low))
+      const climbed = (mean(candles.slice(-3).map((c) => c.close)) - mean(candles.slice(0, 3).map((c) => c.close))) / height
+      if (trend === 'up') expect(climbed, `${seed} ${name}`).toBeGreaterThan(0.3)
+      if (trend === 'down') expect(climbed, `${seed} ${name}`).toBeLessThan(-0.3)
+      if (trend === 'sideways') expect(Math.abs(climbed), `${seed} ${name}`).toBeLessThan(0.3)
+    }
   })
 })
 

@@ -17,6 +17,7 @@ import { questionChartHeight, useWidth } from '../../components/chartScale'
 import { averageTrueRange } from '../../lib/trade'
 import { aOrAn, the } from '../../lib/words'
 import { LEARN } from '../../theme'
+import { bringIntoView } from './bringIntoView'
 
 type Step = 'trend' | 'pattern' | 'lines' | 'candle' | 'call'
 
@@ -24,7 +25,7 @@ const STEP_NAME: Record<Step, string> = { trend: 'Trend', pattern: 'Pattern', li
 const TREND_WORDS: Record<Trend, { label: string; why: string }> = {
   up: { label: 'Uptrend', why: 'The left side of the chart sits well below the right: price has been climbing.' },
   down: { label: 'Downtrend', why: 'The left side of the chart sits well above the right: price has been falling.' },
-  sideways: { label: 'Sideways', why: 'Both sides of the chart sit at about the same level: price has gone nowhere.' },
+  sideways: { label: 'Sideways', why: 'Price has swung up and down, but both sides of the chart sit at about the same level.' },
 }
 const CALL_WORDS: Record<Call, string> = { buy: 'Buy', sell: 'Sell', skip: 'Skip' }
 
@@ -90,6 +91,11 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
   const [shown, setShown] = useState(0) // replayed candles
   const [scores, setScores] = useState<number[]>([])
   const [runOver, setRunOver] = useState(false)
+  // What to slide into view on a small screen, where it doesn't all fit.
+  const topPart = useRef<HTMLElement>(null)
+  const chartPart = useRef<HTMLDivElement>(null)
+  const questionPart = useRef<HTMLElement>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
 
   const step = steps[stepIndex]
   const done = (st: Step) => answers[st === 'lines' ? 'lines' : st] !== undefined
@@ -114,6 +120,14 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
       setScores((xs) => [...xs, total])
       onScenarioDone?.(total)
     }
+    // Your result and the next button, or the chart if the rest of it is about to play out.
+    requestAnimationFrame(() => bringIntoView(patch.call ? chartPart.current : nextButton.current))
+  }
+
+  function nextQuestion() {
+    setStepIndex((k) => k + 1)
+    const drawing = steps[stepIndex + 1] === 'lines' // on the chart, so that's what you need to see
+    setTimeout(() => bringIntoView(drawing ? chartPart.current : questionPart.current), 200) // once the last one has faded out
   }
 
   function nextScenario() {
@@ -127,6 +141,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
     setAnswers({})
     setDrawings([])
     setShown(0)
+    requestAnimationFrame(() => bringIntoView(topPart.current))
   }
 
   function newRun() {
@@ -199,7 +214,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
-      <section className="min-w-0">
+      <section ref={topPart} className="min-w-0">
         <div className="mb-1.5 flex items-center justify-between gap-3 lg:mb-3">
           <span className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">
             {runLength ? `Chart ${Math.min(index + 1, runLength)} of ${runLength}` : `Scenario ${index + 1}`}
@@ -210,7 +225,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
           </button>
         </div>
         {s.real && <TickerChip real={s.real} show={showTicker || allDone} revealed={allDone} onToggle={allDone ? null : toggleTicker} showing={showTicker} />}
-        <div className="rounded-3xl border border-edge bg-[#07090c] px-1.5 py-2">
+        <div ref={chartPart} className="rounded-3xl border border-edge bg-[#07090c] px-1.5 py-2">
           <AnnotatedChart
             key={`${runSeed}-${index}`}
             candles={allDone ? [...s.candles, ...s.future.slice(0, shown)] : s.candles}
@@ -282,7 +297,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
         </div>
       </section>
 
-      <aside className="mt-4 lg:mt-9">
+      <aside ref={questionPart} className="mt-4 lg:mt-9">
         {/* Where you are: one pill per question, all on one line. */}
         <ol className="flex flex-wrap gap-1" aria-label="Questions">
           {steps.map((st, k) => {
@@ -385,8 +400,9 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
           {/* Next question, or the wrap-up once the call is made. */}
           {done(step) && !allDone && (
             <button
+              ref={nextButton}
               type="button"
-              onClick={() => setStepIndex((k) => k + 1)}
+              onClick={nextQuestion}
               className="mt-4 h-12 w-full rounded-2xl bg-up text-[16px] font-semibold text-black transition-colors hover:bg-[#5fe6ab]"
             >
               Next: {STEP_NAME[steps[stepIndex + 1]]}

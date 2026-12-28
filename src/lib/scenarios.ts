@@ -49,18 +49,34 @@ export interface Scenario {
 // The trend
 // ---------------------------------------------------------------------------
 
-// Compare the first third of the chart with the last third (leaving out the
-// final few candles, where the pattern itself happens), in normal days' moves.
+// Which way price has gone, judged the way you'd see it: everything here is a
+// share of the chart's height. Three looks have to agree, or it's too close to
+// call and the question isn't asked:
+//   ends:   where price started against where it is now
+//   line:   how far the best straight line through the chart climbs or falls
+//   thirds: the first third of the chart against the last
+// Going sideways also means going back and forth. A drop and a climb back up
+// end level too, but nobody would call that sideways.
 export function trendOf(candles: Candle[]): Trend | null {
   const n = candles.length
+  const [top, bottom] = [Math.max(...candles.map((c) => c.high)), Math.min(...candles.map((c) => c.low))]
+  const at = candles.map((c) => (c.close - bottom) / (top - bottom)) // 0 at the bottom of the chart, 1 at the top
+  const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length
+
+  const ends = mean(at.slice(-3)) - mean(at.slice(0, 3))
   const third = Math.floor(n / 3)
-  const mean = (cs: Candle[]) => cs.reduce((s, c) => s + c.close, 0) / cs.length
-  const atr = averageTrueRange(candles, n - 1)
-  const move = (mean(candles.slice(n - third - 4, n - 4)) - mean(candles.slice(0, third))) / atr
-  if (move > 4) return 'up'
-  if (move < -4) return 'down'
-  if (Math.abs(move) < 1.5) return 'sideways'
-  return null // somewhere in between: too close to call fairly
+  const thirds = mean(at.slice(-third)) - mean(at.slice(0, third))
+  const [middle, average] = [(n - 1) / 2, mean(at)]
+  const slope = at.reduce((sum, y, x) => sum + (x - middle) * (y - average), 0) / at.reduce((sum, _, x) => sum + (x - middle) ** 2, 0)
+  const line = slope * (n - 1)
+
+  if (ends > 0.35 && line > 0.4 && thirds > 0.25) return 'up'
+  if (ends < -0.35 && line < -0.4 && thirds < -0.25) return 'down'
+  // Trips between the top third and the bottom third of the chart.
+  const visits = at.map((y) => (y > 2 / 3 ? 'top' : y < 1 / 3 ? 'bottom' : null)).filter((v) => v !== null)
+  const trips = visits.filter((v, k) => k > 0 && v !== visits[k - 1]).length
+  if (Math.abs(ends) < 0.25 && Math.abs(line) < 0.25 && trips >= 3) return 'sideways'
+  return null
 }
 
 // ---------------------------------------------------------------------------

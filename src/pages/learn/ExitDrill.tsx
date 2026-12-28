@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { buzz } from '../../device'
 import { annotate, illustrativeVolume } from '../../lib/annotate'
@@ -9,6 +9,7 @@ import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { TradeLines } from '../../components/TradeLines'
 import { questionChartHeight } from '../../components/chartScale'
 import { ExitLines } from './ExitCharts'
+import { bringIntoView } from './bringIntoView'
 import { formatR } from '../../format'
 
 interface Props {
@@ -32,12 +33,19 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
   const [scores, setScores] = useState<number[]>([])
   const [runOver, setRunOver] = useState(false)
   const chart = useMemo(() => makeExitChart(runSeed + index * 7919), [runSeed, index])
+  // On a small screen you've scrolled down to the button by now, but it all happens on the
+  // chart: your exits playing out, and then the next one to place.
+  const chartPart = useRef<HTMLElement>(null)
+  const showChart = () => requestAnimationFrame(() => bringIntoView(chartPart.current))
 
   function next() {
     if (scores.length >= EXIT_ROUNDS) {
       setRunOver(true)
       onRunDone(scores.reduce((a, b) => a + b, 0) / scores.length)
-    } else setIndex((i) => i + 1)
+    } else {
+      setIndex((i) => i + 1)
+      showChart()
+    }
   }
 
   function newRun() {
@@ -75,9 +83,11 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
       chart={chart}
       round={index}
       scores={scores}
+      chartPart={chartPart}
       onChecked={(score) => {
         setScores((xs) => [...xs, score])
         onRoundDone(score)
+        showChart()
       }}
       onNext={next}
       onExit={onExit}
@@ -89,12 +99,13 @@ interface RoundProps {
   chart: ReturnType<typeof makeExitChart>
   round: number
   scores: number[]
+  chartPart: RefObject<HTMLElement | null>
   onChecked: (score: number) => void
   onNext: () => void
   onExit: () => void
 }
 
-function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) {
+function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: RoundProps) {
   const { candles, future, direction, entry, textbook } = chart
   const last = candles.length - 1
   const long = direction === 'long'
@@ -154,7 +165,7 @@ function Round({ chart, round, scores, onChecked, onNext, onExit }: RoundProps) 
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
-      <section className="min-w-0">
+      <section ref={chartPart} className="min-w-0">
         <div className="mb-1.5 flex items-center justify-between gap-3 lg:mb-3">
           <span className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">
             Chart {round + 1} of {EXIT_ROUNDS}
