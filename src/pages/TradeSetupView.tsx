@@ -17,7 +17,7 @@ import {
   type Direction,
   type TradePlan,
 } from '../lib/trade'
-import { formatMoney } from '../format'
+import { formatMoney, formatShare } from '../format'
 
 interface Props {
   pending: PendingTrade
@@ -340,7 +340,7 @@ export function TradeSetupView({ pending, balance, onConfirm, onCancel }: Props)
                   className="ml-1 min-w-0 flex-1 bg-transparent font-mono text-lg outline-none"
                 />
                 <span className="shrink-0 text-xs text-muted">
-                  {Number.isFinite(sizeShare) && plan.size > 0 ? `${(sizeShare * 100).toFixed(sizeShare < 0.1 ? 1 : 0)}% of balance` : ''}
+                  {Number.isFinite(sizeShare) && plan.size > 0 ? `${formatShare(sizeShare)} of balance` : ''}
                 </span>
               </div>
               {riskShare !== null && (

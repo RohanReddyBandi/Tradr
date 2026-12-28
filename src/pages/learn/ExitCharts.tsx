@@ -322,7 +322,7 @@ export function RatioPlayground() {
         </svg>
         <div className="flex gap-6 sm:flex-col sm:gap-3 sm:text-right">
           <div>
-            <div className={`font-mono text-[26px] leading-none ${final >= 0 ? 'text-up' : 'text-down'}`}>{formatR(final)}</div>
+            <div className={`font-figures text-[26px] leading-none ${final >= 0 ? 'text-up' : 'text-down'}`}>{formatR(final)}</div>
             <div className="mt-1 text-[12px] text-muted">after 100 trades</div>
           </div>
           <div>

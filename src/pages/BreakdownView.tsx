@@ -13,7 +13,7 @@ import { ShareFailed } from '../components/ShareFailed'
 import { buzz } from '../device'
 import { findEntry } from '../lib/library'
 import { COLORS } from '../theme'
-import { dateRange, formatMoney, formatSignedMoney, formatSignedPercent } from '../format'
+import { dateRange, formatMoney, formatShare, formatSignedMoney, formatSignedPercent } from '../format'
 import type { BestLevels } from '../lib/bestLevels'
 import { LEARN } from '../lib/place'
 import { riskAndReward, sign, type TradePlan, type TradeResult } from '../lib/trade'
@@ -512,7 +512,7 @@ function ResultCard({ b, movePct, live, liveMissed, balanceBefore, again, onShar
       <div className="relative rounded-3xl border border-edge bg-card px-5 py-4">
         {onShare && <ShareButton onClick={onShare} />}
         <div className="text-[13px] font-medium text-soft">You skipped</div>
-        <div className="mt-2 font-mono text-[40px] leading-none font-medium text-soft tabular-nums">$0.00</div>
+        <div className="mt-2 font-figures text-[40px] leading-none font-medium text-soft">$0.00</div>
         <div className="mt-3 text-[13px] text-muted">
           Price moved {formatSignedPercent(movePct)}
           {liveMissed && (
@@ -536,7 +536,7 @@ function ResultCard({ b, movePct, live, liveMissed, balanceBefore, again, onShar
     <div className="relative rounded-3xl border border-edge bg-card px-5 py-4">
       {onShare && <ShareButton onClick={onShare} />}
       <div className={`text-[13px] font-medium ${live.closed ? tone : 'text-soft'}`}>{verdict}</div>
-      <div className={`mt-2 font-mono text-[40px] leading-none font-medium tabular-nums ${tone}`}>{amount}</div>
+      <div className={`mt-2 font-figures text-[40px] leading-none font-medium ${tone}`}>{amount}</div>
       <div className="mt-3 text-[13px] text-muted">
         {live.closed ? exitLine(b.result) : 'In the trade'} · {side} · {formatMoney(b.plan.size)} position
       </div>
@@ -552,9 +552,9 @@ function MoneyMath({ plan, result, balanceBefore }: { plan: TradePlan; result: T
   const shares = plan.size / plan.entry
   const perShare = (result.exit.price - plan.entry) * sign(plan.direction) // what each share made (or lost)
   const onPosition = (perShare / plan.entry) * 100
-  const ofBalance = (plan.size / balanceBefore) * 100
+  const ofBalance = plan.size / balanceBefore
   const onBalance = (result.pnl / balanceBefore) * 100
-  const share = ofBalance >= 99.95 ? 'all of your balance' : `${ofBalance.toFixed(ofBalance < 10 ? 1 : 0)}% of your balance`
+  const share = ofBalance >= 0.9995 ? 'all of your balance' : `${formatShare(ofBalance)} of your balance`
   return (
     <div className="mt-3 border-t border-edge pt-3 text-[13px] leading-relaxed text-muted">
       <div className="font-mono">

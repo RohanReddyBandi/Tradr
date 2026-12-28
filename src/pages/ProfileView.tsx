@@ -54,7 +54,7 @@ export function ProfileView({ profile: p, username, waiting = false, trouble = C
             <section className="mt-8 rounded-3xl border border-edge bg-card px-5 py-4">
               <h2 className="text-[14px] text-soft">Paper balance</h2>
               <div className="mt-1 flex items-baseline justify-between gap-3">
-                <span className="font-mono text-[28px] font-medium">{p.balance.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}</span>
+                <span className="font-figures text-[28px] font-medium">{p.balance.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}</span>
                 {p.balance !== START && (
                   <span className={`font-mono text-[16px] ${p.balance > START ? 'text-up' : 'text-down'}`}>{formatSignedPercent(((p.balance - START) / START) * 100)}</span>
                 )}

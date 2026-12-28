@@ -25,6 +25,12 @@ export function formatSignedPercent(percent: number) {
   return `${sign}${Math.abs(rounded).toFixed(1)}%`
 }
 
+// How much of your balance something is: "0.5%", "10%", "12%".
+export function formatShare(share: number) {
+  const percent = Math.round(share * 1000) / 10
+  return `${percent.toFixed(percent >= 10 || Number.isInteger(percent) ? 0 : 1)}%`
+}
+
 // "Mar 1 – Jun 30, 2023", or "Dec 2, 2022 – Feb 1, 2023" across a new year.
 export function dateRange(from: string, to: string) {
   const f = new Date(`${from}T00:00:00Z`)

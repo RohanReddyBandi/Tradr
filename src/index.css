@@ -2,10 +2,21 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
+/* The monospaced font gives "." and "," as much room as a digit, which in big
+   type looks like a space ("$55 .24"). There, those two come from the text font. */
+@font-face {
+  font-family: 'Geist Marks';
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+2C, U+2E;
+}
+
 /* Design tokens. Each --color-* becomes a Tailwind color, e.g. bg-card, text-up. */
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-figures: 'Geist Marks', 'Geist Mono Variable', ui-monospace, monospace; /* big numbers */
 
   --color-base: #050505;
   --color-card: #0b0b0b;

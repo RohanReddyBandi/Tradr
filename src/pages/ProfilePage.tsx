@@ -76,7 +76,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
           <section>
             <div className="mt-5 text-[15px] text-soft">Paper balance</div>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-              <span className="font-mono text-[44px] leading-tight font-medium tracking-tight">{formatMoney(game.balance)}</span>
+              <span className="font-figures text-[44px] leading-tight font-medium tracking-tight">{formatMoney(game.balance)}</span>
               {game.balance !== STARTING_BALANCE && (
                 <span className={`font-mono text-lg ${change >= 0 ? 'text-up' : 'text-down'}`}>{formatSignedPercent(change)}</span>
               )}

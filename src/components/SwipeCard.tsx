@@ -160,7 +160,7 @@ export function SwipeCard({ card, isTop, onDecision, progress, ref }: Props) {
       <div className="flex items-end justify-between px-6 pt-4 pb-6">
         <div>
           <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Last close</div>
-          <div className="mt-1 font-mono text-[26px] leading-none font-medium">{lastClose.toFixed(2)}</div>
+          <div className="mt-1 font-figures text-[26px] leading-none font-medium">{lastClose.toFixed(2)}</div>
         </div>
         <div className="text-right">
           <DifficultyBadge difficulty={card.difficulty} />
