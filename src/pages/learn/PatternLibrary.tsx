@@ -12,7 +12,7 @@ import type { Moves } from '../../game/usePlace'
 import { PlaceLink } from '../../components/PlaceLink'
 import { PatternDetail } from './PatternDetail'
 import { measureOf } from '../../lib/annotate'
-import { aOrAn } from '../../lib/words'
+import { aOrAn, count } from '../../lib/words'
 import { Thumb } from './PatternChart'
 
 interface Props {
@@ -213,7 +213,7 @@ export function PatternLibrary({ intro, history, place, go, up, practice, scenar
       {!query && <GroupPicker kind={kind} group={group} onPick={setGroup} />}
       {query && (
         <p className="mt-4 text-[14px] text-muted" aria-live="polite">
-          {entries.length ? `${entries.length} pattern${entries.length === 1 ? '' : 's'} match “${search.trim()}”` : `Nothing matches “${search.trim()}”.`}
+          {entries.length ? `${count(entries.length, 'pattern')} match${entries.length === 1 ? 'es' : ''} “${search.trim()}”` : `Nothing matches “${search.trim()}”.`}
         </p>
       )}
 

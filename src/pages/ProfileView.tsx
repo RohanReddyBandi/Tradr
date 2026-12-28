@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { PublicProfile } from '../lib/profileLink'
+import { count } from '../lib/words'
 import { BRAND } from '../brand'
 import { Avatar } from '../components/Avatar'
 import { LogoIcon } from '../components/icons'
@@ -46,7 +47,7 @@ export function ProfileView({ profile: p, username, waiting = false, trouble = C
               ) : (
                 <>
                   <span className="block font-mono text-[56px] leading-none font-medium text-white">{p.goodReads}%</span>
-                  <span className="mt-2 block">good reads, over {p.cards.toLocaleString('en-US')} card{p.cards === 1 ? '' : 's'}</span>
+                  <span className="mt-2 block">good reads, over {count(p.cards, 'card')}</span>
                 </>
               )}
             </p>

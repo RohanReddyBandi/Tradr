@@ -9,6 +9,7 @@ import { BRAND } from '../brand'
 import { computeStats } from '../lib/stats'
 import { DRAWABLE, PRACTICE_CANDLES } from '../lib/practice'
 import { LIBRARY, findEntry } from '../lib/library'
+import { count } from '../lib/words'
 import { EquityChart } from '../components/EquityChart'
 import { ProfileRow } from '../components/ProfileRow'
 import { ShareFailed } from '../components/ShareFailed'
@@ -104,7 +105,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
           {/* Right: the numbers. */}
           <section className="mt-5 flex flex-col gap-6 lg:mt-5">
             <div className="grid grid-cols-2 gap-3">
-              <Tile label="Win rate" value={percent(stats.winRate)} note={`of ${stats.trades} trade${stats.trades === 1 ? '' : 's'}`} />
+              <Tile label="Win rate" value={percent(stats.winRate)} note={`of ${count(stats.trades, 'trade')}`} />
               <Tile
                 label="Accuracy"
                 value={percent(stats.accuracy)}
@@ -115,7 +116,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
               <Tile
                 label="Skipped winners"
                 value={String(stats.skippedWinners)}
-                note={`of ${stats.skips} skip${stats.skips === 1 ? '' : 's'}`}
+                note={`of ${count(stats.skips, 'skip')}`}
                 tone="text-amber"
               />
             </div>
@@ -155,7 +156,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
               />
               <p className="text-sm leading-relaxed text-muted">
                 {stats.markup
-                  ? `Across the ${stats.markup.trades} trade${stats.markup.trades === 1 ? '' : 's'} you marked up before entering.`
+                  ? `Across the ${count(stats.markup.trades, 'trade')} you marked up before entering.`
                   : 'Draw trendlines and levels, or name the candles, on the trade setup chart, and the Breakdown grades them.'}
               </p>
             </Section>
@@ -204,7 +205,7 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
               />
               <ScoreRow
                 name="Stops and targets placed"
-                detail={learn.exits.played ? `${learn.exits.played} charts · average ${Math.round((learn.exits.points / learn.exits.played) * 100)}%` : 'not tried yet'}
+                detail={learn.exits.played ? `${count(learn.exits.played, 'chart')} · average ${Math.round((learn.exits.points / learn.exits.played) * 100)}%` : 'not tried yet'}
                 share={learn.exits.played ? learn.exits.points / learn.exits.played : null}
               />
               <ScoreRow

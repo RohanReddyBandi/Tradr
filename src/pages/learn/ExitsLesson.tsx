@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { lessonChart, EXIT_ROUNDS } from '../../lib/exits'
+import { count } from '../../lib/words'
 import type { LearnProgress } from '../../game/useLearn'
 import { STARTING_BALANCE } from '../../game/useGame'
 import { ExitsHero, RatioPlayground, SizeFromStop, TrapCard } from './ExitCharts'
@@ -134,9 +135,9 @@ export function ExitsLesson({ progress, onRoundDone, onRunDone, onBack }: Props)
               </div>
               <p className="mt-1.5 font-mono text-[12px] text-muted">
                 {best > 0
-                  ? `Best run ${Math.round(best * 100)}% · ${progress.played} charts placed`
+                  ? `Best run ${Math.round(best * 100)}% · ${count(progress.played, 'chart')} placed`
                   : progress.played
-                    ? `${progress.played} charts placed · finish ${EXIT_ROUNDS} in a row for a score`
+                    ? `${count(progress.played, 'chart')} placed · finish ${EXIT_ROUNDS} in a row for a score`
                     : 'Not tried yet'}
               </p>
               <button

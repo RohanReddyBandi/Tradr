@@ -34,10 +34,7 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
   const [scores, setScores] = useState<number[]>([])
   const [runOver, setRunOver] = useState(false)
   const chart = useMemo(() => makeExitChart(runSeed + index * 7919), [runSeed, index])
-  // On a small screen you've scrolled down to the button by now, but it all happens on the
-  // chart: your exits playing out, and then the next one to place.
   const chartPart = useRef<HTMLElement>(null)
-  const showChart = () => requestAnimationFrame(() => bringIntoView(chartPart.current))
 
   function next() {
     if (scores.length >= EXIT_ROUNDS) {
@@ -45,7 +42,7 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
       onRunDone(scores.reduce((a, b) => a + b, 0) / scores.length)
     } else {
       setIndex((i) => i + 1)
-      showChart()
+      requestAnimationFrame(() => bringIntoView(chartPart.current))
     }
   }
 
@@ -88,7 +85,6 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
       onChecked={(score) => {
         setScores((xs) => [...xs, score])
         onRoundDone(score)
-        showChart()
       }}
       onNext={next}
       onExit={onExit}
@@ -117,6 +113,9 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
   const [shown, setShown] = useState(0)
   const [height] = useState(() => questionChartHeight())
   const moved = stop !== opening.stop && target !== opening.target
+  const chartCard = useRef<HTMLDivElement>(null)
+  const verdicts = useRef<HTMLDListElement>(null)
+  const pinned = useRef<HTMLDivElement>(null)
 
   const plan: TradePlan = { direction, entry, size: 1000, stop, target }
   // (The lines are locked once checked, so these only run then.)
@@ -152,6 +151,13 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
     const timer = setTimeout(() => setShown((n) => n + 1), shown === 0 ? 400 : 70)
     return () => clearTimeout(timer)
   }, [grade, shown, until])
+
+  // On a small screen, the chart has to be in view for that, with how you did under it if there's room.
+  useEffect(() => {
+    if (!grade) return
+    const timer = setTimeout(() => bringIntoView(chartCard.current, verdicts.current, pinned.current?.offsetHeight), 200) // once the question has faded out
+    return () => clearTimeout(timer)
+  }, [grade])
 
   function check() {
     const g = gradeExits(candles, plan)
@@ -189,7 +195,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
           </button>
         </div>
         <ScoreBars scores={scores} count={EXIT_ROUNDS} current={round} className="mt-1 mb-3" />
-        <div className="rounded-3xl border border-edge bg-[#07090c] px-1.5 py-2">
+        <div ref={chartCard} className="rounded-3xl border border-edge bg-[#07090c] px-1.5 py-2">
           <AnnotatedChart
             candles={grade ? [...candles.slice(offset), ...future.slice(0, shown)] : candles}
             slots={grade ? candles.length - offset + until + 1 : candles.length + future.length}
@@ -264,7 +270,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
               </>
             ) : (
               <>
-                <dl className="mt-3 flex flex-col gap-2">
+                <dl ref={verdicts} className="mt-3 flex flex-col gap-2">
                   <Verdict label="Stop loss" words={grade.stopWords} points={grade.stop} />
                   <Verdict label="Take profit" words={grade.targetWords} points={grade.target} />
                 </dl>
@@ -300,7 +306,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
       </aside>
 
       {/* On a phone the button stays in view under the chart, with the ratio beside it while you drag. */}
-      <div className="sticky bottom-0 -mx-4 mt-4 -mb-12 flex items-center gap-4 bg-base px-4 pt-1 pb-3 sideways:static lg:hidden">
+      <div ref={pinned} className="sticky bottom-0 -mx-4 mt-4 -mb-12 flex items-center gap-4 bg-base px-4 pt-1 pb-3 sideways:static lg:hidden">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-t from-base to-transparent sideways:hidden" />
         {!grade && <div className="min-w-24 text-center">{ratio}</div>}
         {mainButton}

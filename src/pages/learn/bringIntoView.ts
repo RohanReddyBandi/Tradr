@@ -1,13 +1,14 @@
 // On a small screen, what comes next can land past the edge. This slides the page
-// just far enough to show `element` (its top, if it's too tall to show all of it),
-// and does nothing when it's in view already.
+// just far enough to show `first` down to `last` (as much as fits, from the top),
+// and does nothing when it's in view already. A button pinned over the bottom of
+// the page takes up `pinned` of the room.
 // (scrollIntoView would move the whole page too, up under the phone's clock.)
-export function bringIntoView(element: Element | null) {
-  const box = element?.closest('[data-scrolls]')
-  if (!element || !box) return
-  const [e, b] = [element.getBoundingClientRect(), box.getBoundingClientRect()]
-  const top = e.top - 16 - b.top // below 0: the top is out of view
-  const bottom = e.bottom + 16 - b.bottom // above 0: the bottom is
+export function bringIntoView(first: Element | null, last = first, pinned = 0) {
+  const box = first?.closest('[data-scrolls]')
+  if (!first || !last || !box) return
+  const b = box.getBoundingClientRect()
+  const top = first.getBoundingClientRect().top - 16 - b.top // below 0: the top is out of view
+  const bottom = last.getBoundingClientRect().bottom + 16 + pinned - b.bottom // above 0: the bottom is
   const by = top < 0 ? top : Math.min(top, Math.max(0, bottom))
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (by) box.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' })

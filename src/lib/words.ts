@@ -1,4 +1,4 @@
-// Putting a pattern's name in a sentence.
+// Putting a pattern's name in a sentence, and counting things.
 
 // "bull flag", but still "V-bottom" and "bullish Fibonacci pullback"
 export const inSentence = (name: string) => (/^[A-Z]-/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1))
@@ -17,3 +17,6 @@ export const the = (name: string) => (isPlural(name) ? inSentence(name) : `the $
 
 // For the start of a sentence.
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+// "1 chart", "2 charts", "1,204 charts"
+export const count = (n: number, thing: string) => `${n.toLocaleString('en-US')} ${thing}${n === 1 ? '' : 's'}`

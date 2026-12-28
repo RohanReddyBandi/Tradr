@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LIBRARY } from './library'
-import { aOrAn, capital, inSentence, the } from './words'
+import { aOrAn, capital, count, inSentence, the } from './words'
 
 describe("a pattern's name in a sentence", () => {
   it('gets the right little word', () => {
@@ -23,4 +23,8 @@ describe("a pattern's name in a sentence", () => {
     expect(aOrAn('V-top')).toBe('a V-top')
     expect(inSentence('Bullish Fibonacci pullback')).toBe('bullish Fibonacci pullback')
   })
+})
+
+it('counts one chart, and more than one charts', () => {
+  expect([0, 1, 2, 1204].map((n) => count(n, 'chart'))).toEqual(['0 charts', '1 chart', '2 charts', '1,204 charts'])
 })

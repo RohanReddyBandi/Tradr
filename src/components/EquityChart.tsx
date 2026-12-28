@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { COLORS } from '../theme'
 import { formatMoney } from '../format'
+import { count } from '../lib/words'
 
 interface Props {
   equity: number[] // balance before any trade, then after each trade
@@ -109,7 +110,7 @@ export function EquityChart({ equity, start }: Props) {
         height={HEIGHT}
         tabIndex={0}
         role="img"
-        aria-label={`Balance over ${last} trades, from ${formatMoney(equity[0])} to ${formatMoney(equity[last])}. Use the arrow keys to step through trades.`}
+        aria-label={`Balance over ${count(last, 'trade')}, from ${formatMoney(equity[0])} to ${formatMoney(equity[last])}. Use the arrow keys to step through trades.`}
         onPointerMove={track}
         onPointerLeave={() => setActive(null)}
         onFocus={() => setActive(last)}
