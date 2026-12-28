@@ -132,23 +132,49 @@ describe('pages', () => {
     expect(await claim(fay, 'fay')).toBe('ok')
     await base.as(fay, 'select delete_account()')
 
-    // Ana's too, for the tests below.
+    // Ana's too, for the tests below. The name she had when it was taken down stays
+    // blocked until it's taken off the list.
     await base.db.query('update profiles set hidden = false')
+    expect(await claim(ana, 'ana_1')).toBe('not allowed')
     await base.db.query("delete from blocked_usernames where username = 'ana_1'")
     expect(await claim(ana, 'ana_1')).toBe('ok')
   })
 })
 
+describe('changing name', () => {
+  const card = (name: string, balance = 12480) => CARD.replace('Rohan', name).replace('12480', String(balance))
+  const edit = (who: string, text: string) => base.as(who, 'update profiles set card = $1', [text])
+  const tomorrow = () => base.db.query('update profiles set renamed_on = renamed_on - 1')
+
+  it('works ten times a day, however it’s done', async () => {
+    const ivy = await base.addUser('ivy@example.com')
+    await claim(ivy, 'ivy')
+    for (let k = 1; k <= 5; k++) await edit(ivy, card(`Ivy${k}`))
+    for (let k = 1; k <= 4; k++) expect(await base.as(ivy, 'select claim_username($1, $2) as a', [`ivy_${k}`, card('Ivy5')])).toEqual([{ a: 'ok' }])
+    for (let k = 6; k <= 9; k++) await edit(ivy, card(`Ivy${k}`))
+    expect(await look('ivy_4')).toBe(card('Ivy6'))
+    expect(await claim(ivy, 'ivy')).toBe('too often')
+    await expect(base.as(ivy, "update profiles set username = 'ivy'")).rejects.toThrow(/too often/)
+    await expect(base.as(ivy, 'update profiles set renames = 0')).rejects.toThrow(/permission denied/)
+
+    // Her progress is still saved, and the rest of her page still follows it.
+    expect(await store(ivy, 1, 0, card('Ivy9', 15000))).toBe(1)
+    expect(await look('ivy_4')).toBe(card('Ivy6'))
+    expect(await store(ivy, 2, 1, card('Ivy6', 15000))).toBe(2)
+    expect(await look('ivy_4')).toBe(card('Ivy6', 15000))
+
+    await tomorrow()
+    expect(await store(ivy, 3, 2, card('Ivy9', 15000))).toBe(3)
+    expect(await look('ivy_4')).toBe(card('Ivy9', 15000))
+    expect(await claim(ivy, 'ivy')).toBe('ok')
+    await base.as(ivy, 'select delete_account()')
+  })
+})
+
 describe('reports', () => {
-  interface Report {
-    reason: string
-    times: number
-    usernames: string[]
-    names: string[]
-  }
-  const reports = async () => (await base.db.query<Report>('select reason, times, usernames, names from reports order by reason')).rows
+  const reports = async () => (await base.db.query<{ reason: string; username: string; name: string; times: number }>('select reason, username, name, times from reports order by reason, name')).rows
   const report = (who: string, why: string, from: string | null = null) => base.as(from, 'select report_profile($1, $2)', [who, why])
-  const rename = (name: string) => base.as(ana, 'update profiles set card = $1', [CARD.replace('Rohan', name)])
+  const rename = (who: string, name: string) => base.as(who, 'update profiles set card = $1', [CARD.replace('Rohan', name)])
 
   it('can come from anyone, and add up on one line', async () => {
     await report('ana_1', 'name')
@@ -156,48 +182,49 @@ describe('reports', () => {
     await report('ana_1', 'pretending')
     await report('nobody', 'name')
     expect(await reports()).toEqual([
-      { reason: 'name', times: 2, usernames: ['ana_1'], names: ['Rohan'] },
-      { reason: 'pretending', times: 1, usernames: ['ana_1'], names: ['Rohan'] },
+      { reason: 'name', username: 'ana_1', name: 'Rohan', times: 2 },
+      { reason: 'pretending', username: 'ana_1', name: 'Rohan', times: 1 },
     ])
   })
 
-  it('remember what the page was called, whatever it changes to', async () => {
-    await rename('Something~Awful')
-    await report('ana_1', 'name')
-    await rename('Rohan')
-    await report('ana_1', 'name')
-    expect((await reports())[0]).toEqual({ reason: 'name', times: 4, usernames: ['ana_1'], names: ['Rohan', 'Something~Awful'] })
-  })
-
-  it("can't be crowded out", async () => {
+  it('remember what the page was called, and can’t be buried', async () => {
+    const joe = await base.addUser('joe@example.com')
+    await claim(joe, 'joe')
+    await rename(joe, 'Something~Awful')
+    await report('joe', 'name')
     for (let k = 0; k < 40; k++) {
-      await rename(`Harmless${k}`)
-      await report('ana_1', 'name', ana) // reporting herself, to use up the space
+      await rename(joe, `Harmless${k}`)
+      await report('joe', 'name', joe)
     }
-    await rename('Awful')
-    await report('ana_1', 'name')
-    const [line, ...others] = await reports()
-    expect(others).toHaveLength(1)
-    expect(line.times).toBe(45)
-    expect(line.names).toHaveLength(30)
-    expect(line.names.slice(0, 2)).toEqual(['Rohan', 'Something~Awful'])
-    expect(line.names.at(-1)).toBe('Awful')
+    const lines = (await reports()).filter((line) => line.username === 'joe')
+    expect(lines).toHaveLength(10)
+    expect(lines).toContainEqual({ reason: 'name', username: 'joe', name: 'Something~Awful', times: 1 })
+    await base.as(joe, 'select delete_account()')
   })
 
-  it('block the name a page was reported under, even if it changes before you get there', async () => {
+  it('never block a name by themselves', async () => {
     const [gus, hal] = [await base.addUser('gus@example.com'), await base.addUser('hal@example.com')]
-    await claim(gus, 'awful_name')
-    await report('awful_name', 'name')
-    await claim(gus, 'just_gus')
+    await claim(gus, 'nice_name')
+    await report('nice_name', 'name', gus)
     await claim(gus, 'gus')
     await base.db.query("update profiles set hidden = true where username = 'gus'")
-    expect(await claim(hal, 'awful_name')).toBe('not allowed')
     expect(await claim(hal, 'gus')).toBe('not allowed')
-    expect(await claim(hal, 'just_gus')).toBe('ok') // nobody complained about that one
-
-    await base.db.query("update profiles set hidden = false where username = 'gus'")
-    expect(await claim(hal, 'awful_name')).toBe('ok')
+    expect(await claim(hal, 'nice_name')).toBe('ok')
     for (const who of [gus, hal]) await base.as(who, 'select delete_account()')
+  })
+
+  it('can end with a name you’ve blocked yourself, which putting a page back up leaves alone', async () => {
+    const kim = await base.addUser('kim@example.com')
+    await claim(kim, 'kim')
+    await base.db.query("insert into blocked_usernames (username) values ('kim'), ('awful_name')")
+    await expect(base.db.query("insert into blocked_usernames (username) values ('Awful_Name')")).rejects.toThrow(/lower_case/)
+    await base.db.query("update profiles set hidden = true where username = 'kim'")
+    await base.db.query("update profiles set hidden = false where username = 'kim'")
+    expect(await look('kim')).toBe(CARD)
+    expect(await claim(kim, 'awful_name')).toBe('not allowed')
+    expect(await claim(kim, 'kim_2')).toBe('ok')
+    expect(await claim(kim, 'kim')).toBe('not allowed')
+    await base.as(kim, 'select delete_account()')
   })
 
   it("can't carry a message, and can't be read", async () => {

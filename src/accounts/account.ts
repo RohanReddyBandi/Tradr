@@ -1,5 +1,6 @@
 import { forgetSaved, isNumber, isText, readSaved, writeSaved } from '../game/saved'
 import { AccountProblem, whyOf } from './problems'
+import type { Claimed } from './server'
 import { contents, forAccount, freshSave, mergeSaves, type SaveFile } from './saveFile'
 import { sync, type Copies } from './sync'
 
@@ -23,7 +24,7 @@ export interface Server {
   signOut(): Promise<void>
   load(me: string, seen: number): Promise<{ rev: number | null; data: unknown; username: string | null; shared: boolean | null }>
   store(me: string, save: SaveFile, seen: number, page: string): Promise<number | null>
-  claimUsername(me: string, wanted: string, page: string): Promise<'ok' | 'taken' | 'not allowed'>
+  claimUsername(me: string, wanted: string, page: string): Promise<Claimed>
   sharePage(me: string, visible: boolean): Promise<void>
   deleteAccount(me: string): Promise<void>
 }
@@ -208,7 +209,7 @@ export function createAccount(download: () => Promise<Server>, pageFor: (save: S
       if (!remembered || !device) throw new AccountProblem('expired')
       const { id } = remembered
       const answer = await (await connect()).claimUsername(id, wanted, pageFor(device.read()))
-      if (answer !== 'ok') throw new AccountProblem(answer === 'taken' ? 'taken' : 'reserved')
+      if (answer !== 'ok') throw new AccountProblem(answer === 'taken' ? 'taken' : answer === 'too often' ? 'often' : 'reserved')
       if (remembered?.id === id) remember({ ...remembered, username: wanted.toLowerCase() })
     },
 

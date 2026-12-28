@@ -76,9 +76,11 @@ export interface Loaded {
   shared: boolean | null
 }
 
+export type Claimed = 'ok' | 'taken' | 'not allowed' | 'too often'
+
 export const load = async (me: string, seen: number) => (await askAs<Loaded[]>(me, 'load_save', { seen }))[0]
 export const store = (me: string, progress: SaveFile, seen: number, page: string) => askAs<number | null>(me, 'store_save', { progress, seen, page })
-export const claimUsername = (me: string, wanted: string, page: string) => askAs<'ok' | 'taken' | 'not allowed'>(me, 'claim_username', { wanted, page })
+export const claimUsername = (me: string, wanted: string, page: string) => askAs<Claimed>(me, 'claim_username', { wanted, page })
 export const sharePage = (me: string, visible: boolean) => askAs<void>(me, 'share_page', { visible })
 export const deleteAccount = (me: string) => askAs<void>(me, 'delete_account')
 

@@ -168,10 +168,11 @@ npx vite --mode accounts       # ...in another tab. Sign-in codes are printed in
 `LAUNCH.md` has the steps for making the project.
 
 **Reports.** Anyone can report a page. Reports show up in Supabase under **Table Editor →
-reports**, with everything the page was called when it was reported. To take a page down,
-find it in **profiles** and set `hidden` to true. Nobody can use that username again, or any
-other it was reported under, even if the account is deleted; setting it back to false undoes
-all of that. To close an account, delete the person under **Authentication → Users**.
+reports**, with what the page was called at the time. To take a page down, find it in
+**profiles** and set `hidden` to true. Nobody can use that username again, even if the
+account is deleted; setting it back to false undoes that. If it was reported under a
+different username, add that one to **blocked_usernames** too, in lower case. To close an
+account, delete the person under **Authentication → Users**.
 
 ## Videos for TikTok and Reels
 

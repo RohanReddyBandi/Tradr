@@ -29,6 +29,8 @@ create table if not exists public.profiles (
   shared boolean not null default true, -- theirs to turn off
   hidden boolean not null default false, -- yours: set it to true to take a page down for good
   updated_at timestamptz not null default now(),
+  renames integer not null default 0, -- how many times it's changed name on this day:
+  renamed_on date not null default current_date,
   constraint profiles_username check (username ~ '^[a-z0-9_]{3,20}$' and username ~ '[a-z]'),
   -- Nobody gets to look like they speak for Tradr.
   constraint profiles_reserved check (
@@ -38,58 +40,80 @@ create table if not exists public.profiles (
   constraint profiles_card check (length(card) <= 400 and card ~ '^[0-9]{1,2}~[-A-Za-z0-9~._!*''()%]+$')
 );
 
--- Reports, for you to look at: Table Editor > reports. There's one line for each
--- page, reason and day, so nobody can flood it, and nothing about who sent it.
--- It lists what the page was called every time, so a change of name afterwards
--- doesn't hide anything. (Past 30 names it keeps the first 29 and the latest.)
+-- Reports, for you to look at: Table Editor > reports. Each name a page is
+-- reported under gets a line of its own, so changing it afterwards doesn't hide
+-- anything. There's nothing here about who sent them.
 
 create table if not exists public.reports (
   profile uuid not null references public.profiles on delete cascade,
   reason text not null,
   day date not null default current_date,
+  username text not null,
+  name text not null, -- as it's written in a link, so %20 is a space
   times integer not null default 1,
-  usernames text[] not null,
-  names text[] not null, -- as they're written in a link, so %20 is a space
-  primary key (profile, reason, day),
+  primary key (profile, reason, day, username, name),
   constraint reports_reason check (reason in ('name', 'pretending', 'other'))
 );
 
--- The usernames of pages you've taken down, along with any others they were
--- reported under. Nobody can take one again, even after the account is deleted.
+-- Usernames nobody can take. Taking a page down adds the one it has, and it stays
+-- here even if the account is deleted. You can add others yourself.
 
 create table if not exists public.blocked_usernames (
-  username text primary key,
-  since date not null default current_date
+  id bigint generated always as identity primary key,
+  username text not null,
+  profile uuid, -- the page that was taken down, or empty if you added this one
+  since date not null default current_date,
+  unique (username, profile),
+  constraint blocked_usernames_lower_case check (username = lower(username))
 );
 
-create or replace function public.guard_usernames()
+-- The name on a page. It comes after ten numbers.
+create or replace function public.name_on(card text)
+returns text
+language sql immutable set search_path = ''
+as $$
+  select regexp_replace(card, '^([^~]*~){10}', '')
+$$;
+
+create or replace function public.guard_names()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
-declare
-  used text[];
 begin
-  if tg_op = 'UPDATE' and new.hidden <> old.hidden then
-    select array_agg(u) into used from (
-      select old.username as u
-      union select unnest(r.usernames) from public.reports r where r.profile = old.id and r.reason <> 'other'
-    ) every_one;
-    if new.hidden then
-      insert into public.blocked_usernames (username) select unnest(used) on conflict do nothing;
-    else -- you changed your mind
-      delete from public.blocked_usernames where username = any (used);
-    end if;
-  end if;
   if (tg_op = 'INSERT' or new.username <> old.username)
     and exists (select from public.blocked_usernames b where b.username = new.username) then
     raise check_violation using message = 'That name was taken down';
+  end if;
+  if tg_op = 'INSERT' then
+    return new;
+  end if;
+
+  -- Ten changes of name a day, so nobody can bury a report under made-up ones.
+  -- After that a username has to wait, and the page stays as it is until tomorrow.
+  if new.username <> old.username or public.name_on(new.card) <> public.name_on(old.card) then
+    if old.renamed_on <> current_date then
+      new.renames := 1;
+      new.renamed_on := current_date;
+    elsif old.renames < 10 then
+      new.renames := old.renames + 1;
+    elsif new.username <> old.username then
+      raise sqlstate 'TR010' using message = 'Renamed too often today';
+    else
+      new.card := old.card;
+    end if;
+  end if;
+
+  if new.hidden and not old.hidden then
+    insert into public.blocked_usernames (username, profile) values (old.username, old.id) on conflict do nothing;
+  elsif old.hidden and not new.hidden then -- you changed your mind
+    delete from public.blocked_usernames where username = old.username and profile = old.id;
   end if;
   return new;
 end
 $$;
 
-create or replace trigger guard_usernames before insert or update of username, hidden on public.profiles
-  for each row execute function public.guard_usernames();
+create or replace trigger guard_names before insert or update of username, card, hidden on public.profiles
+  for each row execute function public.guard_names();
 
 -- Close the tables, then open only your own row -----------------------------
 
@@ -149,7 +173,7 @@ begin
 end
 $$;
 
--- Takes a name for your page, or changes it: 'ok', 'taken' or 'not allowed'.
+-- Takes a name for your page, or changes it: 'ok', 'taken', 'not allowed' or 'too often'.
 create or replace function public.claim_username(wanted text, page text)
 returns text
 language plpgsql security invoker set search_path = ''
@@ -161,6 +185,7 @@ begin
 exception
   when unique_violation then return 'taken';
   when check_violation then return 'not allowed';
+  when sqlstate 'TR010' then return 'too often';
 end
 $$;
 
@@ -202,14 +227,11 @@ create or replace function public.report_profile(who text, why text)
 returns void
 language sql security definer set search_path = ''
 as $$
-  insert into public.reports as r (profile, reason, usernames, names)
-  select p.id, why, array[p.username], array[regexp_replace(p.card, '^([^~]*~){10}', '')] -- the name comes after ten numbers
+  insert into public.reports as r (profile, reason, username, name)
+  select p.id, why, p.username, public.name_on(p.card)
   from public.profiles p
   where p.username = lower(who) and p.shared and not p.hidden
-  on conflict (profile, reason, day) do update set
-    times = least(r.times + 1, 9999),
-    usernames = case when r.usernames @> excluded.usernames then r.usernames else r.usernames[:29] || excluded.usernames end,
-    names = case when r.names @> excluded.names then r.names else r.names[:29] || excluded.names end
+  on conflict (profile, reason, day, username, name) do update set times = least(r.times + 1, 9999)
 $$;
 
 -- Supabase's Security Advisor points out that delete_account, public_profile and
@@ -218,7 +240,7 @@ $$;
 revoke execute on function
   public.load_save(integer), public.store_save(jsonb, integer, text), public.claim_username(text, text),
   public.share_page(boolean), public.delete_account(), public.public_profile(text), public.report_profile(text, text),
-  public.guard_usernames()
+  public.name_on(text), public.guard_names()
 from public, anon, authenticated;
 grant execute on function
   public.load_save(integer), public.store_save(jsonb, integer, text), public.claim_username(text, text),

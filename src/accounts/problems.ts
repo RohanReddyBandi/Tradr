@@ -9,6 +9,7 @@ const MESSAGES = {
   taken: 'Someone already has that name. Try another.',
   name: 'Use 3 to 20 letters, numbers or underscores.',
   reserved: 'That name can’t be used. Try another.',
+  often: 'You’ve changed your name a lot today. Try again tomorrow.',
   unsaved: 'Your latest progress hasn’t reached your account yet.',
   outdated: 'Your account was saved by a newer version of Tradr. Update to keep saving.',
   failed: 'Something went wrong. Try again in a moment.',
