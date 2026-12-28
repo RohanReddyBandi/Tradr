@@ -102,5 +102,5 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
     { at: END + 0.55, sound: 'swipe' },
     { at: END + 1.2, sound: 'swipe' },
   ]
-  return { length: END + END_LENGTH, draw, cues, cover: 2.5 }
+  return { length: END + END_LENGTH, draw, cues, cover: ASK - 0.3 }
 }

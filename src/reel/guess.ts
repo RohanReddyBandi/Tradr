@@ -51,7 +51,7 @@ export function guessReel(w: RealWindow, options: GuessOptions = {}): Reel {
   const { nextDay, after } = moves(w)
   const jump = Math.abs(nextDay) >= 7 // one big overnight move, not a slow month
   const rose = after >= 0
-  const company = w.name.replace(/ \(.*\)$/, '') // "Facebook (now Meta)" was plain "Facebook" back then
+  const company = w.name.replace(/ \(.*\)$/, '') // it was plain "Facebook" back then, not "Facebook (now Meta)"
 
   // When everything happens, in seconds.
   const DRAWN = 3 // all the candles you get to see are in
@@ -123,7 +123,7 @@ export function guessReel(w: RealWindow, options: GuessOptions = {}): Reel {
           pill: named ? w.ticker : 'Ticker hidden',
           pillColor: named ? color(after) : undefined,
           price: day > 0 ? last.close : latest,
-          priceLabel: day > 0 ? `Day ${day}` : 'Last close, split-adjusted',
+          priceLabel: day > 0 ? `Day ${day}` : 'Last close, adjusted',
           right: t < GO ? 'What’s your call?' : undefined,
           figure: day > 0 ? { text: signed(pct), color: color(pct) } : undefined,
         },
@@ -168,7 +168,7 @@ export function guessReel(w: RealWindow, options: GuessOptions = {}): Reel {
     { at: END + 1.2, sound: 'swipe' },
   ]
 
-  return { length: END + END_LENGTH, draw, cues, cover: 2.7 }
+  return { length: END + END_LENGTH, draw, cues, cover: DRAWN }
 }
 
 // The price at the moment of the call, carried across the month that follows.

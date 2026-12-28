@@ -96,8 +96,9 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
   })
   notes.filter(late).forEach((n) => noteAt.set(n, GO + 0.1))
 
+  const title: Line = { at: 0, text: options.hook ?? patternHook(entry.name), instant: true }
   const lines: Line[] = [
-    { at: 0, text: options.hook ?? patternHook(entry.name), instant: true },
+    title,
     ...steps.map((text, k): Line => ({ at: stepAt[k], text, size: text.length > 62 ? 66 : 76 })),
     {
       at: GO,
@@ -117,11 +118,11 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
   const whole = rangeOf(candles, [], 0.14)
   const full = rangeOf(everything, target ? [target] : [], 0.1)
 
-  function draw(ctx: CanvasRenderingContext2D, t: number) {
+  function draw(ctx: CanvasRenderingContext2D, t: number, cover = false) {
     if (t >= END) return drawEnding(ctx, t - END, ending)
     drawBackdrop(ctx)
     drawTopRow(ctx, chart ? 'Chart patterns' : 'Candlesticks')
-    drawHeadline(ctx, lines, t, END)
+    drawHeadline(ctx, cover ? [title] : lines, t, END)
     const n = Math.min(everything.length, shown(t))
     const open = ease.inOut(during(t, GO, 0.6))
     drawCard(ctx, BIG, { left: entry.name, pill: { bullish: 'Bullish', bearish: 'Bearish', neutral: 'Neutral' }[entry.bias], pillColor: { bullish: COLORS.up, bearish: COLORS.down, neutral: INK.soft }[entry.bias] }, () => {
@@ -145,7 +146,8 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
       ctx.restore()
       drawNotes(ctx, view, scale, notes, everything, (k) => during(t, noteAt.get(notes[k]) ?? 0, 0.7))
     })
-    // One dot per step, so you know how much is left.
+    if (cover) return
+    // One number per step, so you know how much is left.
     fade(ctx, during(t, stepAt[0], 0.3) * (1 - during(t, GO, 0.3)), () => {
       const now = stepAt.findLastIndex((at) => t >= at)
       steps.forEach((_, k) => drawText(ctx, String(k + 1), SAFE.right - 40 * (steps.length - k), BIG.y - 56, 40, { size: 30, weight: 700, color: k === now ? INK.text : INK.dim, align: 'right' }))
@@ -167,5 +169,7 @@ export function patternReel(key: string, options: PatternOptions = {}): Reel {
     { at: END + 0.55, sound: 'swipe' },
     { at: END + 1.2, sound: 'swipe' },
   ]
-  return { length: END + END_LENGTH, draw, cues, cover: GO - 0.3 }
+  // The cover: everything marked up, under the lesson's name.
+  const cover = GO - 0.3
+  return { length: END + END_LENGTH, draw, cues, cover, drawCover: (ctx) => draw(ctx, cover, true) }
 }

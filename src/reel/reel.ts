@@ -7,6 +7,7 @@ export interface Reel {
   draw: (ctx: Ctx, t: number) => void
   cues: Cue[]
   cover: number // the moment that works best as the still picture
+  drawCover?: (ctx: Ctx) => void // the still picture itself, if no moment says it all
 }
 
 export type Sound = 'tick' | 'beep' | 'go' | 'swipe' | 'hit' | 'win' | 'lose' | 'pop' | 'draw'

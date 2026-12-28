@@ -99,6 +99,15 @@ describe('the videos', () => {
     }
   })
 
+  it('put the name of the lesson on its cover', () => {
+    for (const { key, name } of LIBRARY) {
+      const { ctx, texts, depth } = fakeCanvas()
+      reelFor(`pattern:${key}`, windows).drawCover!(ctx)
+      expect(texts.join(' '), name).toContain(patternHook(name))
+      expect(depth()).toBe(0)
+    }
+  })
+
   it('ask about every chart pattern, with the right answer on either side', () => {
     for (const entry of LIBRARY.filter((e) => e.kind === 'chart')) {
       for (const seed of [5, 6]) {
@@ -148,28 +157,37 @@ describe('the line-up', () => {
     const names = LINEUP.map((e, k) => fileName(e.id, k + 1))
     expect(new Set(names).size).toBe(names.length)
     for (const name of names) expect(name).toMatch(/^\d\d-[a-z0-9-]+$/)
-    for (const e of LINEUP) expect(() => reelFor(e.id, windows, e.hook), e.id).not.toThrow()
+    for (const e of LINEUP) {
+      const { ctx, lowest } = fakeCanvas()
+      expect(() => reelFor(e.id, windows, e.hook), e.id).not.toThrow()
+      drawHeadline(ctx, [{ at: 0, text: e.hook ?? usualHook(e.id, windows), instant: true }], 0)
+      expect(lowest(), `${e.id}: the opening line fits above the chart`).toBeLessThan(CARD.y)
+    }
   })
 
   it('never gives the answer away in the caption', () => {
     for (const e of LINEUP.filter((x) => x.id.startsWith('guess'))) {
       const [, ticker] = e.id.split(':')
-      const { name } = windows.find((w) => w.ticker === ticker)!
-      expect(e.caption.toLowerCase()).not.toContain(name.toLowerCase())
-      expect(e.caption).not.toContain(ticker)
+      const names = windows.filter((w) => w.ticker === ticker).flatMap((w) => w.name.match(/[A-Z][\w&-]+/g) ?? [])
+      for (const word of [ticker, ...names]) {
+        expect(e.caption, word).not.toContain(word)
+        expect(e.hook ?? '', word).not.toContain(word)
+      }
     }
   })
 
   // The hook and the caption quote the same move, worked out from the data.
   it('quotes the real numbers', () => {
     for (const e of LINEUP.filter((x) => x.id.startsWith('guess'))) {
-      const quoted = e.caption.match(/(Up|Down) (\d+)%/)
-      if (!quoted) continue
       const [, ticker, day] = e.id.split(':')
       const w = windows.find((x) => x.ticker === ticker && x.decision === day)!
       const move = (w.bars[59][3] / w.bars[0][3] - 1) * 100
-      expect(Math.round(Math.abs(move)), e.caption).toBe(Number(quoted[2]))
-      expect(move > 0).toBe(quoted[1] === 'Up')
+      for (const text of [e.caption, e.hook ?? usualHook(e.id, windows)]) {
+        const quoted = text.match(/(up|down|fell) (\d+)%/i)
+        if (!quoted) continue
+        expect(Math.round(Math.abs(move)), text).toBe(Number(quoted[2]))
+        expect(move > 0, text).toBe(quoted[1].toLowerCase() === 'up')
+      }
     }
   })
 

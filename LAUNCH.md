@@ -29,9 +29,9 @@ Claude, which can change it everywhere and make the videos again.
    [once you have 1,000 followers](https://www.tiktok.com/support/faq_detail?id=7581821550328896012)
    (or a registered business), so its bio has the address written out, and so does the end of
    every video.
-3. Post what's in the `social` folder, in order. Every number is one post: a video, a cover
-   picture, and a caption to paste. (That folder is only on your computer. `npm run videos`
-   makes it again.)
+3. Post what's in the `social` folder, in order. There are 30, a month at one a day. Every
+   number is one post: a video, a cover picture, and a caption to paste. (That folder is only
+   on your computer. `npm run videos` makes it again.)
 4. On TikTok, mark each one as promoting your own app, which TikTok requires: on the post
    screen, **More options → Content disclosure and ads → Disclose commercial content → Your
    brand**. Keep the video's own sound. It was made for Tradr, so when TikTok asks you to

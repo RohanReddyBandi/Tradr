@@ -12,13 +12,11 @@ const BITRATE = 8_000_000
 
 export const canExportVideo = async () => typeof VideoEncoder !== 'undefined' && (await canEncodeVideo('avc', { width: W, height: H, bitrate: BITRATE }))
 
-function makeCanvas(scale = 1) {
+function makeCanvas() {
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(W * scale)
-  canvas.height = Math.round(H * scale)
-  const ctx = canvas.getContext('2d', { alpha: false }) as Ctx
-  ctx.scale(scale, scale)
-  return { canvas, ctx }
+  canvas.width = W
+  canvas.height = H
+  return { canvas, ctx: canvas.getContext('2d', { alpha: false }) as Ctx }
 }
 
 export async function exportVideo(reel: Reel, { onProgress, signal, fps = FPS }: { onProgress?: (done: number) => void; signal?: AbortSignal; fps?: number } = {}): Promise<Blob> {
@@ -53,10 +51,11 @@ export async function exportVideo(reel: Reel, { onProgress, signal, fps = FPS }:
   return new Blob([output.target.buffer!], { type: 'video/mp4' })
 }
 
-// One moment of a reel as a PNG.
-export async function exportPicture(reel: Reel, at = reel.cover, scale = 1): Promise<Blob> {
+// A reel's cover as a PNG.
+export async function exportPicture(reel: Reel): Promise<Blob> {
   await loadFonts()
-  const { canvas, ctx } = makeCanvas(scale)
-  reel.draw(ctx, at)
+  const { canvas, ctx } = makeCanvas()
+  if (reel.drawCover) reel.drawCover(ctx)
+  else reel.draw(ctx, reel.cover)
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture could not be made.'))), 'image/png'))
 }

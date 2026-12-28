@@ -204,7 +204,8 @@ The same code that draws players' trade videos makes the official ones: guess-th
 quizzes on real stocks, how to spot a pattern, and which-one-is-it.
 
 ```bash
-npm run videos                             # the whole line-up, into social/
+npm run videos                             # the whole line-up (30 posts), into social/
+npm run videos -- 3 7 12                   # just those numbers
 npm run videos -- guess:AAPL:2013-01-23    # just one
 npm run studio                             # pick any chart or pattern, preview it, save it
 npm run art                                # app icons and link preview pictures

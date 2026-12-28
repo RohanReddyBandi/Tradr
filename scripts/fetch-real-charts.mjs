@@ -30,6 +30,11 @@ const TICKERS = [
   ['T', 'AT&T'], ['VZ', 'Verizon'], ['F', 'Ford'], ['EBAY', 'eBay'], ['QCOM', 'Qualcomm'],
 ]
 
+// Companies that went by another name until this day: the reveal uses the one
+// people knew them by then.
+const RENAMED = { GOOGL: ['2015-10-02', 'Google (now Alphabet)'], T: ['2005-11-18', 'SBC (now AT&T)'] }
+const nameThen = (ticker, name, day) => (RENAMED[ticker] && day < RENAMED[ticker][0] ? RENAMED[ticker][1] : name)
+
 // Well-known one-day moves, by the last trading day before them: each becomes
 // a window whose replay starts with the move. The dates are all this list
 // claims, and each is checked against the data (a day that didn't move at
@@ -162,7 +167,7 @@ function famousWindows(ticker, rows) {
 
 const toWindow = (ticker, name, w, famous) => ({
   ticker,
-  name,
+  name: nameThen(ticker, name, w[59].date),
   from: w[0].date, // first candle you see
   decision: w[59].date, // the day you decide
   to: w[w.length - 1].date, // last replay candle
