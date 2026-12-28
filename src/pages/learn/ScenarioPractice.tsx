@@ -18,7 +18,7 @@ import { averageTrueRange } from '../../lib/trade'
 import { aOrAn, the } from '../../lib/words'
 import { LEARN } from '../../theme'
 import { bringIntoView } from './bringIntoView'
-import { ScoreBars } from './ScoreBars'
+import { RunOver } from './RunOver'
 
 type Step = 'trend' | 'pattern' | 'lines' | 'candle' | 'call'
 
@@ -192,24 +192,15 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
 
   if (runOver) {
     const average = scores.reduce((a, b) => a + b, 0) / scores.length
-    const mastered = average >= SCENARIO_MASTERY
     return (
-      <div className="rounded-3xl border border-edge bg-card p-6">
-        <div className="text-[11px] tracking-[0.08em] text-muted uppercase">{focus ? `${nameOf(focus)} practice` : 'Scenarios'}</div>
-        <div className="mt-3 flex items-baseline gap-3">
-          <span className={`font-mono text-[44px] leading-none ${mastered ? 'text-up' : average >= 0.5 ? 'text-amber' : 'text-down'}`}>{Math.round(average * 100)}%</span>
-          <span className="text-[15px] text-soft">{mastered ? 'Mastered.' : `${Math.round(SCENARIO_MASTERY * 100)}% or more to master it.`}</span>
-        </div>
-        <ScoreBars scores={scores} written className="mt-5 max-w-sm" />
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" onClick={newRun} className="h-11 rounded-xl bg-up px-5 text-[15px] font-semibold text-black hover:bg-[#5fe6ab]">
-            {runLength} more charts
-          </button>
-          <button type="button" onClick={onExit} className="h-11 rounded-xl border border-neutral-800 px-4 text-[15px] text-soft hover:border-neutral-600 hover:text-white">
-            {exitLabel}
-          </button>
-        </div>
-      </div>
+      <RunOver
+        scores={scores}
+        mark={SCENARIO_MASTERY}
+        words={average >= SCENARIO_MASTERY ? 'Mastered.' : `${Math.round(SCENARIO_MASTERY * 100)}% or more to master it.`}
+        onMore={newRun}
+        exitLabel={exitLabel}
+        onExit={onExit}
+      />
     )
   }
 

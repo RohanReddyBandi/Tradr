@@ -10,6 +10,7 @@ import { TradeLines } from '../../components/TradeLines'
 import { questionChartHeight, tradeLinesRoom } from '../../components/chartScale'
 import { ExitLines } from './ExitCharts'
 import { bringIntoView } from './bringIntoView'
+import { RunOver } from './RunOver'
 import { ScoreBars } from './ScoreBars'
 import { formatR } from '../../format'
 
@@ -56,22 +57,14 @@ export function ExitDrill({ onRoundDone, onRunDone, onExit }: Props) {
   if (runOver) {
     const average = scores.reduce((a, b) => a + b, 0) / scores.length
     return (
-      <div className="rounded-3xl border border-edge bg-card p-6">
-        <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Stop loss & take profit drill</div>
-        <div className="mt-3 flex items-baseline gap-3">
-          <span className={`font-mono text-[44px] leading-none ${average >= 0.8 ? 'text-up' : average >= 0.5 ? 'text-amber' : 'text-down'}`}>{Math.round(average * 100)}%</span>
-          <span className="text-[15px] text-soft">{average >= 0.8 ? 'Your exits are in the right places.' : 'Stops just past the swing, targets just short of the next level.'}</span>
-        </div>
-        <ScoreBars scores={scores} written className="mt-5 max-w-sm" />
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" onClick={newRun} className="h-11 rounded-xl bg-up px-5 text-[15px] font-semibold text-black hover:bg-[#5fe6ab]">
-            {EXIT_ROUNDS} more charts
-          </button>
-          <button type="button" onClick={onExit} className="h-11 rounded-xl border border-neutral-800 px-4 text-[15px] text-soft hover:border-neutral-600 hover:text-white">
-            Back to the lesson
-          </button>
-        </div>
-      </div>
+      <RunOver
+        scores={scores}
+        mark={0.8}
+        words={average >= 0.8 ? 'Your exits are in the right places.' : 'Put stops just past the last swing, and targets just short of the next level.'}
+        onMore={newRun}
+        exitLabel="Back to the lesson"
+        onExit={onExit}
+      />
     )
   }
 
