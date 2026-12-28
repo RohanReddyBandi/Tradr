@@ -7,12 +7,16 @@ Everything App Store Connect asks for, ready to paste. The steps are in part 4 o
 
 | Folder | Where it goes |
 | --- | --- |
-| `store/6.9-inch` | iPhone, 6.9" display |
-| `store/6.3-inch` | iPhone, 6.3" display |
+| `store/6.9-inch` | iPhone with Dynamic Island (large display) |
+| `store/6.3-inch` | iPhone with Dynamic Island (medium display), the one Apple requires |
 
 Drop all seven in, in order. The first three are what people see in search results. After
 changing a screen in `store/screens`, `npm run art -- store` draws them again (or
 `npm run art -- store-dark` for the same pictures on black).
+
+From April 2027, Apple also [asks for pictures from an iPhone Duo](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/):
+1398 × 2034 closed and 2007 × 2853 open. If you're sending the app in after that, ask Claude to
+make them.
 
 ## Words
 

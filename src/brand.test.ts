@@ -55,6 +55,18 @@ describe('the name and address', () => {
     expect(pageFrom(pages['../index.html'], { tab: 'learn' })).toContain(`content="${BRAND.site}/og.png"`)
   })
 
+  it('let other sites show the pictures made for links, and nothing else', () => {
+    const allowed = (path: string) =>
+      vercel.headers
+        .filter((rule) => new RegExp(`^${rule.source}$`).test(path))
+        .flatMap((rule) => rule.headers.filter((h) => h.key === 'Cross-Origin-Resource-Policy').map((h) => h.value))
+        .at(-1) // the last rule that fits is the one that counts
+    const shown = [...Object.values(pages), pageFrom(pages['../index.html'], placeOf('Bull flag'))].flatMap((html) => html.match(/og:image" content="([^"]+)"/)?.[1] ?? [])
+    expect(shown.length).toBeGreaterThan(5)
+    for (const picture of shown) expect(allowed(new URL(picture).pathname), picture).toBe('cross-origin')
+    for (const path of ['/', '/learn/bull-flag', '/assets/main-abc.js', '/icon-512.png']) expect(allowed(path), path).toBe('same-origin')
+  })
+
   it('give the front page the title the app goes back to', () => {
     expect(pages['../index.html']).toContain(`<title>${BRAND.title}</title>`)
   })
