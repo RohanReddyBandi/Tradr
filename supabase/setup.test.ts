@@ -169,6 +169,18 @@ describe('changing name', () => {
     expect(await claim(ivy, 'ivy')).toBe('ok')
     await base.as(ivy, 'select delete_account()')
   })
+
+  it('counts the same day wherever you say you are', async () => {
+    const lea = await base.addUser('lea@example.com')
+    await claim(lea, 'lea')
+    for (let k = 1; k <= 20; k++) {
+      await base.db.exec(`set timezone = '${k % 2 ? 'Pacific/Kiritimati' : 'Etc/GMT+12'}'`) // 26 hours apart, so never the same date
+      await edit(lea, card(`Lea${k}`))
+    }
+    await base.db.exec('reset timezone')
+    expect(await look('lea')).toBe(card('Lea10'))
+    await base.as(lea, 'select delete_account()')
+  })
 })
 
 describe('reports', () => {

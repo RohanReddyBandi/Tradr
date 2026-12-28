@@ -30,7 +30,7 @@ create table if not exists public.profiles (
   hidden boolean not null default false, -- yours: set it to true to take a page down for good
   updated_at timestamptz not null default now(),
   renames integer not null default 0, -- how many times it's changed name on this day:
-  renamed_on date not null default current_date,
+  renamed_on date not null default (now() at time zone 'utc')::date,
   constraint profiles_username check (username ~ '^[a-z0-9_]{3,20}$' and username ~ '[a-z]'),
   -- Nobody gets to look like they speak for Tradr.
   constraint profiles_reserved check (
@@ -47,7 +47,7 @@ create table if not exists public.profiles (
 create table if not exists public.reports (
   profile uuid not null references public.profiles on delete cascade,
   reason text not null,
-  day date not null default current_date,
+  day date not null default (now() at time zone 'utc')::date,
   username text not null,
   name text not null, -- as it's written in a link, so %20 is a space
   times integer not null default 1,
@@ -62,7 +62,7 @@ create table if not exists public.blocked_usernames (
   id bigint generated always as identity primary key,
   username text not null,
   profile uuid, -- the page that was taken down, or empty if you added this one
-  since date not null default current_date,
+  since date not null default (now() at time zone 'utc')::date,
   unique (username, profile),
   constraint blocked_usernames_lower_case check (username = lower(username))
 );
@@ -79,6 +79,8 @@ create or replace function public.guard_names()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  today date := (now() at time zone 'utc')::date; -- current_date would follow the time zone the app asks for
 begin
   if (tg_op = 'INSERT' or new.username <> old.username)
     and exists (select from public.blocked_usernames b where b.username = new.username) then
@@ -91,9 +93,9 @@ begin
   -- Ten changes of name a day, so nobody can bury a report under made-up ones.
   -- After that a username has to wait, and the page stays as it is until tomorrow.
   if new.username <> old.username or public.name_on(new.card) <> public.name_on(old.card) then
-    if old.renamed_on <> current_date then
+    if old.renamed_on < today then
       new.renames := 1;
-      new.renamed_on := current_date;
+      new.renamed_on := today;
     elsif old.renames < 10 then
       new.renames := old.renames + 1;
     elsif new.username <> old.username then
