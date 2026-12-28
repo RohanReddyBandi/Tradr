@@ -13,7 +13,7 @@ import { ShareFailed } from '../components/ShareFailed'
 import { buzz } from '../device'
 import { findEntry } from '../lib/library'
 import { COLORS } from '../theme'
-import { dateRange, formatMoney, formatShare, formatSignedMoney, formatSignedPercent } from '../format'
+import { dateRange, formatMoney, formatShare, formatShares, formatSignedMoney, formatSignedPercent } from '../format'
 import type { BestLevels } from '../lib/bestLevels'
 import { LEARN } from '../lib/place'
 import { riskAndReward, sign, type TradePlan, type TradeResult } from '../lib/trade'
@@ -571,8 +571,10 @@ function MoneyMath({ plan, result, balanceBefore }: { plan: TradePlan; result: T
   return (
     <div className="mt-3 border-t border-edge pt-3 text-[13px] leading-relaxed text-muted">
       <div className="font-mono">
-        {shares.toFixed(2)} shares × {formatSignedMoney(perShare)} a share ({plan.entry.toFixed(2)} → {result.exit.price.toFixed(2)}) ={' '}
-        <span className="text-neutral-100">{formatSignedMoney(result.pnl)}</span>
+        {formatShares(shares, perShare, result.pnl)} shares × {formatSignedMoney(perShare)} a share{' '}
+        <span className="whitespace-nowrap">
+          ({plan.entry.toFixed(2)} → {result.exit.price.toFixed(2)}) = <span className="text-neutral-100">{formatSignedMoney(result.pnl)}</span>
+        </span>
       </div>
       <div className="mt-1">
         That’s {formatSignedPercent(onPosition)} on the {formatMoney(plan.size)} you put in ({share}), or {formatSignedPercent(onBalance)} on

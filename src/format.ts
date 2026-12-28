@@ -31,7 +31,14 @@ export function formatShare(share: number) {
   return `${percent.toFixed(percent >= 10 || Number.isInteger(percent) ? 0 : 1)}%`
 }
 
-// "Mar 1 – Jun 30, 2023", or "Dec 2, 2022 – Feb 1, 2023" across a new year.
+// How many shares, to as many decimals as it takes for shares × price move to come
+// out right on a calculator: 4.07 × $13.01 is $52.95, but 4.067 × $13.01 is $52.91.
+export function formatShares(shares: number, perShare: number, total: number) {
+  const move = Math.round(perShare * 100) / 100
+  const places = [2, 3, 4, 5].find((n) => Math.abs(Number(shares.toFixed(n)) * move - total) < 0.005) ?? 6
+  return shares.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places })
+}
+
 // Just the months: "May – Aug 2013", "Sep 2010 – Jan 2011"
 export function monthRange(from: string, to: string) {
   const [f, t] = [from, to].map((day) => new Date(`${day}T00:00:00Z`))
@@ -42,6 +49,7 @@ export function monthRange(from: string, to: string) {
   return `${f.toLocaleDateString('en-US', sameYear ? month : { ...month, year: 'numeric' })} – ${end}`
 }
 
+// "Mar 1 – Jun 30, 2023", or "Dec 2, 2022 – Feb 1, 2023" across a new year.
 export function dateRange(from: string, to: string) {
   const f = new Date(`${from}T00:00:00Z`)
   const t = new Date(`${to}T00:00:00Z`)
