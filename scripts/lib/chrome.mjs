@@ -2,8 +2,8 @@
 // picture. Just enough of Chrome's DevTools protocol for the scripts here.
 
 import { spawn } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { mkdtemp } from 'node:fs/promises'
+import { existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -20,6 +20,20 @@ export async function openChrome() {
   if (!path) throw new Error('Google Chrome is needed for this. Install it, or set CHROME_PATH.')
   const profile = await mkdtemp(join(tmpdir(), 'studio-chrome-'))
   const chrome = spawn(path, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  // However the script ends, Chrome mustn't be left running out of sight.
+  const stop = () => {
+    chrome.kill('SIGKILL')
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    } catch {
+      // It's in the computer's temporary folder, which gets emptied anyway.
+    }
+  }
+  const quit = () => process.exit(1)
+  process.once('exit', stop)
+  process.once('SIGINT', quit)
+  process.once('SIGTERM', quit)
+
   const url = await new Promise((resolve, reject) => {
     let log = ''
     const timer = setTimeout(() => reject(new Error('Chrome did not start in time.')), 20_000)
@@ -95,8 +109,10 @@ export async function openChrome() {
 
   async function close() {
     socket.close()
-    chrome.kill('SIGKILL')
-    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {})
+    stop()
+    process.off('exit', stop)
+    process.off('SIGINT', quit)
+    process.off('SIGTERM', quit)
   }
   return { openPage, close }
 }
