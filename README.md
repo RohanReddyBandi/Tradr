@@ -427,7 +427,7 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 | `src/components/SwipeCard.tsx` | One draggable card and the swipe physics |
 | `src/components/CandleChart.tsx` | The black candlestick chart (TradingView Lightweight Charts) |
 | `src/components/Markup.tsx` | Lines, boxes, and labels drawn on top of the chart |
-| `src/lib/labels.ts` | Finds room for those labels, so they never cover each other |
+| `src/lib/labels.ts` | Finds room for the words on a chart, so they never cover each other |
 | `src/components/TradeLines.tsx` | The draggable stop loss and take profit lines |
 | `src/lib/candlePatterns.ts` | Detectors for 44 candlestick patterns |
 | `src/lib/pivots.ts` | Finds swing highs and lows (a "zigzag") |
@@ -469,7 +469,7 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 | `src/pages/learn/BuildEditor.tsx`, `src/pages/learn/DrawPad.tsx` | Build a candlestick, or draw a chart pattern, yourself |
 | `src/lib/spotting.ts`, `src/lib/patternStudy.ts` | Each pattern's spotting checklist, and its examples and look-alikes |
 | `src/lib/scenarios.ts`, `src/pages/learn/ScenarioPractice.tsx` | Real-world practice: realistic and real charts, the questions, and grading |
-| `src/lib/annotate.ts`, `src/components/AnnotatedChart.tsx` | The Learn chart style: labeled support, resistance, swing points, targets, volume |
+| `src/lib/annotate.ts`, `src/components/AnnotatedChart.tsx`, `src/components/NoteLayer.tsx` | The Learn chart style: labeled support, resistance, swing points, targets, volume |
 | `src/pages/learn/PatternDetail.tsx` | A pattern's study page |
 | `src/game/useLearn.ts` | Pattern mastery, scenario and exits-drill scores, saved in the browser |
 | `src/lib/exits.ts`, `src/pages/learn/Exit*.tsx` | The stop loss and take profit lesson, its charts, and the drill |

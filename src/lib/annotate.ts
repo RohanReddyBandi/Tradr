@@ -24,8 +24,8 @@ const RESISTANCE = /resistance|ceiling|range high|top line/i
 const NECKLINE = /neckline|rim/i
 const POLE = /pole/i
 const LEG = /^move (up|down)$|^panic$|^frenzy$/i
-// Dot labels that just count ("1st low") add nothing to a numbered marker.
-const COUNTING = /^(1st|2nd|3rd|\d+(st|nd|rd|th))\s/i
+// Dot labels that just count ("1st low", "Touch 2") add nothing to a numbered marker.
+const COUNTING = /^\d+(st|nd|rd|th)\s|\s\d+$/i
 
 const along = (from: ChartPoint, to: ChartPoint) => (i: number) =>
   to.index === from.index ? to.price : from.price + ((to.price - from.price) * (i - from.index)) / (to.index - from.index)

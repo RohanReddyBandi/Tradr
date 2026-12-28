@@ -45,6 +45,7 @@ export function HeroChart({ entry, example, height }: HeroProps) {
     <div className="rounded-3xl border border-edge bg-[#07090c] px-1.5 pt-2 pb-1.5">
       <AnnotatedChart
         candles={all.slice(0, candles.length + shown)}
+        later={all.slice(candles.length + shown)}
         slots={all.length}
         range={range}
         notes={notes}

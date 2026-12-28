@@ -161,7 +161,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
     const patternShown = done('lines') || done('pattern') || allDone
     const shapes: Shape[] = s.shapes.filter((sh) => (sh.kind === 'candles' ? done('candle') || allDone : patternShown))
     const { notes: made } = annotate(shapes, s.candles, s.bias, { arrow: allDone, measure: allDone ? measureOf(s.pattern?.key) : null })
-    const titled = allDone && s.tag?.text === s.name
+    const titled = allDone && s.tag && s.name.toLowerCase().includes(s.tag.text.toLowerCase())
     const named: Note[] = (done('pattern') || allDone) && s.tag && !titled ? [{ kind: 'tag', at: s.tag.at, text: s.tag.text }] : []
     return [...made.map((n) => (n.kind === 'box' && s.candle ? { ...n, label: nameOf(s.candle.key) } : n)), ...named]
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,6 +213,7 @@ export function ScenarioPractice({ focus, runLength, onScenarioDone, onRunDone, 
           <AnnotatedChart
             key={`${runSeed}-${index}`}
             candles={allDone ? [...s.candles, ...s.future.slice(0, shown)] : s.candles}
+            later={allDone ? s.future.slice(shown) : undefined}
             slots={s.candles.length + s.future.length}
             range={range}
             notes={notes}

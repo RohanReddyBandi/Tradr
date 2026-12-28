@@ -4,7 +4,7 @@ import { COLORS } from '../theme'
 import type { Projector } from './CandleChart'
 import { DrawingShapes } from './DrawingLayer'
 import { drawingLabels, drawingLines, type DrawingStatus } from '../lib/drawingTags'
-import { placeLabels, textWidth, twoLines, type Box, type Label } from '../lib/labels'
+import { around, placeLabels, slanted, textWidth, twoLines, type Box, type Label, type Segment } from '../lib/labels'
 import type { Drawing } from '../lib/userMarkup'
 
 interface Props {
@@ -82,7 +82,7 @@ export function Markup({
   }
 
   const status = showFindings ? mineStatus : undefined
-  const slants = drawn.flatMap((f) => f.shapes.flatMap((s) => (s.kind === 'line' ? [[x(s.from.index), y(s.from.price), x(s.to.index), y(s.to.price)]] : [])))
+  const slants = drawn.flatMap((f) => f.shapes.flatMap((s): Segment[] => (s.kind === 'line' ? [[x(s.from.index), y(s.from.price), x(s.to.index), y(s.to.price)]] : [])))
   const at = placeLabels(
     [
       ...hindsight.map((h) => bestLabel(h.key, h.tag, h.y, divider)),
@@ -239,13 +239,7 @@ type CandleBoxShape = Extract<Shape, { kind: 'candles' }>
 type Scale = (value: number) => number
 
 const tagWidth = (text: string) => text.length * 6 + 12
-const around = (cx: number, cy: number, r: number): Box => ({ x: cx - r, y: cy - r, width: r * 2, height: r * 2 })
 const flat = (x1: number, x2: number, lineY: number): Box => ({ x: x1, y: lineY - 1, width: x2 - x1, height: 2 })
-// A slanted line, as a run of small boxes along it.
-const slanted = ([x1, y1, x2, y2]: number[], r: number): Box[] => {
-  const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4) || 1
-  return Array.from({ length: steps + 1 }, (_, k) => around(x1 + ((x2 - x1) * k) / steps, y1 + ((y2 - y1) * k) / steps, r))
-}
 
 // "Best SL 201.47", on its line at the left of the replay zone, or just above or below it.
 function bestLabel(key: string, tag: string, lineY: number, divider: number): Label {

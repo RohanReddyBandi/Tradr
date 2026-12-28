@@ -63,6 +63,17 @@ function bestSpot({ spots, optional, bare, arrow }: Label, others: Box[], { widt
   return best?.box ?? null
 }
 
+// The space around a point.
+export const around = (x: number, y: number, r: number): Box => ({ x: x - r, y: y - r, width: r * 2, height: r * 2 })
+
+export type Segment = [x1: number, y1: number, x2: number, y2: number]
+
+// The space along a slanted line, as a run of small boxes.
+export function slanted([x1, y1, x2, y2]: Segment, r: number): Box[] {
+  const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4) || 1
+  return Array.from({ length: steps + 1 }, (_, k) => around(x1 + ((x2 - x1) * k) / steps, y1 + ((y2 - y1) * k) / steps, r))
+}
+
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 // How much of `a`, plus a margin, `b` covers (in square pixels).
