@@ -272,7 +272,7 @@ function nameLabel(f: Finding, x: Scale, y: Scale, candles: Candle[], divider: n
     const [under, over] = [bottom + ARROW_LENGTH + 4, top - ARROW_LENGTH - 4 - TAG_HEIGHT]
     const bullish = f.bias === 'bullish'
     tops = bullish ? [under, under + 14, under + 28] : [over, over - 14, over - 28]
-    arrow = (tag) => (bullish ? { x: center - 5, y: bottom, width: 10, height: tag.y - bottom } : { x: center - 5, y: tag.y + tag.height, width: 10, height: top - tag.y - tag.height })
+    arrow = (tag) => (bullish ? { x: center - 4, y: bottom, width: 8, height: tag.y - bottom } : { x: center - 4, y: tag.y + tag.height, width: 8, height: top - tag.y - tag.height })
   } else if (f.labelAt) {
     center = x(f.labelAt.index)
     const over = y(f.labelAt.price) - TAG_HEIGHT
