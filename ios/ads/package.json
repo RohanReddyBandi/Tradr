@@ -1,0 +1,7 @@
+{
+  "name": "tradr-ads",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Google's ads for the phone app",
+  "capacitor": { "ios": { "src": "Sources" } }
+}

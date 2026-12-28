@@ -20,6 +20,9 @@ const ShareProfile = lazy(() => import('../components/ShareProfile').catch(() =>
 
 // Only the phone app can send reminders.
 const ReminderRow = __IN_APP__ ? lazy(() => import('../native/ReminderRow')) : null
+const AdChoices = __ADS__ ? lazy(() => import('../native/AdChoices')) : null
+
+const FOOTER_LINK = 'flex h-11 items-center px-2 text-[14px] text-muted transition-colors hover:text-white'
 
 interface Props {
   game: Game
@@ -241,10 +244,15 @@ export function ProfilePage({ game, you, practice, learn, account, onVisit, onPl
         </p>
         <nav aria-label="About Tradr" className="mt-2 -ml-2 flex">
           {(['support', 'privacy', 'terms'] as const).map((page) => (
-            <a key={page} href={`${__IN_APP__ ? BRAND.site : ''}/${page}`} className="flex h-11 items-center px-2 text-[14px] text-muted transition-colors hover:text-white">
+            <a key={page} href={`${__IN_APP__ ? BRAND.site : ''}/${page}`} className={FOOTER_LINK}>
               {{ support: 'Help', privacy: 'Privacy', terms: 'Terms' }[page]}
             </a>
           ))}
+          {AdChoices && (
+            <Suspense fallback={null}>
+              <AdChoices className={FOOTER_LINK} />
+            </Suspense>
+          )}
         </nav>
       </div>
       {sharing && (

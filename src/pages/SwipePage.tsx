@@ -27,6 +27,13 @@ interface Props {
 }
 
 export function SwipePage({ game, you, onLearn, onHowItWorks }: Props) {
+  // On to the next card. In the phone app, an ad can come up here.
+  function next() {
+    game.next()
+    const unit = __ADS__?.unit
+    if (unit) void import('../native/ads').then((ads) => ads.betweenCards(game.history.length, unit)).catch(() => {})
+  }
+
   return (
     <AnimatePresence mode="wait" initial={false}>
       {game.pending ? (
@@ -49,7 +56,7 @@ export function SwipePage({ game, you, onLearn, onHowItWorks }: Props) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
         >
-          <BreakdownView review={game.review} you={you} onSettle={game.settle} onNext={game.next} onLearn={onLearn} />
+          <BreakdownView review={game.review} you={you} onSettle={game.settle} onNext={next} onLearn={onLearn} />
         </motion.div>
       ) : (
         <motion.div key="deck" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>

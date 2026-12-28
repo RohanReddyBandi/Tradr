@@ -23,6 +23,9 @@ const securityHeaders = Object.fromEntries(
 const project = JSON.parse(readFileSync(new URL('./src/accounts/project.json', import.meta.url), 'utf8')) as { url: string; key: string }
 const LOCAL_PROJECT = { url: 'http://localhost:5190', key: 'sb_publishable_local' }
 
+// The AdMob ad unit behind the phone app's ads, if there is one (`npm run ads` sets it).
+const { unit } = JSON.parse(readFileSync(new URL('./src/ads/project.json', import.meta.url), 'utf8')) as { unit: string }
+
 // "/c/:code" opens c.html, and so on.
 const rewrites = vercel.rewrites.map(({ source, destination }) => ({ match: new RegExp(`^${source.replace(/:\w+/g, '[^/?]+')}/?(\\?.*)?$`), destination }))
 const followRewrites: Connect.NextHandleFunction = (request, _response, next) => {
@@ -73,8 +76,8 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app'
   const accounts = mode === 'accounts' ? LOCAL_PROJECT : project.url ? project : null
   return {
-    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: false }), app ? phoneApp : sharedLinks],
-    define: { __IN_APP__: JSON.stringify(app), __ACCOUNTS__: JSON.stringify(accounts) },
+    plugins: [react(), tailwindcss(), describeOnly({ accounts: !!accounts, ads: !!unit }), app ? phoneApp : sharedLinks],
+    define: { __IN_APP__: JSON.stringify(app), __ACCOUNTS__: JSON.stringify(accounts), __ADS__: JSON.stringify(app && unit ? { unit } : null) },
     preview: { headers: securityHeaders },
     publicDir: app ? false : 'public',
     build: app ? { outDir: 'dist-app', target: 'safari17' } : { rolldownOptions: { input: PAGES } },

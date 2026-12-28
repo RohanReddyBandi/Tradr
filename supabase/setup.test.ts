@@ -173,8 +173,11 @@ describe('changing name', () => {
   it('counts the same day wherever you say you are', async () => {
     const lea = await base.addUser('lea@example.com')
     await claim(lea, 'lea')
-    for (let k = 1; k <= 20; k++) {
-      await base.db.exec(`set timezone = '${k % 2 ? 'Pacific/Kiritimati' : 'Etc/GMT+12'}'`) // 26 hours apart, so never the same date
+    await tomorrow()
+    for (let k = 1; k <= 30; k++) {
+      // These two are 26 hours apart, so it's never the same date in both.
+      const zone = k <= 10 || k > 20 ? 'Etc/GMT+12' : 'Pacific/Kiritimati'
+      await base.db.exec(`set timezone = '${zone}'`)
       await edit(lea, card(`Lea${k}`))
     }
     await base.db.exec('reset timezone')

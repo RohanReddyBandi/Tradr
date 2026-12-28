@@ -174,6 +174,30 @@ account is deleted; setting it back to false undoes that. If it was reported und
 different username, add that one to **blocked_usernames** too, in lower case. To close an
 account, delete the person under **Authentication → Users**.
 
+## Ads
+
+Only the iPhone app can have ads, and there are none until they're switched on. Then it's one
+full-screen ad from Google AdMob now and then, between two cards. `src/ads/timing.ts` decides
+when:
+
+- never in somebody's first 10 cards
+- at least 5 cards and 3 minutes after the last one, or after opening the app
+- never in the middle of a card, and never in Learn
+
+The ads aren't based on what anybody does, and the app never asks to track. In Europe, Google's
+form asks for permission first, and there are no ads until it's been answered.
+
+```bash
+npm run ads                    # switch them on, with the IDs from your AdMob account
+npm run ads -- try             # Google's practice ads instead, to see how it looks
+npm run ads -- off             # switch them off again
+```
+
+Run `npm run app` after any of these. While they're off, `src/ads/project.json` is empty and
+none of Google's code is in the app. Builds you run from Xcode always show practice ads. To see
+what people in Europe are asked, add `ADS_AS_IF_IN_EUROPE` to the scheme's environment
+variables.
+
 ## Videos for TikTok and Reels
 
 The same code that draws players' trade videos makes the official ones: guess-the-move
@@ -325,6 +349,7 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 12. ✅ Sharing: challenge links, trade videos and pictures, a profile to share, and a video maker for social posts
 13. ✅ iPhone app
 14. ✅ Accounts (built; they switch on once a Supabase project is connected), and the privacy, terms and help pages
+15. ✅ Ads in the iPhone app (built; they switch on once there's an AdMob account)
 
 ## How a card works
 
@@ -410,7 +435,9 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 | `src/accounts/saveFile.ts` | What an account keeps, and how two copies of it are put together |
 | `supabase/` | The database's tables and rules, their tests, and the sign-in email |
 | `scripts/accounts.mjs`, `scripts/accounts-local.mjs` | Connects a Supabase project, and stands in for one |
-| `privacy.html`, `terms.html`, `support.html` | The pages that are only text. They describe accounts only while accounts are on |
+| `privacy.html`, `terms.html`, `support.html` | The pages that are only text. They describe accounts and ads only while those are on |
+| `src/ads/`, `src/native/ads.ts`, `ios/ads/` | When an ad can come up, and the small plugin that shows Google's |
+| `scripts/ads.mjs` | Switches ads on and off |
 | `src/native/`, `src/device.ts`, `src/lib/reminders.ts` | What only the iPhone app does: share menu, haptics, reminders, links, saves |
 | `capacitor.config.ts`, `ios/` | The iPhone app's settings and its Xcode project |
 | `src/pages/LearnPage.tsx`, `src/pages/learn/` | Learn tab: the pattern library, pattern pages, and scenarios |
@@ -430,4 +457,4 @@ separately and isn't cleared by it. Signed in, your account keeps a copy of all 
 
 Vite, React, TypeScript, Tailwind CSS, [Lightweight Charts™](https://www.tradingview.com/lightweight-charts/)
 by TradingView, [Motion](https://motion.dev) (formerly Framer Motion) for the swipe
-animations, Supabase for accounts, and Vitest for tests.
+animations, Supabase for accounts, Capacitor for the iPhone app, and Vitest for tests.
