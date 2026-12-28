@@ -21,6 +21,15 @@ describe('annotate', () => {
     expect(notes.some((n) => n.kind === 'arrow' && n.dir === 'up')).toBe(true)
   })
 
+  it('numbers the swings only when there’s more than one to count', () => {
+    for (const { key, bias } of LIBRARY.filter((e) => e.kind === 'chart')) {
+      const ex = chartExample(key)!
+      const dots = annotate(ex.shapes, ex.candles, bias).notes.filter((n) => n.kind === 'marker')
+      expect(dots.map((d) => d.n), key).toEqual(dots.length === 1 ? [undefined] : dots.map((_, k) => k + 1))
+      for (const d of dots) expect(d.n ?? d.caption, `a dot that says nothing on ${key}`).toBeTruthy()
+    }
+  })
+
   it('aims a bearish target down', () => {
     const ex = chartExample('headAndShoulders')!
     const { target } = annotate(ex.shapes, ex.candles, 'bearish', { measure: measureOf('headAndShoulders') })

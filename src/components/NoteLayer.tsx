@@ -39,6 +39,7 @@ interface Props {
   priceHeight: number // and its height
   height: number // of the whole chart
   title: Box | null // the title, which words stay off
+  keepOff: Box[] // and anything drawn on top of the chart
   nowFrom: number // where the "now" line starts
   compact: boolean // small charts get no words
 }
@@ -47,14 +48,13 @@ interface Props {
 // prices say. The words then go wherever there's room beside them
 // (lib/labels.ts): never on each other, a number, a line or the title, and not
 // on the candles if there's anywhere better.
-export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, height, title, nowFrom, compact }: Props) {
+export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, height, title, keepOff, nowFrom, compact }: Props) {
   const { x, y, slot } = scale
-  const r = compact ? 6 : 9.5 // a numbered marker
   const words: Word[] = []
   const say = (word: Word) => {
     if (!compact) words.push(word)
   }
-  const taken: Box[] = title ? [title] : []
+  const taken: Box[] = title ? [title, ...keepOff] : [...keepOff]
   const segments: Segment[] = []
 
   const shapes = notes.map((n, k): ReactNode => {
@@ -114,6 +114,7 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
       case 'marker': {
         const cx = x(n.at.index)
         const side = n.place === 'below' ? 1 : -1
+        const r = (compact ? 6 : 9.5) * (n.n === undefined ? 0.55 : 1) // a plain dot is smaller than a numbered one
         const cy = y(n.at.price) + side * (r + 7)
         taken.push(around(cx, cy, r + 1))
         if (n.caption) {
@@ -125,9 +126,11 @@ export function NoteLayer({ notes, scale, candles, later, plot, priceHeight, hei
         return (
           <g key={k}>
             <circle cx={cx} cy={cy} r={r} fill={LEARN.marker} stroke={COLORS.base} strokeWidth={1.5} />
-            <text x={cx} y={cy + (compact ? 3 : 3.8)} textAnchor="middle" fontSize={compact ? 8 : 11} fontWeight={700} fill="#ffffff">
-              {n.n}
-            </text>
+            {n.n !== undefined && (
+              <text x={cx} y={cy + (compact ? 3 : 3.8)} textAnchor="middle" fontSize={compact ? 8 : 11} fontWeight={700} fill="#ffffff">
+                {n.n}
+              </text>
+            )}
           </g>
         )
       }

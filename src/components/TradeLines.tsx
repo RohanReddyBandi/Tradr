@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Projector } from './CandleChart'
 import type { Direction } from '../lib/trade'
 import { COLORS } from '../theme'
@@ -12,6 +12,7 @@ interface Props {
   stop: number
   target: number
   range: { min: number; max: number } // prices the lines can be dragged between
+  side?: 'left' | 'right' // where the tags go: 'right' if the chart has room there
   onChange: (level: Level, price: number) => void
 }
 
@@ -20,7 +21,7 @@ const HANDLE_HEIGHT = 28 // px of grabbable area around each line
 // The entry, stop loss, and take profit lines on the trade setup chart.
 // Stop and target can be dragged with a finger or mouse, or moved with the
 // arrow keys once focused.
-export function TradeLines({ project, direction, entry, stop, target, range, onChange }: Props) {
+export function TradeLines({ project, direction, entry, stop, target, range, side = 'left', onChange }: Props) {
   const layer = useRef<HTMLDivElement>(null)
   const { width, height } = project
   const y = (price: number) => project.y(price) ?? -100
@@ -70,12 +71,12 @@ export function TradeLines({ project, direction, entry, stop, target, range, onC
         <line x1={0} y1={entryY} x2={width} y2={entryY} stroke="#d9d9d9" strokeWidth={1.5} />
       </svg>
 
-      <Tag label="Entry" color="#d9d9d9" top={entryY} left={8} />
+      <Tag label="Entry" color="#d9d9d9" place={{ top: entryY, [side]: 8 }} />
 
       {lines.map((l) => {
         const lineY = y(l.price)
         // Slide the tag over if it would sit on top of the Entry tag.
-        const left = Math.abs(lineY - entryY) < 22 ? 72 : 8
+        const inset = Math.abs(lineY - entryY) < 22 ? 72 : 8
         return (
           <div
             key={l.level}
@@ -92,7 +93,7 @@ export function TradeLines({ project, direction, entry, stop, target, range, onC
             className="pointer-events-auto absolute left-0 cursor-ns-resize touch-none rounded-sm select-none"
             style={{ top: lineY - HANDLE_HEIGHT / 2, width, height: HANDLE_HEIGHT }}
           >
-            <Tag label={l.tag} color={l.color} top={HANDLE_HEIGHT / 2} left={left} />
+            <Tag label={l.tag} color={l.color} place={{ top: HANDLE_HEIGHT / 2, [side]: inset }} />
           </div>
         )
       })}
@@ -100,11 +101,11 @@ export function TradeLines({ project, direction, entry, stop, target, range, onC
   )
 }
 
-function Tag({ label, color, top, left }: { label: string; color: string; top: number; left: number }) {
+function Tag({ label, color, place }: { label: string; color: string; place: CSSProperties }) {
   return (
     <span
       className="pointer-events-none absolute -translate-y-1/2 rounded-md border bg-base px-2 py-px text-[12px] leading-[18px] font-semibold"
-      style={{ top, left, color, borderColor: color }}
+      style={{ ...place, color, borderColor: color }}
     >
       {label}
     </span>

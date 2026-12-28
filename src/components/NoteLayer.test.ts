@@ -1,24 +1,24 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { annotate, measureOf } from '../lib/annotate'
 import { candleExample, chartExample } from '../lib/examples'
 import { overlap, type Box } from '../lib/labels'
 import { LIBRARY, type LibraryEntry } from '../lib/library'
+import { ExitDrill } from '../pages/learn/ExitDrill'
 import { HeroChart } from '../pages/learn/PatternChart'
 
 // There's no browser here to measure the page, so the chart is told how wide it is.
 const chart = vi.hoisted(() => ({ width: 346 }))
-vi.mock('./chartScale', async (original) => ({ ...(await original<typeof import('./chartScale')>()), useWidth: () => chart.width }))
+vi.mock('./chartScale', async (original) => ({ ...(await original<typeof import('./chartScale')>()), useWidth: () => chart.width, questionChartHeight: () => 320 }))
+afterEach(() => void vi.restoreAllMocks())
 
 const PHONE = 346
 const COMPUTER = 700
 const AXIS = 56
 
-function draw(entry: LibraryEntry, width: number) {
-  chart.width = width
-  const example = (entry.kind === 'candle' ? candleExample(entry.key) : chartExample(entry.key))!
-  const html = renderToStaticMarkup(createElement(HeroChart, { entry, example, height: entry.kind === 'chart' ? 400 : 330 }))
+// What a drawn page has on its chart.
+function read(html: string) {
   const elements = (tag: string) =>
     [...html.matchAll(new RegExp(`<${tag} ([^>]*?)/?>(?:([^<]*)</${tag}>)?`, 'g'))].map(([, attributes, text]) => ({ text, get: (name: string) => attributes.match(new RegExp(`(?:^| )${name}="([^"]*)"`))?.[1] ?? '' }))
   const words = elements('text')
@@ -32,8 +32,15 @@ function draw(entry: LibraryEntry, width: number) {
   const lines = elements('line')
     .filter((l) => l.get('stroke-linecap') === 'round')
     .map(({ get }) => ['x1', 'y1', 'x2', 'y2'].map((k) => Number(get(k))))
+  return { words, numbers, lines }
+}
+
+function draw(entry: LibraryEntry, width: number) {
+  chart.width = width
+  const example = (entry.kind === 'candle' ? candleExample(entry.key) : chartExample(entry.key))!
+  const html = renderToStaticMarkup(createElement(HeroChart, { entry, example, height: entry.kind === 'chart' ? 400 : 330 }))
   const { notes } = annotate(example.shapes, example.candles, entry.bias, { arrow: entry.kind === 'chart', measure: measureOf(entry.key) })
-  return { words, numbers, lines, notes }
+  return { ...read(html), notes }
 }
 
 describe('the words and lines on a lesson’s chart', () => {
@@ -64,6 +71,32 @@ describe('the words and lines on a lesson’s chart', () => {
       for (const [x1, y1, x2, y2] of lines) {
         expect(Math.hypot(x2 - x1, y2 - y1), entry.name).toBeGreaterThan(12)
         for (const n of [x1, y1, x2, y2]) expect(Number.isFinite(n), entry.name).toBe(true)
+      }
+    }
+  })
+})
+
+describe('the chart in the stop loss drill', () => {
+  it('leaves the lines you drag, and their tags, clear', () => {
+    chart.width = PHONE
+    const nothing = () => {}
+    for (let k = 0; k < 40; k++) {
+      vi.spyOn(Math, 'random').mockReturnValue((k * 0.618 + 0.137) % 1) // the chart it deals
+      const html = renderToStaticMarkup(createElement(ExitDrill, { onRoundDone: nothing, onRunDone: nothing, onExit: nothing }))
+      const { words, numbers } = read(html)
+      const levels = [
+        ...[...html.matchAll(/role="slider"[^>]*style="top:([\d.]+)px[^"]*height:([\d.]+)px"/g)].map((m) => ({ y: Number(m[1]) + Number(m[2]) / 2, tag: 34 })),
+        { y: Number(html.match(/style="top:([\d.]+)px;right:8px[^"]*">Entry</)![1]), tag: 48 },
+      ]
+      expect(levels, `chart ${k}`).toHaveLength(3)
+      const plot = PHONE - AXIS
+      for (const { y, tag } of levels) {
+        const tagBox = { x: plot - 8 - tag, y: y - 11, width: tag, height: 22 }
+        for (const box of numbers) expect(overlap(box, tagBox), `chart ${k}`).toBe(0)
+        for (const { text, box } of words) {
+          expect(overlap(box, tagBox), `chart ${k}: ${text}`).toBe(0)
+          expect(overlap(box, { x: 0, y: y - 0.75, width: plot, height: 1.5 }), `chart ${k}: ${text}`).toBe(0)
+        }
       }
     }
   })

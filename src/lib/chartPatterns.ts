@@ -683,10 +683,7 @@ const gaps: Detector = ({ candles, atr, last, close }, side) => {
       if (islandTop >= candles[down - 1].low || islandTop >= candles[up].low) continue
       return found(
         pick(side, 'islandBottom', 'islandTop'),
-        [
-          { kind: 'level', price: islandTop, fromIndex: down - 1, toIndex: up, label: 'Island' },
-          { kind: 'dot', at: lowestLow(candles, down, up - 1), label: '', place: 'below' },
-        ],
+        [{ kind: 'level', price: islandTop, fromIndex: down - 1, toIndex: up, label: 'Island' }],
         down - 1,
         last,
         { index: down, price: islandTop + 2.5 * atr },

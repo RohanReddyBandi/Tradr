@@ -71,3 +71,15 @@ export const candleBoxes = (candles: Candle[], { x, y, slot }: Scale): Box[] =>
 // How tall the chart is on a screen that asks about it. On a phone the question
 // goes underneath, so the chart leaves it room (less if there's something `extra` above it).
 export const questionChartHeight = (extra = 0) => (window.innerWidth >= 1024 ? 420 : Math.max(300 - extra, Math.min(420, window.innerHeight - 360 - extra)))
+
+// The room the trade lines and their tags take up (TradeLines, tags on the right),
+// for the words on the chart to keep clear of.
+export function tradeLinesRoom(y: (price: number) => number, width: number, entry: number, levels: number[]): Box[] {
+  return [entry, ...levels].flatMap((price) => {
+    const tag = price === entry ? 50 : 34
+    return [
+      { x: width - 8 - tag, y: y(price) - 11, width: tag, height: 22 },
+      { x: 0, y: y(price) - 1, width, height: 2 },
+    ]
+  })
+}

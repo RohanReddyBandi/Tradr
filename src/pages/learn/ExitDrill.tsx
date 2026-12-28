@@ -7,7 +7,7 @@ import { averageTrueRange, openingPlan, simulateTrade, type TradePlan } from '..
 import { aOrAn, capital, inSentence } from '../../lib/words'
 import { AnnotatedChart } from '../../components/AnnotatedChart'
 import { TradeLines } from '../../components/TradeLines'
-import { questionChartHeight } from '../../components/chartScale'
+import { questionChartHeight, tradeLinesRoom } from '../../components/chartScale'
 import { ExitLines } from './ExitCharts'
 import { bringIntoView } from './bringIntoView'
 import { formatR } from '../../format'
@@ -166,7 +166,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
       <section ref={chartPart} className="min-w-0">
-        <div className="mb-1.5 flex items-center justify-between gap-3 lg:mb-3">
+        <div className="flex items-center justify-between gap-3">
           <span className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">
             Chart {round + 1} of {EXIT_ROUNDS}
             {average !== null && <span className="ml-2 font-mono tracking-normal normal-case">· average {Math.round(average * 100)}%</span>}
@@ -175,6 +175,24 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
             Back to the lesson
           </button>
         </div>
+        {/* One bar per chart, filled as far as you scored. */}
+        <ol className="mt-1 mb-3 flex gap-1.5" aria-label="Your scores">
+          {Array.from({ length: EXIT_ROUNDS }, (_, k) => {
+            const points = scores[k]
+            return (
+              <li key={k} className={`h-1 flex-1 overflow-hidden rounded-full ${k === round ? 'bg-neutral-600' : 'bg-neutral-800'}`}>
+                {points !== undefined && (
+                  <>
+                    <div className={`h-full rounded-full ${points === 1 ? 'bg-up' : points >= 0.5 ? 'bg-amber' : 'bg-down'}`} style={{ width: `${Math.max(points, 0.1) * 100}%` }} />
+                    <span className="sr-only">
+                      Chart {k + 1}: {Math.round(points * 100)}%
+                    </span>
+                  </>
+                )}
+              </li>
+            )
+          })}
+        </ol>
         <div className="rounded-3xl border border-edge bg-[#07090c] px-1.5 py-2">
           <AnnotatedChart
             candles={grade ? [...candles.slice(offset), ...future.slice(0, shown)] : candles}
@@ -186,6 +204,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
             title={chart.name}
             shadeFrom={grade ? last + 1 - offset : undefined}
             label={`${capital(aOrAn(chart.name))} setup. Place the stop loss and take profit for a ${long ? 'buy' : 'sell'}.`}
+            keepOff={grade ? undefined : ({ y }, plot) => tradeLinesRoom(y, plot, entry, [opening.stop, opening.target])}
             overlay={
               grade
                 ? undefined
@@ -197,6 +216,7 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
                       stop={stop}
                       target={target}
                       range={placingRange}
+                      side="right"
                       onChange={(level, price) => (level === 'stop' ? setStop : setTarget)(price)}
                     />
                   )
@@ -224,28 +244,8 @@ function Round({ chart, round, scores, chartPart, onChecked, onNext, onExit }: R
       </section>
 
       <aside className="mt-4 lg:mt-9">
-        <ol className="flex flex-wrap gap-1.5" aria-label="Charts">
-          {Array.from({ length: EXIT_ROUNDS }, (_, k) => {
-            const points = scores[k]
-            return (
-              <li
-                key={k}
-                className={`grid h-8 min-w-8 place-items-center rounded-full border px-2.5 font-mono text-[13px] ${
-                  points !== undefined
-                    ? `${tone(points)} ${points === 1 ? 'border-up/40' : points >= 0.5 ? 'border-amber/40' : 'border-down/40'}`
-                    : k === round
-                      ? 'border-neutral-300 text-white'
-                      : 'border-neutral-800 text-dim'
-                }`}
-              >
-                {points !== undefined ? mark(points) : k + 1}
-              </li>
-            )
-          })}
-        </ol>
-
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={grade ? 'graded' : 'placing'} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="mt-4">
+          <motion.div key={grade ? 'graded' : 'placing'} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             <span className={`inline-block rounded-full border px-3 py-1 text-[13px] font-bold ${long ? 'border-up/30 bg-up/10 text-up' : 'border-down/30 bg-down/10 text-down'}`}>
               {long ? 'BUY' : 'SELL'} at {entry.toFixed(2)}
             </span>

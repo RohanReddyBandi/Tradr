@@ -12,7 +12,7 @@ export type Role = 'support' | 'resistance' | 'neckline' | 'trend' | 'pole' | 't
 export type Note =
   | { kind: 'hline'; price: number; from: number; to: number; role: Role; label?: string }
   | { kind: 'line'; from: ChartPoint; to: ChartPoint; role: Role; label?: string }
-  | { kind: 'marker'; at: ChartPoint; n: number; place: 'above' | 'below'; caption?: string }
+  | { kind: 'marker'; at: ChartPoint; n?: number; place: 'above' | 'below'; caption?: string } // a number when there's more than one
   | { kind: 'curve'; points: ChartPoint[] }
   | { kind: 'box'; from: number; to: number; label?: string; bias: Bias }
   | { kind: 'arrow'; at: ChartPoint; dir: 'up' | 'down' }
@@ -179,7 +179,6 @@ interface Options {
 
 export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, { last = candles.length - 1, arrow = false, measure = null }: Options = {}): Annotated {
   const notes: Note[] = []
-  let markers = 0
   const swings = areSwings(shapes)
   const dots = shapes.filter((s): s is Extract<Shape, { kind: 'dot' }> => s.kind === 'dot').sort((a, b) => a.at.index - b.at.index)
 
@@ -197,9 +196,8 @@ export function annotate(shapes: Shape[], candles: Candle[], bias: Bias, { last 
       notes.push({ kind: 'box', from: s.fromIndex, to: s.toIndex, bias })
     }
   }
-  for (const d of dots) {
-    markers++
-    notes.push({ kind: 'marker', at: d.at, n: markers, place: d.place, caption: d.label && !COUNTING.test(d.label) ? d.label : undefined })
+  for (const [k, d] of dots.entries()) {
+    notes.push({ kind: 'marker', at: d.at, n: dots.length > 1 ? k + 1 : undefined, place: d.place, caption: d.label && !COUNTING.test(d.label) ? d.label : undefined })
   }
 
   const up = bias === 'bullish'

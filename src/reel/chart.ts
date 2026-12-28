@@ -155,21 +155,25 @@ const hits = (a: Taken, b: Taken) => a.left < b.right && a.right > b.left && a.t
 
 const LABEL = 27 // px text size for the words on a chart
 const DOT = 23 // px radius of a numbered swing point
+const PLAIN_DOT = 13 // and of one with nothing to count
 
 // `progress(k)` says how much of note k has been drawn, 0 to 1.
 export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], candles: Candle[], progress: (k: number) => number, small = false) {
   const { box } = view
   const { x, y, slot } = scale
   const right = box.x + scale.plot
-  const dotY = (n: Extract<Note, { kind: 'marker' }>) => y(n.at.price) + (n.place === 'below' ? DOT + 16 : -(DOT + 16))
+  const dotOf = (n: Extract<Note, { kind: 'marker' }>) => {
+    const r = n.n === undefined ? PLAIN_DOT : DOT
+    return { r, cx: x(n.at.index), cy: y(n.at.price) + (n.place === 'below' ? r + 16 : -(r + 16)) }
+  }
   const width = (text: string) => measure(ctx, text, { size: LABEL, weight: 700, tracking: 0.05 }) + 10
 
   // Labels keep clear of the numbered points, the arrow, and each other. Every
   // label is placed as if everything were drawn, so nothing moves later on.
   const taken: Taken[] = notes.flatMap((n): Taken[] => {
     if (n.kind === 'marker') {
-      const cx = x(n.at.index)
-      return [{ left: cx - DOT - 6, right: cx + DOT + 6, top: dotY(n) - DOT - 6, bottom: dotY(n) + DOT + 6 }]
+      const { r, cx, cy } = dotOf(n)
+      return [{ left: cx - r - 6, right: cx + r + 6, top: cy - r - 6, bottom: cy + r + 6 }]
     }
     if (n.kind === 'arrow') {
       const cx = x(n.at.index) + Math.max(26, slot * 1.3)
@@ -285,15 +289,14 @@ export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], can
         break
       }
       case 'marker': {
-        const cx = x(n.at.index)
-        const cy = dotY(n)
+        const { r, cx, cy } = dotOf(n)
         const size = progress(k) <= 0 ? 0 : ease.land(clamp(progress(k) * 1.6))
         const caption = n.caption?.toUpperCase()
         const spot = caption
           ? place(caption, [
-              { x: cx, y: n.place === 'below' ? cy + DOT + LABEL + 8 : cy - DOT - 14 },
-              { x: cx + DOT + width(caption) / 2 + 8, y: cy + 10 },
-              { x: cx - DOT - width(caption) / 2 - 8, y: cy + 10 },
+              { x: cx, y: n.place === 'below' ? cy + r + LABEL + 8 : cy - r - 14 },
+              { x: cx + r + width(caption) / 2 + 8, y: cy + 10 },
+              { x: cx - r - width(caption) / 2 - 8, y: cy + 10 },
             ])
           : null
         words.push(() => {
@@ -302,17 +305,19 @@ export function drawNotes(ctx: Ctx, view: View, scale: Scale, notes: Note[], can
           ctx.translate(cx, cy)
           ctx.scale(size, size)
           ctx.beginPath()
-          ctx.arc(0, 0, DOT, 0, Math.PI * 2)
+          ctx.arc(0, 0, r, 0, Math.PI * 2)
           ctx.fillStyle = LEARN.marker
           ctx.fill()
           ctx.lineWidth = 5
           ctx.strokeStyle = COLORS.card
           ctx.stroke()
-          ctx.font = `700 27px ${SANS}`
-          if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
-          ctx.textAlign = 'center'
-          ctx.fillStyle = '#ffffff'
-          ctx.fillText(String(n.n), 0, 9.5)
+          if (n.n !== undefined) {
+            ctx.font = `700 27px ${SANS}`
+            if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
+            ctx.textAlign = 'center'
+            ctx.fillStyle = '#ffffff'
+            ctx.fillText(String(n.n), 0, 9.5)
+          }
           ctx.restore()
           if (caption) label(caption, spot, '#cfd8ea', written)
         })

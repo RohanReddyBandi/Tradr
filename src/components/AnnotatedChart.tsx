@@ -5,6 +5,7 @@ import type { Projector } from './CandleChart'
 import { CandleLayer } from './ChartLayers'
 import { NoteLayer } from './NoteLayer'
 import { useWidth, type Scale } from './chartScale'
+import type { Box } from '../lib/labels'
 import { COLORS, MONO_FONT } from '../theme'
 
 // The Learn tab's chart: candles in the textbook style, with a price axis,
@@ -26,6 +27,7 @@ interface Props {
   shadeFrom?: number // shade the replay zone from this candle position on
   label: string // for screen readers
   overlay?: (project: Projector) => ReactNode // drawing tools on top of the price area
+  keepOff?: (scale: Scale, plotWidth: number) => Box[] // where the overlay is, so the words stay clear of it
   bodyWidth?: number // candle bodies this many pixels wide (default: 60% of a slot)
   children?: (scale: Scale, plotWidth: number) => ReactNode // extra SVG over the candles
 }
@@ -44,7 +46,7 @@ function ticks(min: number, max: number, count = 5) {
   return out
 }
 
-export function AnnotatedChart({ candles, later = [], slots, range, notes = [], volume, height, title, titleAs: Title = 'div', compact, shadeFrom, label, overlay, bodyWidth, children }: Props) {
+export function AnnotatedChart({ candles, later = [], slots, range, notes = [], volume, height, title, titleAs: Title = 'div', compact, shadeFrom, label, overlay, keepOff, bodyWidth, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   // The title goes on one line, a little smaller if it has to. The longest ones
@@ -135,6 +137,7 @@ export function AnnotatedChart({ candles, later = [], slots, range, notes = [], 
             priceHeight={priceHeight}
             height={height}
             title={title ? { x: (width - titleWidth) / 2, y: 0, width: titleWidth, height: titleEnd } : null}
+            keepOff={keepOff?.(scale, plot) ?? []}
             nowFrom={titleEnd}
             compact={!!compact}
           />

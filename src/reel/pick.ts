@@ -56,8 +56,9 @@ export function pickReel(key: string, { hook, ending, seed = 5 }: PickOptions = 
 
   const markup = pair.map(({ s }) =>
     annotate(s.shapes, s.candles, s.is ? entry.bias : 'neutral').notes
-      .filter((n) => n.kind !== 'vline' && n.kind !== 'tag')
-      .map((n) => (n.kind === 'marker' ? { ...n, caption: undefined } : n)), // too little room here for "Left shoulder"
+      // Too little room here for "Left shoulder", so the swings are only numbered.
+      .filter((n) => n.kind !== 'vline' && n.kind !== 'tag' && !(n.kind === 'marker' && n.n === undefined))
+      .map((n) => (n.kind === 'marker' ? { ...n, caption: undefined } : n)),
   )
 
   function draw(ctx: Ctx, t: number) {
