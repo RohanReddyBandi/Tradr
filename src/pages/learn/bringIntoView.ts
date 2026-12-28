@@ -9,7 +9,8 @@ export function bringIntoView(first: Element | null, last = first, pinned = 0) {
   const b = box.getBoundingClientRect()
   const top = first.getBoundingClientRect().top - 16 - b.top // below 0: the top is out of view
   const bottom = last.getBoundingClientRect().bottom + 16 + pinned - b.bottom // above 0: the bottom is
-  const by = top < 0 ? top : Math.min(top, Math.max(0, bottom))
+  let by = top < 0 ? top : Math.min(top, Math.max(0, bottom))
+  if (by < 0 && box.scrollTop + by < 64) by = -box.scrollTop // nearly at the top: all the way, or the title is left cut in half
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (by) box.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' })
 }
